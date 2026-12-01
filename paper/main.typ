@@ -732,7 +732,7 @@ $(epsilon_(sans("MCA")) dot |FF| dot L)^3$.
  $
 &sum_(z in cal(Z)_t) |T_z| ≤ sum_(z in cal(Z)) |T_z| = lr(|{ (z,(alpha_i,c_i)_(i in [3])) in cal(Z) times P^3 mid(|) (alpha_i,c_i)_(i in [3]) in T_z}|)
 \ &=sum_((alpha_i, c_i)_(i in [3]) in P^3) lr(|{z in cal(Z) mid(|) (alpha_i, c_i)_(i in [3]) in T_z}|) <= sum_((alpha_i, c_i)_(i in [3]) in P^3) epsilon dot |cal(Z)| <= (M dot L)^3 dot epsilon dot |cal(Z)|,
-$<e:proof_thm_2> where $epsilon = epsilon_(sans("evader"))$ and $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for $epsilon_(sans("MCA"))$ the $delta$-MCA error of $cal(C)$. The first inequality is due to $cal(Z)_t subset cal(Z)$; the two equalities are the result of double counting, using that $T_z subset P^3$ for the first one, so that ${(z,(alpha_i,c_i)_(i in [3])) in cal(Z) times (FF times cal(C))^3 | (alpha_i,c_i)_(i in [3]) in T_z}={ (z,(alpha_i,c_i)_(i in [3])) in cal(Z) times P^3 mid(|) (alpha_i,c_i)_(i in [3]) in T_z}$; the second inequality is due to our previous bound; and the last inequality is due to our prior bounds on $|P|$. This proves the claim. 
+$<e:proof_thm_2> where $epsilon = epsilon_(sans("evader"))$ and $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for $epsilon_(sans("MCA"))$ the $delta$-MCA error of $cal(C)$. The first inequality is due to $cal(Z)_t subset cal(Z)$; the two equalities are the result of double counting, using that $T_z subset P^3$ for the first one, so that ${(z,(alpha_i,c_i)_(i in [3])) in cal(Z) times (FF times cal(C))^3 | (alpha_i,c_i)_(i in [3]) in T_z}={ (z,(alpha_i,c_i)_(i in [3])) in cal(Z) times P^3 mid(|) (alpha_i,c_i)_(i in [3]) in T_z}$; the second inequality is due to our previous bound; and the last inequality is due to our prior bounds on $|P|$. This proves the claim.
 
 Combining @e:proof_thm_1 and @e:proof_thm_2 we now obtain
   $
@@ -1144,40 +1144,43 @@ Equipped with @l:few_bad_points_on_line_0, we now prove @t:affine_main_0 by adap
 
 = General Batched Checked Folding <s:high_arity>
 
+#let im = math.op("im")
 #let update = math.sans("update")
 
 == Checks and Folds
 
 === Folds
 
-We define a linear map that collapses a matrix into a single row vector to be columnwise, and we call it homogenous if it does so by a simple vector-matrix product.
+Fix $𝔽$-linear input and output codes $𝒞, 𝒞'$ of length $n$. Let $K = 𝔽^h$ be the alphabet of the output code so that $𝒞' ⊆ K^n$, and let $𝒞 ⊆ K^(b × n) ≅ (K^b)^n$ be represented by matrices. We define a linear map that collapses a matrix into a single row vector to be columnwise, and we call it homogeneous if it does so by a simple vector-matrix product.
 
-#definition[Columnwise and homogenous][
-    A linear map $ψ : 𝔽^(b × n) → 𝔽^n$ is _columnwise_ if $ψ = ⨁_(i ∈ [n]) ψ_i$ for linear maps $ψ_i : 𝔽^b → 𝔽$, i.e. $ψ$ maps columns. When all $ψ_i$ are identical, we call $ψ$ _homogenous_ and we will write $ψ$ also for the single column map $ψ : 𝔽^b → 𝔽$.
+#definition[Columnwise and homogeneous][
+    A linear map $ψ : 𝔽^(b × n) → 𝔽^n$ is _columnwise_ if there exist row vectors $(ψ_i ∈ 𝔽^(1 × b))_(i ∈ [n])$ such that for all $i ∈ [n]$ we have $(ψ 𝐮)_i = ψ_i 𝐮_(* i)$. When all $ψ_i$ are identical, we call $ψ$ _homogeneous_ and write $ψ$ also for the common vector.
+
+    For any finite-dimensional $𝔽$-vector space $K$, a columnwise map extends coordinatewise to $ψ : K^(b × n) → K^n$.
 ]
 
 We require folds to be columnwise so they are locally checkable: each folded coordinate depends only on its input column. We allow the map to differ per coordinate to accommodate affine combiners.
 
 #definition[Fold][
-    A _fold_ for a pair of codes $𝒞 ⊆ 𝔽^(b × n)$, $𝒞' ⊆ 𝔽^n$ is a family of columnwise maps $(ψ_s : 𝔽^(b × n) → 𝔽^(n))_(s ∈ 𝒵_fold)$ such that $ψ_s (𝒞) ⊆ 𝒞'$ for all $s$.
+    A _fold_ for a pair of codes $𝒞 ⊆ K^(b × n)$, $𝒞' ⊆ K^n$ is a family of columnwise maps $(ψ_s)_(s ∈ 𝒵_fold)$ such that $ψ_s (𝒞) ⊆ 𝒞'$ for all $s$.
 ]
 
-The requirement $ψ_s (𝒞) ⊆ 𝒞'$ is necessary for completeness. To accommodate the non-homogenous folds we need some additional properties, which we will prove are trivially satisfied for homogenous folds.
+The requirement $ψ_s (𝒞) ⊆ 𝒞'$ is necessary for completeness. To accommodate the non-homogeneous folds we need some additional properties, which we will prove are trivially satisfied for homogeneous folds.
 
 For soundness we need a reverse property: given sufficient columns, any partial word whose folds are valid codewords for all seeds must originate from a source codeword:
 
 #definition[$k$-maximal fold][
     A fold $(ψ_s)_(s ∈ 𝒵_fold)$ for $(𝒞, 𝒞')$ is _$k$-maximal_ if for every column subset $G ⊆ [n]$ with $abs(G) ≥ n - k + 1$,
     $
-        𝒞_G = inter.big_(s ∈ 𝒵_fold) { tilde(𝐜) ∈ 𝔽^(b × G) mid(|) (ψ_s tilde(𝐜))_G ∈ 𝒞'_G }.
+        𝒞_G = inter.big_(s ∈ 𝒵_fold) { tilde(𝐜) ∈ K^(b × G) mid(|) (ψ_s tilde(𝐜))_G ∈ 𝒞'_G }.
     $
-    Equivalently, any partial word $tilde(𝐜) ∈ 𝔽^(b × G)$ whose fold lies in $𝒞'_D$ for every seed $s ∈ 𝒵_fold$ must already be the restriction of a codeword in $𝒞$.
+    Equivalently, any partial word $tilde(𝐜) ∈ K^(b × G)$ whose fold lies in $𝒞'_G$ for every seed $s ∈ 𝒵_fold$ must already be the restriction of a codeword in $𝒞$.
 ]
 
-We bound the probability that a single random folding seed annihilates $d$ linear independent vectors simultaneously in each of $k$ selected columns.
+We bound the probability that a single random folding seed annihilates $d$ linearly independent vectors simultaneously in each of $k$ selected columns.
 
 #definition[$(k, d)$-evasion error bound][
-    For integers $k ∈ [n]$ and $d ∈ [b]$, the _$(k, d)$-evasion error bound_ $ε^fold_(k, d) ∈ [0, 1]$ of a fold $(ψ_s)_(s ∈ 𝒵_fold)$ satisfies: for every $k$-element subset $T ⊆ [n]$ and any full-rank matrices $(V_i ∈ 𝔽^(b × d))_(i ∈ T)$,
+    For integers $k ∈ [n]$ and $d ∈ [b]$, a _$(k, d)$-evasion error bound_ $ε^fold_(k, d) ∈ [0, 1]$ of a fold $(ψ_s)_(s ∈ 𝒵_fold)$ is non-increasing in $d$ and satisfies, for every $k$-element subset $T ⊆ [n]$ and any full-rank matrices $(V_i ∈ 𝔽^(b × d))_(i ∈ T)$,
     $
         Pr_(s ← 𝒵_fold)[ ψ_(s i) V_i = 𝟎 " for all " i ∈ T ] ≤ ε^fold_(k, d).
     $
@@ -1186,9 +1189,9 @@ We bound the probability that a single random folding seed annihilates $d$ linea
 We also bound the probability that a single random folding seed causes a fixed word's fold to satisfy a linear test (such as a parity check of $𝒞'$) that it does not satisfy for every seed.
 
 #definition[Scalar evasion error bound][
-    The _scalar evasion error bound_ $ε^fold_* ∈ [0, 1]$ of a columnwise fold $(ψ_s)_(s ∈ 𝒵_fold)$ satisfies: for every $𝐮 ∈ 𝔽^(b × n)$ and $𝐰 ∈ 𝔽^n$ such that $⟨ψ_s 𝐮, 𝐰⟩$ is not identically zero over $s ∈ 𝒵_fold$,
+    The _scalar evasion error bound_ $ε^fold_* ∈ [0, 1]$ of a fold $(ψ_s)_(s ∈ 𝒵_fold)$ satisfies: for every $𝐮 ∈ 𝔽^(b × n)$ such that $sum_(i ∈ [n]) (ψ_s 𝐮)_i$ is not identically zero over $s ∈ 𝒵_fold$,
     $
-        Pr_(s ← 𝒵_fold)[ ⟨ψ_s 𝐮, 𝐰⟩ = 0 ] ≤ ε^fold_*.
+        Pr_(s ← 𝒵_fold)[ sum_(i ∈ [n]) (ψ_s 𝐮)_i = 0 ] ≤ ε^fold_*.
     $
 ]
 
@@ -1198,16 +1201,17 @@ For homogeneous folds, the column dependence becomes trivial and the bounds simp
     Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogeneous fold for $(𝒞, 𝒞')$ that is non-trivial: it is $1$-maximal and $ε^fold_(1, 1) < 1$. Then $𝒞 = (𝒞')^b$ and for every $k ∈ [n]$ and $d ∈ [b]$, the fold is $k$-maximal, $ε^fold_(k, d) = ε^fold_(1, d)$, and $ε^fold_* = ε^fold_(1, 1)$.
 ] <thm:homogeneous-folds>
 #proof[ #remco[AI generated, needs review and rewrite]
-    Since $ε^fold_(1, 1) < 1$, no nonzero vector in $𝔽^b$ lies in $inter.big_s ker ψ_s$, so $(ψ_s)$ contains $b$ linearly independent maps $ψ_(s_1), …, ψ_(s_b)$. For any $D ⊆ [n]$ and $tilde(𝐜) ∈ 𝔽^(b × D)$ with $(ψ_s tilde(𝐜))_D ∈ 𝒞'_D$ for all $s$, inverting the matrix with rows $ψ_(s_1), …, ψ_(s_b)$ expresses each row of $tilde(𝐜)$ as a linear combination of codewords in $𝒞'_D$, so $tilde(𝐜) ∈ (𝒞'_D)^b$. At $D = [n]$, $1$-maximality directly gives $𝒞 = inter.big_s ψ_s^(-1)(𝒞') = (𝒞')^b$; hence $(𝒞'_D)^b = 𝒞_D$ for every $D ⊆ [n]$ and the fold is $k$-maximal for all $k ∈ [n]$.
+    Since $ε^fold_(1, 1) < 1$, no nonzero vector in $𝔽^b$ lies in $inter.big_s ker ψ_s$, so $(ψ_s)$ contains $b$ linearly independent maps $ψ_(s_1), …, ψ_(s_b)$. For any $G ⊆ [n]$ and $tilde(𝐜) ∈ K^(b × G)$ with $(ψ_s tilde(𝐜))_G ∈ 𝒞'_G$ for all $s$, inverting the matrix with rows $ψ_(s_1), …, ψ_(s_b)$ expresses each row of $tilde(𝐜)$ as a linear combination of codewords in $𝒞'_G$, so $tilde(𝐜) ∈ (𝒞'_G)^b$. At $G = [n]$, $1$-maximality directly gives $𝒞 = inter.big_s ψ_s^(-1)(𝒞') = (𝒞')^b$; hence $(𝒞'_G)^b = 𝒞_G$ for every $G ⊆ [n]$ and the fold is $k$-maximal for all $k ∈ [n]$.
 
-    For any $k ∈ [n]$ and $d ∈ [b]$, restricting $T$ to a single column gives $ε^fold_(k, d) ≤ ε^fold_(1, d)$, and taking the same full-rank matrix $V ∈ 𝔽^(b × d)$ in all $k$ columns gives equality. Finally, for any $𝐮 ∈ 𝔽^(b × n)$ and $𝐰 ∈ 𝔽^n$, we have $⟨ψ_s 𝐮, 𝐰⟩ = ψ_s (𝐮 𝐰^⊤)$; if this is not identically zero then $𝐮 𝐰^⊤ ∈ 𝔽^b$ is nonzero, giving $Pr_s [⟨ψ_s 𝐮, 𝐰⟩ = 0] ≤ ε^fold_(1, 1)$ (with equality by taking $𝐮$ supported on a single column $i$ and $𝐰 = 𝐞_i$), so $ε^fold_* = ε^fold_(1, 1)$.]
+    For any $k ∈ [n]$ and $d ∈ [b]$, restricting $T$ to a single column gives $ε^fold_(k, d) ≤ ε^fold_(1, d)$, and taking the same full-rank matrix $V ∈ 𝔽^(b × d)$ in all $k$ columns gives equality. Finally, for any $𝐮 ∈ 𝔽^(b × n)$, we have $sum_(i ∈ [n]) (ψ_s 𝐮)_i = ψ_s (sum_(i ∈ [n]) 𝐮_(* i))$; if this is not identically zero then $sum_i 𝐮_(* i) ∈ 𝔽^b$ is nonzero, giving $Pr_s [sum_i (ψ_s 𝐮)_i = 0] ≤ ε^fold_(1, 1)$ (with equality when $𝐮$ is supported on a single column), so $ε^fold_* = ε^fold_(1, 1)$.
+]
 
 === Updateable Checks
 
-Consider a single sample univariate evader on a bi-fold. In the previous protocol the verifier would challenge $z$ and the prover would respond with $(f_1(z), f_2(z))$. Extending this to repeated bifolds we end up with $2^k$ samples. Instead we can send just $b = f(z)$ at first and on each round, just before sampling the folding seed $s$, we write $f(X) = f_0(X) + X^ℓ f_1(X)$. We will soon create $f’ = (1 - s) f_0 + s f_1$, and then we need to compute $b’ = f’(z)$. So the prover sends $a = f_1(z)$, and we compute $b’ = (1 - s) (b - z^ℓ a) + s a$.
+Consider a single sample univariate evader on a bi-fold. In the previous protocol the verifier would challenge $z$ and the prover would respond with $(f_1(z), f_2(z))$. Extending this to repeated bifolds we end up with $2^k$ samples. Instead we can send just $b = f(z)$ at first and on each round, just before sampling the folding seed $s$, we write $f(X) = f_0(X) + X^ℓ f_1(X)$. We will soon create $f' = (1 - s) f_0 + s f_1$, and then we need to compute $b' = f'(z)$. So the prover sends $a = f_1(z)$, and we compute $b' = (1 - s) (b - z^ℓ a) + s a$.
 
 #definition[Check update maps][
-    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold for $(𝒞, 𝒞')$, and let  $(φ_z: 𝒞 → 𝔽^m)_(z ∈ 𝒵_check)$ and $(φ'_z: 𝒞' → 𝔽^m)_(z ∈ 𝒵_check)$ be check evaders with common seed $z ∈ 𝒵_check$. _Check update maps_ are linear maps
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold for $(𝒞, 𝒞')$, and let $(φ_z: 𝒞 → 𝔽^m)_(z ∈ 𝒵_check)$ and $(φ'_z: 𝒞' → 𝔽^m)_(z ∈ 𝒵_check)$ be check evaders with common seed $z ∈ 𝒵_check$. _Check update maps_ are linear maps
     $
         A_z &: 𝒞 → 𝔽^r, &quad
         R_(z s) &: 𝔽^m × 𝔽^r → 𝔽^m
@@ -1228,11 +1232,11 @@ Consider a single sample univariate evader on a bi-fold. In the previous protoco
 Because each input column has $b$ entries, $b+1$ relations overdetermine it and can result in a contradiction. We bound the probability that such a contradiction evades detection by the check.
 
 #definition[Check error bound][
-    A _check error bound_ $ε^check ∈ [0, 1]$ of $(φ'_z, R_(z s))$ with respect to $(ψ_s)$ satisfies: for any $b + 1$ pairs $(s_j, 𝐜'_j) ∈ 𝒵_fold × 𝒞'$ with $j ∈ [b+1]$, if at some column $i ∈ [n]$ the folds $(ψ_(s_j i))_(j ∈ [b+1])$ are full rank but the $b + 1$ linear equations in $𝐯 ∈ 𝔽^b$
+    A _check error bound_ $ε^check ∈ [0, 1]$ of $(φ'_z, R_(z s))$ with respect to $(ψ_s)$ satisfies: for any $b + 1$ pairs $(s_j, 𝐜'_j) ∈ 𝒵_fold × 𝒞'$ with $j ∈ [b+1]$, if at some column $i ∈ [n]$ the folds $(ψ_(s_j i))_(j ∈ [b+1])$ are full rank but the $b + 1$ linear equations in $𝐯 ∈ K^b$
     $
         ψ_(s_j i)(𝐯) = 𝐜'_(j i) quad j ∈ [b + 1]
     $
-    admit no solution $𝐯 ∈ 𝔽^b$ (a contradiction), then for the check equations
+    admit no solution $𝐯 ∈ K^b$ (a contradiction), then for the check equations
     $
         R_(z s_j)(𝐛, 𝐚) = φ'_z (𝐜'_j) quad j ∈ [b + 1]
     $ <eq:check-error>
@@ -1244,11 +1248,20 @@ Because each input column has $b$ entries, $b+1$ relations overdetermine it and 
     $
 ]
 
-In the case of homogenous folds, we can remove the fold dependence from the update maps:
+In the case of homogeneous folds, we can remove the fold dependence from the update maps:
 
 #lemma[Homogeneous updates][
-    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogenous fold, given linear maps $A_z: 𝒞 → 𝔽^r$ and $M_z : 𝔽^m × 𝔽^r → 𝔽^(b × m)$ with $M_z$ injective such that $φ'_z (ψ_s 𝐜) = ψ_s M_z (φ_z 𝐜, A_z 𝐜)$ for all $z, s, 𝐜$, then $(A_z, R_(z s) = ψ_s M_z)$ are check update maps with update error bound $ε^update = ε^fold_(1,1)$ and check error bound $ε^check$ equal to the regular zero-evader bound of $φ'$.
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogeneous fold, given linear maps $A_z: 𝒞 → 𝔽^r$ and $M_z : 𝔽^m × 𝔽^r → 𝔽^(b × m)$ with $M_z$ injective such that $φ'_z (ψ_s 𝐜) = ψ_s M_z (φ_z 𝐜, A_z 𝐜)$ for all $z, s, 𝐜$, then $(A_z, R_(z s) = ψ_s M_z)$ are check update maps with update error bound $ε^update = ε^fold_(1,1)$ and check error bound $ε^check$ equal to the regular zero-evader bound of $φ'$ on $𝒞'$.
 ] <thm:homogeneous-updates>
+#proof[#remco[Review]
+    For any $z ∈ 𝒵_check$ and nonzero $(𝐛, 𝐚) ∈ 𝔽^m × 𝔽^r$, injectivity of $M_z$ implies $M_z(𝐛, 𝐚) ∈ 𝔽^(b × m)$ has a nonzero column $𝐯 ∈ 𝔽^b$. Hence $R_(z s)(𝐛, 𝐚) = 𝟎$ implies $ψ_s 𝐯 = 0$, giving $Pr_s [R_(z s)(𝐛, 𝐚) = 𝟎] ≤ ε^fold_(1, 1)$.
+
+    For the check error bound, fix $b + 1$ pairs $(s_j, 𝐜'_j) ∈ 𝒵_fold × 𝒞'$ such that the $(b + 1) × b$ matrix $Ψ$ with rows $ψ_(s_1), …, ψ_(s_(b + 1))$ has rank $b$, yet $ψ_(s_j) 𝐯 = 𝐜'_(j, i)$ has no solution $𝐯 ∈ K^b$ at some column $i ∈ [n]$. Since $dim ker(Ψ^⊤) = 1$, pick a nonzero $𝛌 = (λ_1, …, λ_(b + 1)) ∈ 𝔽^(1 × (b + 1))$ with $∑_j λ_j ψ_(s_j) = 𝟎$. Because $im(Ψ) = ker(𝛌)$ coordinatewise in $K^(b + 1)$, inconsistency at column $i$ implies $∑_j λ_j 𝐜'_(j, i) ≠ 𝟎$, so $𝐜' ≔ ∑_j λ_j 𝐜'_j ∈ 𝒞' \\ {𝟎}$. Whenever $(𝐛, 𝐚)$ satisfies $ψ_(s_j) M_z(𝐛, 𝐚) = φ'_z (𝐜'_j)$ for all $j ∈ [b + 1]$, linearity gives
+    $
+        φ'_z (𝐜') = sum_(j = 1)^(b + 1) λ_j φ'_z (𝐜'_j) = (sum_(j = 1)^(b + 1) λ_j ψ_(s_j)) M_z(𝐛, 𝐚) = 𝟎,
+    $
+    which holds over $z ← 𝒵_check$ with probability at most the zero-evader bound of $φ'$ on $𝒞'$.
+]
 
 === Summary and Constructions
 
@@ -1518,7 +1531,7 @@ The proof proceeds by showing that given $b$ pairs of seed values and folded wor
 ]
 
 #definition[Explanation][
-    Given $b$ seeds $s_1, …, s_b$ and corresponding output codewords $𝐜'_1, …, 𝐜'_b$, we define the partial _explanation_ $tilde(𝐜) ∈ 𝔽^(b × G)$ on every good column $i ∈ G$ by $tilde(𝐜)_(* i) = W_i^(-1) (𝐜'_(1,i), …, 𝐜'_(b,i))^⊤$. Define the set $V$ of seeds compatible with the explanation by
+    Given $b$ seeds $s_1, …, s_b$ and corresponding output codewords $𝐜'_1, …, 𝐜'_b$, we define the partial _explanation_ $tilde(𝐜) ∈ K^(b × G)$ on every good column $i ∈ G$ by $tilde(𝐜)_(* i) = W_i^(-1) (𝐜'_(1,i), …, 𝐜'_(b,i))^⊤$. Define the set $V$ of seeds compatible with the explanation by
     $
         V ≔ {s ∈ 𝒵_fold mid(|) (ψ_s tilde(𝐜))_G ∈ 𝒞'_G }.
     $
@@ -1538,12 +1551,12 @@ The maximum of these bounds is $β$, such that at least $abs(A_(z 𝐛 𝐚)) - 
         abs(V) ≤ abs(𝒵_fold) ε^fold_*.
     $
 ]
-#proof[
+#proof[ #remco[Review]
     If $V = 𝒵_fold$, existence holds by $k$-maximality and uniqueness follows from $abs(G) ≥ n - k + 1 > (1 - Δ(𝒞)) n$.
 
-    Otherwise, pick $s_0 ∉ V$, so $(ψ_(s_0) tilde(𝐜))_G ∉ 𝒞'_G$. Extend $tilde(𝐜)$ by zeros outside $G$ to $hat(𝐜) ∈ 𝔽^(b × n)$, and choose a parity-check vector $𝐰 ∈ 𝔽^n$ supported on $G$ with $𝐰_G ∈ (𝒞'_G)^⟂$ such that $⟨ψ_(s_0) hat(𝐜), 𝐰⟩ ≠ 0$. For every $s ∈ V$, we have $(ψ_s hat(𝐜))_G = (ψ_s tilde(𝐜))_G ∈ 𝒞'_G$ and hence $⟨ψ_s hat(𝐜), 𝐰⟩ = 0$. By the scalar evasion bound,
+    Otherwise, pick $s' ∉ V$, so $(ψ_(s') tilde(𝐜))_G ∉ 𝒞'_G$. Extend $tilde(𝐜)$ by zeros outside $G$ to $hat(𝐜) ∈ K^(b × n)$. Since $𝒞'_G ⊆ K^G$ is $𝔽$-linear, choose a parity-check vector $𝐰 ∈ K^n$ supported on $G$ with $𝐰_G ∈ (𝒞'_G)^⟂$ such that $⟨ψ_(s') hat(𝐜), 𝐰⟩ ≠ 0$. Contracting over $K$ defines $𝐮' ∈ 𝔽^(b × n)$ with entries $𝐮'_(r, i) = ⟨hat(𝐜)_(r, i), 𝐰_i⟩_K$, satisfying $⟨ψ_s hat(𝐜), 𝐰⟩ = sum_(i ∈ [n]) (ψ_s 𝐮')_i$ for all $s ∈ 𝒵_fold$. For every $s ∈ V$, we have $(ψ_s hat(𝐜))_G = (ψ_s tilde(𝐜))_G ∈ 𝒞'_G$ and hence $sum_(i ∈ [n]) (ψ_s 𝐮')_i = 0$. By the scalar evasion bound,
     $
-        abs(V) / abs(𝒵_fold) ≤ Pr_(s ← 𝒵_fold)[⟨ψ_s hat(𝐜), 𝐰⟩ = 0] ≤ ε^fold_*.
+        abs(V) / abs(𝒵_fold) ≤ Pr_(s ← 𝒵_fold)[sum_(i ∈ [n]) (ψ_s 𝐮')_i = 0] ≤ ε^fold_*.
     $
 ]
 
@@ -1566,7 +1579,7 @@ The maximum of these bounds is $β$, such that at least $abs(A_(z 𝐛 𝐚)) - 
 
     For any $s ∈ B$ with pretender $(ψ_s 𝐜, S')$, let $S = S' \\ I$. If $abs(S' ∩ I) ≤ l$, then $abs(S) ≥ abs(S') - l ≥ n - e' - l = n - e$, so $(𝐜, S)$ would be a matching valid input witness (as $φ_z 𝐜 = 𝐛$). Hence $abs(S' ∩ I) ≥ l + 1$. We claim $abs(S' ∩ J) ≥ l + 1$: if $J = I$ this is immediate, and otherwise $abs(J) = e + 1$ while $abs([n] \\ S') ≤ e'$, giving $abs(S' ∩ J) ≥ (e + 1) - e' = l + 1$.
 
-    For each $i ∈ J$, the discrepancy $𝐯_i ≔ 𝐮_(* i) - 𝐜_(* i)$ is nonzero, and every $i ∈ S' ∩ J$ satisfies $ψ_(s i) 𝐯_i = 0$. Since $k ≤ l + 1 ≤ abs(S' ∩ J)$, each $s ∈ B$ kills at least $binom(l + 1, k)$ subsets $T ⊆ J$ of size $k$. Counting pairs $(s, T)$ with $s ∈ B$, $T ⊆ J$, $abs(T) = k$, and $ψ_(s i) 𝐯_i = 0$ for all $i ∈ T$ in two ways, and applying the $(k, 1)$-evasion error bound to each $T$, gives
+    For each $i ∈ J$, the discrepancy $𝐮_(* i) - 𝐜_(* i) ∈ K^b$ is nonzero in some $𝔽$-coordinate of $K$; let $𝐯_i ∈ 𝔽^b$ be that coordinate slice. Every $i ∈ S' ∩ J$ satisfies $ψ_(s i)(𝐮_(* i) - 𝐜_(* i)) = 𝟎 ∈ K$ and hence $ψ_(s i) 𝐯_i = 0$. Since $k ≤ l + 1 ≤ abs(S' ∩ J)$, each $s ∈ B$ kills at least $binom(l + 1, k)$ subsets $T ⊆ J$ of size $k$. Counting pairs $(s, T)$ with $s ∈ B$, $T ⊆ J$, $abs(T) = k$, and $ψ_(s i) 𝐯_i = 0$ for all $i ∈ T$ in two ways, and applying the $(k, 1)$-evasion error bound to each $T$, gives
     $
         abs(B) binom(l + 1, k)
         ≤ sum_(T ⊆ J, abs(T) = k) abs({s ∈ 𝒵_fold mid(|) ψ_(s i) 𝐯_i = 0 " for all " i ∈ T})
@@ -1580,7 +1593,7 @@ The maximum of these bounds is $β$, such that at least $abs(A_(z 𝐛 𝐚)) - 
 ]
 
 #lemma[Explanations cover few bad seeds][
-    Fix $(z, 𝐛, 𝐚)$, and for each $s ∈ A_(z 𝐛 𝐚)$ fix a pretender $(𝐜'_s, S'_s)$. Given $b$ pairs $(s_1, 𝐜'_1), …, (s_b, 𝐜'_b)$ with $abs(G) ≥ n - k + 1$ and partial explanation $tilde(𝐜) ∈ 𝔽^(b × G)$, at most $β$ seeds $s ∈ A_(z 𝐛 𝐚)$ satisfy $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G$.
+    Fix $(z, 𝐛, 𝐚)$, and for each $s ∈ A_(z 𝐛 𝐚)$ fix a pretender $(𝐜'_s, S'_s)$. Given $b$ pairs $(s_1, 𝐜'_1), …, (s_b, 𝐜'_b)$ with $abs(G) ≥ n - k + 1$ and partial explanation $tilde(𝐜) ∈ K^(b × G)$, at most $β$ seeds $s ∈ A_(z 𝐛 𝐚)$ satisfy $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G$.
 ] <thm:explanation-cover>
 #proof[
     If $V ≠ 𝒵_fold$, then every $s ∈ A_(z 𝐛 𝐚)$ with $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G ∈ 𝒞'_G$ lies in $V$, and the explanation dichotomy gives $abs(V) ≤ abs(𝒵_fold) ε^fold_* ≤ β$.
@@ -1644,9 +1657,17 @@ We now count collections that contradict their explanation while passing all che
     For the refinement, replace $ℒ_s$ in the definition of $M(z)$ by the subset $ℒ_s^sans("prox") ⊆ ℒ_s$ of proximity pretender codewords for $s$. Since $ℒ_s^sans("prox")$ is fixed independently of $z$, has size at most $L'$, and is nonempty for at most $N_"MCA"$ seeds, @thm:upper-bound holds with $(abs(𝒵_fold))_(b + 1)$ replaced by $(N_"MCA")_(b + 1)$. For any $(z, 𝐛, 𝐚)$, let $A'_(z 𝐛 𝐚) ⊆ A_(z 𝐛 𝐚)$ be the bad seeds admitting a proximity pretender. Every seed $s ∈ A_(z 𝐛 𝐚) \\ A'_(z 𝐛 𝐚)$ has a pretender $(𝐜', S')$ that matches some $𝐜 ∈ 𝒞$ with $Δ(𝐜, 𝐮) ≤ e \/ n$ and $ψ_s 𝐜 = 𝐜'$, which must therefore fail the check: $φ_z 𝐜 ≠ 𝐛$ (impossible when $m = 0$). By $(e \/ n, L)$-list decodability of $𝒞$ there are at most $L$ such codewords $𝐜$, and by @thm:check-fail each accounts for at most $abs(𝒵_fold) ε^update$ seeds, so $abs(A'_(z 𝐛 𝐚)) ≥ abs(A_(z 𝐛 𝐚)) - L abs(𝒵_fold) ε^update$ (or $abs(A'_(z 𝐛 𝐚)) = abs(A_(z 𝐛 𝐚))$ when $m = 0$). On the event $max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t + L abs(𝒵_fold) ε^update$ (or $≥ t$ when $m = 0$), we have $max_(𝐛, 𝐚) abs(A'_(z 𝐛 𝐚)) ≥ t > β$, and applying @thm:lower-bound to $A'_(z 𝐛 𝐚)$ and Markov's inequality as above completes the proof.
 ]
 
-== Repeated Folds
+#remco[
+=== To do
 
-== Adding an Inner Product Relation
+- A more general setting would have an input code $𝒞 ⊆ (𝔽^b)^n$ and output code $𝒞' ⊆ (𝔽^h)^n$ with $b > h$ and no divisibility requirement. This allows more arbitrary mixing of rows. This allows $ψ_(s i) ∈ 𝔽^(h × b)$ which gives $h$ times more entropy to work with.
+- Repeated Folds: Show that re-using $z$ is sound in Fiat-Shamir.
+- Add inner product relation to also capture the sumcheck part.
+- Add initial OODS sample in addition to DEEP sample.
+- Add an initial, codeswitch and final IOR.
+- Add merging of multiple commitments with parallel opening.
+- Add ZK.
+]
 
 #bibliography("bibliography.bib", style: "ieee-alpha.csl")
 
