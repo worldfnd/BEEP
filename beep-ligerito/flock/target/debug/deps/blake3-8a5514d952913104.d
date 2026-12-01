@@ -1,0 +1,12 @@
+/Users/remco/Documents/Repos/worldfnd/BEEP/beep-ligerito/flock/target/debug/deps/blake3-8a5514d952913104.d: /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/lib.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/guts.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/hazmat.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/platform.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/ffi_neon.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/portable.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/io.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/join.rs
+
+/Users/remco/Documents/Repos/worldfnd/BEEP/beep-ligerito/flock/target/debug/deps/libblake3-8a5514d952913104.rmeta: /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/lib.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/guts.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/hazmat.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/platform.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/ffi_neon.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/portable.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/io.rs /Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/join.rs
+
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/lib.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/guts.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/hazmat.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/platform.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/ffi_neon.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/portable.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/io.rs:
+/Users/remco/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/blake3-1.8.5/src/join.rs:
