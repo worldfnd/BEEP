@@ -1211,10 +1211,10 @@ For homogeneous folds, the column dependence becomes trivial and the bounds simp
 Consider a single sample univariate evader on a bi-fold. In the previous protocol the verifier would challenge $z$ and the prover would respond with $(f_1(z), f_2(z))$. Extending this to repeated bifolds we end up with $2^k$ samples. Instead we can send just $b = f(z)$ at first and on each round, just before sampling the folding seed $s$, we write $f(X) = f_0(X) + X^ℓ f_1(X)$. We will soon create $f' = (1 - s) f_0 + s f_1$, and then we need to compute $b' = f'(z)$. So the prover sends $a = f_1(z)$, and we compute $b' = (1 - s) (b - z^ℓ a) + s a$.
 
 #definition[Check update maps][
-    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold for $(𝒞, 𝒞')$, and let $(φ_z: 𝒞 → 𝔽^m)_(z ∈ 𝒵_check)$ and $(φ'_z: 𝒞' → 𝔽^m)_(z ∈ 𝒵_check)$ be check evaders with common seed $z ∈ 𝒵_check$. _Check update maps_ are linear maps
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold for $(𝒞, 𝒞')$, and let $(φ_z: 𝒞 → 𝔽^m)_(z ∈ 𝒵_check)$ and $(φ'_z: 𝒞' → 𝔽^m')_(z ∈ 𝒵_check)$ be check evaders with common seed $z ∈ 𝒵_check$. _Check update maps_ are linear maps
     $
         A_z &: 𝒞 → 𝔽^r, &quad
-        R_(z s) &: 𝔽^m × 𝔽^r → 𝔽^m
+        R_(z s) &: 𝔽^m × 𝔽^r → 𝔽^m'
     $
     such that for every $z ∈ 𝒵_check$, $s ∈ 𝒵_fold$, and $𝐜 ∈ 𝒞$,
     $
@@ -1251,10 +1251,10 @@ Because each input column has $b$ entries, $b+1$ relations overdetermine it and 
 In the case of homogeneous folds, we can remove the fold dependence from the update maps:
 
 #lemma[Homogeneous updates][
-    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogeneous fold, given linear maps $A_z: 𝒞 → 𝔽^r$ and $M_z : 𝔽^m × 𝔽^r → 𝔽^(b × m)$ with $M_z$ injective such that $φ'_z (ψ_s 𝐜) = ψ_s M_z (φ_z 𝐜, A_z 𝐜)$ for all $z, s, 𝐜$, then $(A_z, R_(z s) = ψ_s M_z)$ are check update maps with update error bound $ε^update = ε^fold_(1,1)$ and check error bound $ε^check$ equal to the regular zero-evader bound of $φ'$ on $𝒞'$.
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogeneous fold, given linear maps $A_z: 𝒞 → 𝔽^r$ and $M_z : 𝔽^m × 𝔽^r → 𝔽^(b × m')$ with $M_z$ injective such that $φ'_z (ψ_s 𝐜) = ψ_s M_z (φ_z 𝐜, A_z 𝐜)$ for all $z, s, 𝐜$, then $(A_z, R_(z s) = ψ_s M_z)$ are check update maps with update error bound $ε^update = ε^fold_(1,1)$ and check error bound $ε^check$ equal to the regular zero-evader bound of $φ'$ on $𝒞'$.
 ] <thm:homogeneous-updates>
 #proof[#remco[Review]
-    For any $z ∈ 𝒵_check$ and nonzero $(𝐛, 𝐚) ∈ 𝔽^m × 𝔽^r$, injectivity of $M_z$ implies $M_z(𝐛, 𝐚) ∈ 𝔽^(b × m)$ has a nonzero column $𝐯 ∈ 𝔽^b$. Hence $R_(z s)(𝐛, 𝐚) = 𝟎$ implies $ψ_s 𝐯 = 0$, giving $Pr_s [R_(z s)(𝐛, 𝐚) = 𝟎] ≤ ε^fold_(1, 1)$.
+    For any $z ∈ 𝒵_check$ and nonzero $(𝐛, 𝐚) ∈ 𝔽^m × 𝔽^r$, injectivity of $M_z$ implies $M_z(𝐛, 𝐚) ∈ 𝔽^(b × m')$ has a nonzero column $𝐯 ∈ 𝔽^b$. Hence $R_(z s)(𝐛, 𝐚) = 𝟎$ implies $ψ_s 𝐯 = 0$, giving $Pr_s [R_(z s)(𝐛, 𝐚) = 𝟎] ≤ ε^fold_(1, 1)$.
 
     For the check error bound, fix $b + 1$ pairs $(s_j, 𝐜'_j) ∈ 𝒵_fold × 𝒞'$ such that the $(b + 1) × b$ matrix $Ψ$ with rows $ψ_(s_1), …, ψ_(s_(b + 1))$ has rank $b$, yet $ψ_(s_j) 𝐯 = 𝐜'_(j, i)$ has no solution $𝐯 ∈ K^b$ at some column $i ∈ [n]$. Since $dim ker(Ψ^⊤) = 1$, pick a nonzero $𝛌 = (λ_1, …, λ_(b + 1)) ∈ 𝔽^(1 × (b + 1))$ with $∑_j λ_j ψ_(s_j) = 𝟎$. Because $im(Ψ) = ker(𝛌)$ coordinatewise in $K^(b + 1)$, inconsistency at column $i$ implies $∑_j λ_j 𝐜'_(j, i) ≠ 𝟎$, so $𝐜' ≔ ∑_j λ_j 𝐜'_j ∈ 𝒞' \\ {𝟎}$. Whenever $(𝐛, 𝐚)$ satisfies $ψ_(s_j) M_z(𝐛, 𝐚) = φ'_z (𝐜'_j)$ for all $j ∈ [b + 1]$, linearity gives
     $
@@ -1271,14 +1271,14 @@ We can concisely present the folds and checks in the following commutative diagr
   node((0, 0), $𝒞$),
   node((0, 1), $𝒞'$),
   node((1, 0), $𝔽^m × 𝔽^r$),
-  node((1, 1), $𝔽^m$),
+  node((1, 1), $𝔽^m'$),
   arr($𝒞$, $𝒞'$, $ψ_s$, label-pos: left),
   arr($𝒞$, $𝒞'$, $ε^fold_(k, d), ε^fold_*$, label-pos: right),
   arr($𝒞$, $𝔽^m × 𝔽^r$, $(φ_z, A_z)$, label-pos: right),
-  arr($𝒞'$, $𝔽^m$, $φ'_z$, label-pos: right),
-  arr($𝒞'$, $𝔽^m$, $ε^check$, label-pos: left),
-  arr($𝔽^m × 𝔽^r$, $𝔽^m$, $R_(z s)$, label-pos: left),
-  arr($𝔽^m × 𝔽^r$, $𝔽^m$, $ε^update$, label-pos: right),
+  arr($𝒞'$, $𝔽^m'$, $φ'_z$, label-pos: right),
+  arr($𝒞'$, $𝔽^m'$, $ε^check$, label-pos: left),
+  arr($𝔽^m × 𝔽^r$, $𝔽^m'$, $R_(z s)$, label-pos: left),
+  arr($𝔽^m × 𝔽^r$, $𝔽^m'$, $ε^update$, label-pos: right),
 )]
 
 #remco[These two tables are AI generated. Needs review or Lean4 proof:]
@@ -1475,34 +1475,39 @@ We can concisely present the folds and checks in the following commutative diagr
       thickrule,
       [Fold], [$k, l$], [$β$], [One-fold error], [Check-round error],
       thinrule,
-      [Sumcheck bi-fold],
+      name[Sumcheck bi-fold][lossless],
       [$1, 0$], [$e + 1$],
       [$ frac(e + 1, q) $],
       [$ frac((q)_3 L'^3, (e + 2)(e + 1)) (frac(ℓ - 1, q))^m $],
 
+      name[Sumcheck bi-fold][lossy, $l ≥ 0$],
+      [$1, l$], [$ frac(e + 1, l + 1) $],
+      [$ frac(1, q) ceil(frac(e + 1, l + 1)) $],
+      [$ frac((l + 1)^2 (q)_3 L'^3, (e + 1)(e + l + 2)) (frac(ℓ - 1, q))^m $],
+
       [Sumcheck $2^v$-fold],
-      [$1, 0$], [$(e + 1)(q^v - (q - 1)^v)$],
-      [$ < frac(2 v (e + 1), q) $],
-      [$ (frac(L', (e + 1)(1 - (1 - 1\/q)^v)))^(2^v + 1) (frac(ℓ - 1, q))^m $],
+      [$1, l$], [$ frac(e + 1, l + 1) (q^v - (q - 1)^v) $],
+      [$ < frac(2 v (e + 1), (l + 1) q) $],
+      [$ (frac((l + 1) L', (e + 1)(1 - (1 - 1\/q)^v)))^(2^v + 1) (frac(ℓ - 1, q))^m $],
 
       [Univariate $b$-fold],
-      [$1, 0$], [$(b - 1)(e + 1)$],
-      [$ frac((b - 1)(e + 1), q) $],
-      [$ frac((q)_(b + 1) L'^(b + 1), ((b - 1)(e + 1) + 1)_b) (frac(ℓ - 1, q))^m $],
+      [$1, l$], [$ (b - 1) frac(e + 1, l + 1) $],
+      [$ frac(1, q) ceil((b - 1) frac(e + 1, l + 1)) $],
+      [$ frac((q)_(b + 1) L'^(b + 1), (β + 1)_b) (frac(ℓ - 1, q))^m $],
 
       [Random-linear $b$-fold],
-      [$1, 0$], [$(e + 1) q^(b - 1)$],
-      [$ < frac(2(e + 1), q) $],
-      [$ (frac(q L', e + 1))^(b + 1) (frac(ℓ - 1, q))^m $],
+      [$1, l$], [$ frac(e + 1, l + 1) q^(b - 1) $],
+      [$ < frac(2(e + 1), (l + 1) q) $],
+      [$ (frac((l + 1) q L', e + 1))^(b + 1) (frac(ℓ - 1, q))^m $],
 
       thinrule,
-      name[Affine RS][$q ≥ binom(e + 1, 2)$],
-      [$2, 1$], [$q$],
+      name[Affine RS][$q ≥ (e + 1)_2 \/ (l + 1)_2$],
+      [$2, l ≥ 1$], [$q$],
       [$ < frac(2, q) $],
       [$ frac((q L')^3, 3) (frac(ℓ + 1, q))^m $],
 
-      name[Deg-$r$ Polygero RS][$q^r ≥ binom(e + 1, r + 1)$],
-      [$r + 1, r$], [$q^r$],
+      name[Deg-$r$ Polygero RS][$q^r ≥ (e + 1)_(r + 1) \/ (l + 1)_(r + 1)$],
+      [$r + 1, l ≥ r$], [$q^r$],
       [$ < frac(2, q) $],
       [$ frac((q L')^3, 3) (frac(ℓ + 2r - 1, q))^m $],
       thickrule,
@@ -1510,7 +1515,7 @@ We can concisely present the folds and checks in the following commutative diagr
   },
   placement: none,
   caption: [
-    Instantiations of the main theorem with the $m$-sample univariate check and minimal agreement loss $l = k - 1$ ($e = e' + l$), taking $t = β + 1$ in rows 1 and 3 and $t = 2 β$ in the remaining rows. The one-fold extraction error is $(t - 1) \/ abs(𝒵_fold)$ (conditioned on $max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) < t$), and the check-round error bounds $Pr_z [max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t]$. For homogeneous folds (top group), switching to the $m$-sample multilinear check replaces $ℓ - 1$ by $ceil(log_2 ℓ)$. In the last two rows we assume $q^r ≥ max(2, binom(e + 1, r + 1))$ so that $β = q^r$.
+    Instantiations of @thm:main_batch with the $m$-sample univariate check (base code dimension $ℓ$) and agreement loss $l ≥ k - 1$ ($e = e' + l$), taking $t = β + 1$ in rows 1, 2, and 4 and $t = 2 β$ in the remaining rows. The one-fold extraction error is $(ceil(t) - 1) \/ abs(𝒵_fold)$ (conditioned on $max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) < t$), and the check-round error bounds $Pr_z [max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t]$. Setting $l = 0$ in rows 3--5 recovers the lossless bounds, while taking $l = Θ(n)$ reduces the homogeneous one-fold error to $O(1\/q)$ and relaxes the field-size condition in the last two rows from $q^r ≥ binom(e + 1, r + 1)$ (at $l = r$) to $q^r ≥ O(1\/(l\/e)^(r + 1))$. For homogeneous folds (top group), switching to the $m$-sample multilinear check replaces $ℓ - 1$ by $ceil(log_2 ℓ)$. In the last two rows we assume $q^r ≥ max(2, (e + 1)_(r + 1) \/ (l + 1)_(r + 1))$ so that $β = q^r$.
   ]
 ) <tab:ior_bounds>
 ]
