@@ -1,6 +1,8 @@
 #import "layout.typ": *
 #import "environments.typ": *
 
+#import "@preview/commute:0.3.0": node, arr, commutative-diagram
+
 #show: trivial.init
 #show: template.with(
   title: "BEEP: IOPPs from List Decoding with Better Elimination of Pretenders",
@@ -21,14 +23,14 @@
 #show: theorems-per-section
 
 // Link color
-#let linkcolor = rgb("#1c8699") 
-#show link: set text(fill: linkcolor)    
-#show ref:  set text(fill: linkcolor)    
-#show cite: set text(fill: linkcolor)   
-#set enum(indent: 0pt) 
+#let linkcolor = rgb("#1c8699")
+#show link: set text(fill: linkcolor)
+#show ref:  set text(fill: linkcolor)
+#show cite: set text(fill: linkcolor)
+#set enum(indent: 0pt)
 
 // Define functions:
-#let submission-mode = true 
+#let submission-mode = false
 
 #let secretsection(body) = if submission-mode {} else {body}
 
@@ -92,22 +94,22 @@
   table.hline(stroke: 0.6pt), ..header, table.hline(stroke: 0.4pt), ..exprows(name), table.hline(stroke: 0.6pt),
 ))
 
-// Abstract 
+// Abstract
 #abstract[
-  
-  We present an improved soundness analysis of the DEEP technique for linear codes @deep (after a minor modification), which, unlike its predecessor, results in negligible error bounds for   parameters typically used in practice. 
-  The modification consists simply in performing $m$ DEEP samples, instead of one. The resulting  DEEP sampling error decreases exponentially with $m$, and in practice $m=2$--$5$ makes it tiny. The subsequent folding error is of $(delta dot n +1)\/|FF|$, for $delta$ a proximity parameter and $n$ the code length.
-  
-  We  modify typical code-based IOPPs with this technique, such as WHIR, Ligerito, Basefold, etc. @whir @ligerito@basefold. As a result, we obtain code-based IOPPs that only require list decodability of the underlying codes, instead of Mutual Correlated Agreement (MCA), with smaller soundness errors than their counterparts. 
-  
-  Since it does not rely on MCA for its soundness, this improved DEEP technique allows to use #emph[arbitrary linear codes] in IOPPs with $delta$ up to the Johnson bound. Additionally, this opens the door to using  codes (e.g. perhaps Reed-Solomon codes) with $delta$ beyond the Johnson bound, assuming the code is $delta$-list decodable, even if it does not have the $delta$-MCA property. 
 
-  Finally, we also provide an #emph[affine] version of our improved DEEP analysis, where the folding challenges are affine polynomials instead of field elements, following @polygero@CWYZ26. We provide a simple proof showing that, after the DEEP samples are done, the folding error with affine folding challenges is $2\/|FF|$,  #aiedit[which is smaller than the affine-MCA error  from @CWYZ26]. 
+  We present an improved soundness analysis of the DEEP technique for linear codes @deep (after a minor modification), which, unlike its predecessor, results in negligible error bounds for   parameters typically used in practice.
+  The modification consists simply in performing $m$ DEEP samples, instead of one. The resulting  DEEP sampling error decreases exponentially with $m$, and in practice $m=2$--$5$ makes it tiny. The subsequent folding error is of $(delta dot n +1)\/|FF|$, for $delta$ a proximity parameter and $n$ the code length.
+
+  We  modify typical code-based IOPPs with this technique, such as WHIR, Ligerito, Basefold, etc. @whir @ligerito@basefold. As a result, we obtain code-based IOPPs that only require list decodability of the underlying codes, instead of Mutual Correlated Agreement (MCA), with smaller soundness errors than their counterparts.
+
+  Since it does not rely on MCA for its soundness, this improved DEEP technique allows to use #emph[arbitrary linear codes] in IOPPs with $delta$ up to the Johnson bound. Additionally, this opens the door to using  codes (e.g. perhaps Reed-Solomon codes) with $delta$ beyond the Johnson bound, assuming the code is $delta$-list decodable, even if it does not have the $delta$-MCA property.
+
+  Finally, we also provide an #emph[affine] version of our improved DEEP analysis, where the folding challenges are affine polynomials instead of field elements, following @polygero@CWYZ26. We provide a simple proof showing that, after the DEEP samples are done, the folding error with affine folding challenges is $2\/|FF|$,  #aiedit[which is smaller than the affine-MCA error  from @CWYZ26].
 ]
 
 // Table of contents
 #show outline.entry: set text(fill: linkcolor)
-#outline(depth: 3) 
+#outline(depth: 3)
 
 // Rest of paper
 
@@ -117,44 +119,44 @@
 
 = Introduction
 
-  
-
- Many efficient proof systems have, at their core, a  protocol for testing proximity to linear codes @whir@zook, called IOPP (or PCS). The soundness of modern such IOPPs relies on the underlying codes satisfying the so-called #emph[$delta$-Mutual Correlated Agreement (MCA) property] @whir, usually for a proximity parameter $delta$ as large as possible. It is relatively intricate to prove that a code has  MCA for  parameters $delta$ and error bounds suitable for practical purposes. 
- 
-  Prior to @BCIKS20@whir, before good enough MCA results were known to hold, @deep proposed a technique called DEEP  (Domain Extending for Eliminating Pretenders), by which FRI #aiedit[@fri] (the seminal  IOPP) achieved soundness without needing  MCA (or the weaker plain Correlated Agreement (CA) @BCIKS20) to hold. Instead, @deep only asked for the underlying code  to have good #emph[list decodability]  bounds.   Arguably, list decodability is 
-   a property of codes that is easier to establish than MCA, and for which, in some sense, more and more attractive bounds are known to hold (see below). However, as we will see, the IOPP from @deep proves an error bound that is 
-    too large for practical applications. 
-    
-     
 
 
- 
+ Many efficient proof systems have, at their core, a  protocol for testing proximity to linear codes @whir@zook, called IOPP (or PCS). The soundness of modern such IOPPs relies on the underlying codes satisfying the so-called #emph[$delta$-Mutual Correlated Agreement (MCA) property] @whir, usually for a proximity parameter $delta$ as large as possible. It is relatively intricate to prove that a code has  MCA for  parameters $delta$ and error bounds suitable for practical purposes.
 
- #paragraph[List decodability and MCA.] A code $cal(C)$ with blocklength $blockclength$ and dimension $codedim$ is  #emph[$(delta, L)$-list decodable] if for any word $u in FF^blockclength$ there are at most $L$ codewords from $cal(C)$ at relative Hamming distance $≤ delta$ from $u$. The code $cal(C)$  satisfies #emph[$delta$-MCA] if, for any two words $u_1, u_2 in FF^blockclength$, for almost all $alpha in FF$, if $u_1+ alpha dot u_2$ agrees with a codeword $c$ from $cal(C)$ on a _large_ set $S$ (concretely $|S|≥ (1-delta) dot blockclength$), then both $u_1$ and $u_2$ agree as well with codewords from $cal(C)$ on $S$.  
- 
-
-
-It is known that all codes are $(delta, L)$-list decodable for $delta$ approaching the #emph[Johnson bound]. Precisely, for $delta = 1-sqrt(1 - hamming(cal(C))) - eta$, where $hamming(cal(C))$ is the relative minimum distance of $cal(C)$ and $eta >0$ is small, any linear code $cal(C)$ is $(delta, L)$-list decodable with $L = 1\/(2dot eta dot sqrt(1 - hamming(cal(C))))$ #aiedit[@Joh62 (see e.g. @deep[Theorem 20]).] On the other hand,  linear codes in general are only known to have MCA up to the so-called 1.5 Johnson bound $1-(1-hamming(cal(C)))^(1\/3)$ @GKL24 @Zei26 @BCGM25, and this is known to be a tight bound #aiedit[@KTZ26 (see also @Man26 and @deep[Lemma 22])]. In contrast, Reed-Solomon (RS) codes achieve MCA up to the Johnson bound #aiedit[@BCIKS20 @Hab25 @BCHKS25]. For MCA, all errors we are aware of depend linearly on $blockclength dot sans("poly")(eta^(-1))$, where $eta$ is the additive distance to the exact Johnson bound. This is acceptable for practical purposes, but can sometimes become the "bottleneck error" (the largest error) in a proof system,  and in some occassions it forces to either use larger fields, more grinding, or a smaller proximity parameter $delta$ than one would hope for. Indeed, some deployed proof systems set $delta$ up to the Unique Decoding Radius (smaller than Johnson's), for which smaller error bounds are known. As we discuss later, recently @polygero@CWYZ26 proposed using low degree polynomials as folding challenges, so as to reduce the MCA error. 
-
-It was shown recently that in fields of large characteristic and for adequate parameters, RS codes attain  MCA  above the Johnson  bound  #aiedit[@DKT26 @Jer26]. In fact, the problem of whether RS codes achieve MCA (and list decodability) above Johnson bound, potentially all the way up to capacity, has recently received a great amount of attention and has undergone rapid development due to its practical and theoretical relevance#aiedit[, see the Proximity Prize @proximityprize (and #link("https://better.codes")[better.codes]), the survey @ABF26, and for example @CS25 @DG25 @BCHKS25 @GG25 @BCPZZ26 @Jer26 @Gab26 @DKT26 @DKTZ26 @Jo26].  
+  Prior to @BCIKS20@whir, before good enough MCA results were known to hold, @deep proposed a technique called DEEP  (Domain Extending for Eliminating Pretenders), by which FRI #aiedit[@fri] (the seminal  IOPP) achieved soundness without needing  MCA (or the weaker plain Correlated Agreement (CA) @BCIKS20) to hold. Instead, @deep only asked for the underlying code  to have good #emph[list decodability]  bounds.   Arguably, list decodability is
+   a property of codes that is easier to establish than MCA, and for which, in some sense, more and more attractive bounds are known to hold (see below). However, as we will see, the IOPP from @deep proves an error bound that is
+    too large for practical applications.
 
 
 
- 
+
+
+
+ #paragraph[List decodability and MCA.] A code $cal(C)$ with blocklength $blockclength$ and dimension $codedim$ is  #emph[$(delta, L)$-list decodable] if for any word $u in FF^blockclength$ there are at most $L$ codewords from $cal(C)$ at relative Hamming distance $≤ delta$ from $u$. The code $cal(C)$  satisfies #emph[$delta$-MCA] if, for any two words $u_1, u_2 in FF^blockclength$, for almost all $alpha in FF$, if $u_1+ alpha dot u_2$ agrees with a codeword $c$ from $cal(C)$ on a _large_ set $S$ (concretely $|S|≥ (1-delta) dot blockclength$), then both $u_1$ and $u_2$ agree as well with codewords from $cal(C)$ on $S$.
+
+
+
+It is known that all codes are $(delta, L)$-list decodable for $delta$ approaching the #emph[Johnson bound]. Precisely, for $delta = 1-sqrt(1 - hamming(cal(C))) - eta$, where $hamming(cal(C))$ is the relative minimum distance of $cal(C)$ and $eta >0$ is small, any linear code $cal(C)$ is $(delta, L)$-list decodable with $L = 1\/(2dot eta dot sqrt(1 - hamming(cal(C))))$ #aiedit[@Joh62 (see e.g. @deep[Theorem 20]).] On the other hand,  linear codes in general are only known to have MCA up to the so-called 1.5 Johnson bound $1-(1-hamming(cal(C)))^(1\/3)$ @GKL24 @Zei26 @BCGM25, and this is known to be a tight bound #aiedit[@KTZ26 (see also @Man26 and @deep[Lemma 22])]. In contrast, Reed-Solomon (RS) codes achieve MCA up to the Johnson bound #aiedit[@BCIKS20 @Hab25 @BCHKS25]. For MCA, all errors we are aware of depend linearly on $blockclength dot sans("poly")(eta^(-1))$, where $eta$ is the additive distance to the exact Johnson bound. This is acceptable for practical purposes, but can sometimes become the "bottleneck error" (the largest error) in a proof system,  and in some occassions it forces to either use larger fields, more grinding, or a smaller proximity parameter $delta$ than one would hope for. Indeed, some deployed proof systems set $delta$ up to the Unique Decoding Radius (smaller than Johnson's), for which smaller error bounds are known. As we discuss later, recently @polygero@CWYZ26 proposed using low degree polynomials as folding challenges, so as to reduce the MCA error.
+
+It was shown recently that in fields of large characteristic and for adequate parameters, RS codes attain  MCA  above the Johnson  bound  #aiedit[@DKT26 @Jer26]. In fact, the problem of whether RS codes achieve MCA (and list decodability) above Johnson bound, potentially all the way up to capacity, has recently received a great amount of attention and has undergone rapid development due to its practical and theoretical relevance#aiedit[, see the Proximity Prize @proximityprize (and #link("https://better.codes")[better.codes]), the survey @ABF26, and for example @CS25 @DG25 @BCHKS25 @GG25 @BCPZZ26 @Jer26 @Gab26 @DKT26 @DKTZ26 @Jo26].
+
+
+
+
 // There are examples of codes having good list decodability bounds, but not good MCA bounds, see  @Man26[Theorem 3], @KTZ26,  @deep[Lemma 22]. Conversely, @Man26[Theorem 4] provides examples of codes with good MCA bounds but superpolynomially large lists #albert-postponable[wow check this].
 
 
-// As we mentioned, modern code-based IOPPs rely on the MCA (or the weaker CA#footnote[The notion of MCA was introduced relatively recently in @whir. Before that, researchers and practitioners used the weaker notion of Correlated Agreement (CA).] property #aiedit[@BCIKS20]) of their underlying codes in order to achieve soundness. 
+// As we mentioned, modern code-based IOPPs rely on the MCA (or the weaker CA#footnote[The notion of MCA was introduced relatively recently in @whir. Before that, researchers and practitioners used the weaker notion of Correlated Agreement (CA).] property #aiedit[@BCIKS20]) of their underlying codes in order to achieve soundness.
 
 #paragraph[The DEEP technique.] We explain the DEEP technique briefly. We focus on Reed-Solomon codes because they allow concretizing some otherwise slightly abstract concepts (namely, that of #emph[zero evader]). We note that the DEEP technique also applies to arbitrary linear codes, and so does our work. For the sake of intuition, we describe the DEEP approach as  an interactive protocol between a prover and a verifier, even though the actual relevant results establish a property of the code $cal(C)$, independently of any protocol built around it.
 
 
 
-Similarly as above, the DEEP technique also analyses the number of elements $alpha in FF$ for which, given $u_1, u_2 in FF^blockclength$, the #emph[folded word] $u_1 + alpha dot u_2 in FF^blockclength$ agrees with a codeword $c in cal(C)$ on a large set $S$, while $u_1, u_2$ do not. The element $alpha in FF$ is called a #emph[folding challenge], and in practice it is sent by a verifier. We say $alpha$ is _MCA-bad_ if the previous scenario holds (i.e. $u_1+ alpha dot u_2$ agrees on a large set $S$ but $u_1, u_2$ not), and in this case we call $c$ an #emph[$alpha$-pretender]. 
+Similarly as above, the DEEP technique also analyses the number of elements $alpha in FF$ for which, given $u_1, u_2 in FF^blockclength$, the #emph[folded word] $u_1 + alpha dot u_2 in FF^blockclength$ agrees with a codeword $c in cal(C)$ on a large set $S$, while $u_1, u_2$ do not. The element $alpha in FF$ is called a #emph[folding challenge], and in practice it is sent by a verifier. We say $alpha$ is _MCA-bad_ if the previous scenario holds (i.e. $u_1+ alpha dot u_2$ agrees on a large set $S$ but $u_1, u_2$ not), and in this case we call $c$ an #emph[$alpha$-pretender].
 
 In the DEEP approach @deep, before $alpha$ is sampled, the verifier sends a so-called   #emph[DEEP sample point] $z in FF$. The  prover then replies with $b_1, b_2 in FF$, which are supposedly the evaluations at $z$ of codewords $c_1, c_2$ (which we think of as polynomials) that are $delta$-close to $u_1, u_2$, respectively.  The verifier then responds with the folding challenge $alpha$, and the  prover and verifier add the constraint (to be proved in further steps of the protocol) that a codeword  $c$ close to the folded word $u_1 + alpha dot u_2$ satisfies $c(z) = b_1 + alpha dot b_2$, where $c(z)$ is the evaluation of $c$ at $z$.  The  hope is that the number of $alpha$-pretenders $c$ such that $c(z) = b_1 + alpha dot b_2$ is much lower and easier to bound than the number of raw $alpha$-pretenders.
 
-Recapping, one can show (see our Section @s:BEEP_fold or @deep) that in a typical IOPP including this DEEP sampling step,   (round-by-round) knowledge soundness follows from the following property: for most $z in FF$, for any prover answer $b_1, b_2 in FF$, there are negligibly many $alpha in FF$  such that: 1) $alpha$ is MCA-bad; and 2) there is an $alpha$-pretender $c in cal(C)$ that, evaluated at $z$, equals $b_1 + alpha dot b_2$.  In @deep and in the present work, such a bound on these $alpha$'s is obtained by  using only the list decodability of $cal(C)$, and not its MCA or CA (which may in any case not hold). 
+Recapping, one can show (see our Section @s:BEEP_fold or @deep) that in a typical IOPP including this DEEP sampling step,   (round-by-round) knowledge soundness follows from the following property: for most $z in FF$, for any prover answer $b_1, b_2 in FF$, there are negligibly many $alpha in FF$  such that: 1) $alpha$ is MCA-bad; and 2) there is an $alpha$-pretender $c in cal(C)$ that, evaluated at $z$, equals $b_1 + alpha dot b_2$.  In @deep and in the present work, such a bound on these $alpha$'s is obtained by  using only the list decodability of $cal(C)$, and not its MCA or CA (which may in any case not hold).
 
 We are not aware of any other results of this kind, even though plenty of prior work uses evaluations at random points (called #emph[Out Of Domain (OOD)] samples) to pin  words to a single close codeword. Even so, these works rely on CA or MCA to obtain soundness of their folding step, and use this pinning phenomena to obtain soundness not of the folding step  but of other protocol steps, e.g. code-switching in @whir, see  @stir@whir@BCFW25@zook@deepfold etc.
 
@@ -167,18 +169,18 @@ To the best of our understanding, the reason the above DEEP approach  is not use
 $
 epsilon_(sans("DEEP"))= max(2 dot L dot lr(( (codedim)/(|FF|) + epsilon  ))^(1/3), (4)/(epsilon^2 dot |FF|))
 $<e:original_deep_error>
-where   $L$ is the list size of the underlying code $cal(C)$ at radius $delta$. One can see that, for typical $codedim$ and $L$, and targeting $epsilon_(sans("DEEP")) ≤ 2^(-128)$, one needs $|FF|$ to be  above $2^900$, which for practical purposes is far from the standard $128$-$256$ bit fields. Indeed, from #aiedit[$4\/(epsilon^2 dot |FF|) ≤ 2^(-128)$ we obtain $|FF| ≥ 2^130\/epsilon^2$], and then, taking cubes, we additionally need $epsilon + codedim\/|FF| ≤ 2^(-384)/(8 dot L^3)$, which yield in particular that $epsilon ≤ 2^(-387)/(L^3)$ and so #aiedit[$|FF| ≥ 2^130\/epsilon^2 ≥ 2^(904) dot L^6$]. 
+where   $L$ is the list size of the underlying code $cal(C)$ at radius $delta$. One can see that, for typical $codedim$ and $L$, and targeting $epsilon_(sans("DEEP")) ≤ 2^(-128)$, one needs $|FF|$ to be  above $2^900$, which for practical purposes is far from the standard $128$-$256$ bit fields. Indeed, from #aiedit[$4\/(epsilon^2 dot |FF|) ≤ 2^(-128)$ we obtain $|FF| ≥ 2^130\/epsilon^2$], and then, taking cubes, we additionally need $epsilon + codedim\/|FF| ≤ 2^(-384)/(8 dot L^3)$, which yield in particular that $epsilon ≤ 2^(-387)/(L^3)$ and so #aiedit[$|FF| ≥ 2^130\/epsilon^2 ≥ 2^(904) dot L^6$].
 
 In @r:original_deep_multiple_samples we discuss why increasing the number of samples and making a naive adaptation of the original DEEP proof #aiedit[@deep[Theorem 3]] still yields essentially the same impractical error (still requiring $|FF| ≥ 2^(904) dot L^6$).
 
 
-#paragraph[MCA.] On the other hand, #aiedit[as we mentioned,] today we have practical MCA results for Reed-Solomon codes up to the Johnson bound, and for any linear code up to the 1.5 Johnson bound. 
+#paragraph[MCA.] On the other hand, #aiedit[as we mentioned,] today we have practical MCA results for Reed-Solomon codes up to the Johnson bound, and for any linear code up to the 1.5 Johnson bound.
 
 #aiedit[Recently, the error bound of @BCHKS25[Theorem 4.6] for RS codes was improved in @DKT26[Theorem 4.4]. In @DKT26 it is shown that, for an RS code of rate $rho$, any $eta > 0$ and $delta <= 1 - sqrt(rho_-) - eta$, where $rho_- := rho - 1\/blockclength$, the fraction of MCA-bad elements $alpha in FF$ is less than]
 #aiedit[$
 epsilon'_(sans("RS-MCA")) := 1/(|FF|) dot (8 dot (r_- + 1\/2)^3)/(3 dot rho_-) dot blockclength,
 $<e:mca_error>]
-#aiedit[where $r_- := max(ceil(sqrt(rho_-)\/(2 dot eta)), 3)$. For practical rates (ranging from, say $1\/2$ to $1\/64$) and a small $eta$ (say $eta$ between $0.01$ and $0.001$) this is roughly $codedim\/(3 dot sqrt(rho) dot eta^3 dot |FF|)$. ] 
+#aiedit[where $r_- := max(ceil(sqrt(rho_-)\/(2 dot eta)), 3)$. For practical rates (ranging from, say $1\/2$ to $1\/64$) and a small $eta$ (say $eta$ between $0.01$ and $0.001$) this is roughly $codedim\/(3 dot sqrt(rho) dot eta^3 dot |FF|)$. ]
 
 Equipped with these bounds, practitioners and researchers turned away from DEEP sampling, using @BCIKS20@BCHKS25@DKT26  to directly bound the number or raw MCA-bad elements.
 
@@ -186,34 +188,34 @@ Equipped with these bounds, practitioners and researchers turned away from DEEP 
 
 We describe the main results of this work.
 
-=== Better Elimination of Pretenders (BEEP), an improvement to DEEP. 
-We provide a new soundness analysis of the DEEP technique after modifying the technique slightly. Precisely, the modification consists simply in making $numsamples$ DEEP sample evaluations, rather than only $1$, for a tunable parameter $numsamples$. 
+=== Better Elimination of Pretenders (BEEP), an improvement to DEEP.
+We provide a new soundness analysis of the DEEP technique after modifying the technique slightly. Precisely, the modification consists simply in making $numsamples$ DEEP sample evaluations, rather than only $1$, for a tunable parameter $numsamples$.
 
 We state our main result next, but before we generalize the notion of "an evaluation of a codeword" to arbitrary linear codes $cal(C)$, and not to just RS codes. Throughout, $FF$ is an arbitrary field and $cal(C)$ a code of blocklength $blockclength$ and dimension $codedim$.
 
 
 #remark[General linear codes and zero evaders][
-  For a non-RS code $cal(C)$, we generalize the notion of "evaluation of a codeword $c in cal(C)$ at a point $z$". A #emph[zero evader] is a family of linear maps $evalmap_z:FF^codedim -> FF^numsamples$, indexed by $z$ in some set $cal(Z)$.  Its error is $max_(vb(w) in FF^codedim, thin vb(w) != 0)Pr_(z in cal(Z))[evalmap_z (vb(w))=vb(0)]$. We refer to  $z in cal(Z)$ as a #emph[DEEP sample point]. We extend $evalmap_z$ to codewords $c =  Enc_cal(C)(vb(w)) in cal(C)$ by letting $evalmap_z (c) = evalmap_z (vb(w))$, and this is what we call the evaluation of $c$ at $z$.  
-  
+  For a non-RS code $cal(C)$, we generalize the notion of "evaluation of a codeword $c in cal(C)$ at a point $z$". A #emph[zero evader] is a family of linear maps $evalmap_z:FF^codedim -> FF^numsamples$, indexed by $z$ in some set $cal(Z)$.  Its error is $max_(vb(w) in FF^codedim, thin vb(w) != 0)Pr_(z in cal(Z))[evalmap_z (vb(w))=vb(0)]$. We refer to  $z in cal(Z)$ as a #emph[DEEP sample point]. We extend $evalmap_z$ to codewords $c =  Enc_cal(C)(vb(w)) in cal(C)$ by letting $evalmap_z (c) = evalmap_z (vb(w))$, and this is what we call the evaluation of $c$ at $z$.
+
   For example, if $cal(C)$ is an RS code of dimension $codedim$, we may take $cal(Z)=FF^numsamples$ and $evalmap_(vb(z))(c)$  the vector of evaluations of the polynomial corresponding to $c$, at the points from $vb(z)$. Its error is $(codedim\/|FF|)^numsamples$. For general linear codes, MLE or univariate evaluation of the message corresponding to $c in cal(C)$ lead to similar  evader errors, see Section @s:zero_evaders.
 ]
 
 #theorem[@t:main_thm, informal][
-  Let $cal(C)$ be a linear code of blocklength $blockclength$, dimension $codedim$, and relative minimum distance $hamming(cal(C))$. Let $u_1, u_2 in FF^blockclength$ be two words,  let $delta in (0, Delta(cal(C)))$ be a proximity parameter and let $L$ be such that $cal(C)$ is $(delta, L)$-list decodable. 
+  Let $cal(C)$ be a linear code of blocklength $blockclength$, dimension $codedim$, and relative minimum distance $hamming(cal(C))$. Let $u_1, u_2 in FF^blockclength$ be two words,  let $delta in (0, Delta(cal(C)))$ be a proximity parameter and let $L$ be such that $cal(C)$ is $(delta, L)$-list decodable.
   Let $(evalmap_z)_(z in cal(Z))$ be a zero evader with error $epsilon_(sans("evader"))$. For every  DEEP sample point $z in cal(Z)$, and  $vb(b)_1, vb(b)_2 in FF^numsamples$ (supposedly  evaluations under $evalmap$ of codewords close to $u_1,u_2$, to be provided by the prover), let $A_(z, vb(b)_1, vb(b)_2) subset FF$  be the set of MCA-bad folding challenges $alpha in FF$ such that, for some $alpha$-pretender $c in cal(C)$, we have #aiedit[$evalmap_z (c)= vb(b)_1 + alpha dot vb(b)_2$].
   Then
   $
     Pr_(z in cal(Z))[ lr(( max_(vb(b)_1, vb(b)_2 in FF^numsamples) lr(|A_(z, vb(b)_1, vb(b)_2)|))) > epsilon_(sans("BEEP"),2) dot |FF| ] ≤  epsilon_(sans("BEEP"),1),
   $
-  where    
+  where
   $
      epsilon_(sans("BEEP"),1)= (M dot L)^3/(delta dot blockclength +1)^2 dot epsilon_(sans("evader")), quad quad quad epsilon_(sans("BEEP"),2) := (floor(delta dot blockclength) +1)/(|FF|),
-   
+
   $
   #aiedit[and] $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for the $delta$-MCA error $epsilon_(sans("MCA"))$ of $cal(C)$, if any such nontrivial error is known.
 ]<t:main_thm_informal>
 When $cal(C)$ is a RS code of dimension $codedim$ we have, for some $m≥1$,
-$ 
+$
 cal(Z) = FF^numsamples, quad quad epsilon_(sans("evader")) = lr(((codedim)/(|FF|) ))^numsamples.
 $
 
@@ -232,8 +234,8 @@ In @tab:mca_comparison we compare the errors $epsilon_(sans("BEEP"),1), epsilon_
     let res(name, source) = stack(spacing: 0.65em, name, pad(left: 1em, source))
     let thickrule = table.hline(stroke: 0.8pt)
     let thinrule = table.hline(stroke: 0.5pt)
-    let listdecone = [any $delta in (0, hamming(cal(C)^+))$ at which $cal(C)^+$  is $(delta, L)$-list decodable#footnote[$cal(C)^+$ is  $cal(C)$ with the dimension increased by one, cf. @s:affine.]]  
-    let listdectwo = [any $delta in (0, hamming(cal(C)))$ at which $cal(C)$  is $(delta, L)$-list decodable]  
+    let listdecone = [any $delta in (0, hamming(cal(C)^+))$ at which $cal(C)^+$  is $(delta, L)$-list decodable#footnote[$cal(C)^+$ is  $cal(C)$ with the dimension increased by one, cf. @s:affine.]]
+    let listdectwo = [any $delta in (0, hamming(cal(C)))$ at which $cal(C)$  is $(delta, L)$-list decodable]
     stack(spacing: 0.6em,
     table(
       columns: (auto, auto, 1fr, auto, auto),
@@ -277,7 +279,7 @@ In @tab:mca_comparison we compare the errors $epsilon_(sans("BEEP"),1), epsilon_
   placement: auto,
   caption: [
     Comparison of known MCA error bounds with the errors from @t:main_thm_informal and its affine version @t:affine_main_0 (discussed below).  $blockclength$ is the code length and $codedim$ its dimension.
-    As long as $L$ is relatively small (e.g. polynomial), the error $epsilon_(sans("BEEP"),1)$ can always be made arbitrarily small by taking a zero evader with $epsilon_(sans("evader"))$ small. For example, when the evader consists in evaluating on $numsamples$ points the polynomial whose coefficients are given by the message entries,  then $epsilon_(sans("evader")) = (codedim/(|FF|))^numsamples$, cf. Section @s:zero_evaders. 
+    As long as $L$ is relatively small (e.g. polynomial), the error $epsilon_(sans("BEEP"),1)$ can always be made arbitrarily small by taking a zero evader with $epsilon_(sans("evader"))$ small. For example, when the evader consists in evaluating on $numsamples$ points the polynomial whose coefficients are given by the message entries,  then $epsilon_(sans("evader")) = (codedim/(|FF|))^numsamples$, cf. Section @s:zero_evaders.
     $M$ is either $|FF|$ or #aiedit[$epsilon_(sans("MCA")) dot |FF|$, for a $delta$-MCA error $epsilon_(sans("MCA"))$ of the code]. In practice $m$ is $4$--$5$ when $M=|FF|$, and $2$ when #aiedit[$epsilon_(sans("MCA"))$ is the error of] @DKT26[Thm 4.4].  In the last row we need $|FF| ≥ (delta dot blockclength +2)^2$.
   ]
 ) <tab:mca_comparison>
@@ -295,7 +297,7 @@ The way @t:main_thm_informal would be used inside an IOPP is as follows: the res
 
 
 
-In Section @s:high_arity we provide a generalization and alternative proof of @t:main_thm_informal which relies solely on linear algebra. 
+In Section @s:high_arity we provide a generalization and alternative proof of @t:main_thm_informal which relies solely on linear algebra.
 
 
 
@@ -313,12 +315,12 @@ In Section @s:high_arity we provide a generalization and alternative proof of @t
       lr(⟨vb(f), vb(v) ⟩) = mu,
     )
   }) . $
-The BEEP-IOR (@c:BEEP) consists of three rounds: 
+The BEEP-IOR (@c:BEEP) consists of three rounds:
 1. DEEP sampling: the verifier sends a DEEP sample challenge $z in cal(Z)$ and the prover replies with, supposedly, the zero evader values $vb(b)_1, vb(b)_2 in FF^numsamples$ of the two rows $vb(f)_(1*), vb(f)_(2*) in FF^codedim$ of $vb(f)$.
 2. Folding: the verifier sends a folding challenge $alpha in FF$. The oracle and witness are replaced by $g:=f_(1*) + alpha dot f_(2*) in FF^blockclength$ and $vb(g):= vb(f)_(1*) + alpha dot vb(f)_(2*) in FF^codedim$, respectively (where $f_(i*)$ are the rows of $f$), and a sumcheck round is performed to reduce the claim $langle vb(f), vb(v)rangle =mu$ to a linear claim about $vb(g)$, say $langle vb(g), vb(v)'rangle =mu'$. The sumcheck challenge used is $alpha$ itself.
-3. The prover and verifier batch  the linear constraints $langle vb(g), vb(v)'rangle =mu'$, #aiedit[$evalmap_z (vb(g)) = vb(b)_1 + alpha dot vb(b)_2$], and output the claim $(bb(x)'', g, vb(g)) in cal(R)_cal(C)$ for a certain new $bb(x)''$.  
+3. The prover and verifier batch  the linear constraints $langle vb(g), vb(v)'rangle =mu'$, #aiedit[$evalmap_z (vb(g)) = vb(b)_1 + alpha dot vb(b)_2$], and output the claim $(bb(x)'', g, vb(g)) in cal(R)_cal(C)$ for a certain new $bb(x)''$.
 
-We show that the BEEP-IOR is round-by-round knowledge sound with errors: 
+We show that the BEEP-IOR is round-by-round knowledge sound with errors:
 $
   epsilon_1=(M dot L)^3/(delta dot blockclength +1)^2 dot epsilon_(sans("evader")), quad quad  epsilon_2= frac(delta dot blockclength +1,|FF|)+ frac(2dot L_(interleavedcode(2)),|FF|), quad quad epsilon_3=frac(L,|FF|)
 $
@@ -326,7 +328,7 @@ where $L_(interleavedcode(2))$ is a list size bound at radius $delta$ for $inter
 
 This IOR can then be composed with itself several times so as to obtain an IOR from $cal(R)_(interleavedcode(k))$ to $cal(R)_cal(C)$, where the output oracle is a linear combination of $k$ oracles. One can then compose this latter IOR with a code-switching IOR (as in WHIR @whir, Ligerito @ligerito, Blaze @blaze, etc.) or a standard spot check step as in Basefold, FRI-Binius #aiedit[@basefold @fribinius], so as to replace the linear combination of oracles with a single oracle to a codeword in a new code. This can be repeated in order to obtain a "BEEP variant" of the cited IOPPs. See Section @s:BEEP_WHIR for details.
 
-We note that, following @BCFW25, the codes used in this IOPP need not have an efficient decoding algorithm. 
+We note that, following @BCFW25, the codes used in this IOPP need not have an efficient decoding algorithm.
 
 //#albert[Delete?] In Section @? we compare the soundness errors of Ligerito @ligerito and our BEEP version of it, as well as their runtimes and proof sizes. We provide a highlight of the results in #aiedit[@tab:measured_0]. An implementation of BEEP-Ligerito can be found in #link("https://github.com/worldfnd/BEEP"). #albert[Make sure tables are updated]
 
@@ -345,7 +347,7 @@ We note that, following @BCFW25, the codes used in this IOPP need not have an ef
 
 In Section @s:affine we provide a version of our results (concretely of @t:main_thm_informal) where $alpha$ is an affine polynomial, for RS codes. In this setting, the errors in @t:main_thm_informal are as follows: the DEEP sampling error $
 epsilon_(sans("affine-BEEP"),1) = (|FF| dot L')^3/3 dot ((codedim+1)/(|FF|))^numsamples
-$ 
+$
 #aiedit[where $L$ is a list size for the Reed-Solomon code of dimension $codedim+1$)], while the folding error $epsilon_(sans("BEEP"),2)$ becomes
 $
 epsilon_(sans("affine-BEEP"),2) = 2/(|FF|).
@@ -354,12 +356,12 @@ $
 
 
 
-In contrast to @CWYZ26, our analysis in the affine setting is elementary, amounting to about five pages, with half of them being a simple rephrasing for the affine setting of definitions and arguments already used in Section @s:better_pretenders.  We note that ours is a different result than @CWYZ26@polygero though. Roughly, @CWYZ26 proves that RS codes have MCA with a smaller error when using affine folding (up to the Johnson bound, and with one position of agreement loss). Our result, on the other hand, is the affine-variant of the DEEP technique,  and requires only list-decodability of the code.  
+In contrast to @CWYZ26, our analysis in the affine setting is elementary, amounting to about five pages, with half of them being a simple rephrasing for the affine setting of definitions and arguments already used in Section @s:better_pretenders.  We note that ours is a different result than @CWYZ26@polygero though. Roughly, @CWYZ26 proves that RS codes have MCA with a smaller error when using affine folding (up to the Johnson bound, and with one position of agreement loss). Our result, on the other hand, is the affine-variant of the DEEP technique,  and requires only list-decodability of the code.
 
 
 
 
-=== Conclusions 
+=== Conclusions
 We list some implications of our results:\
 \
 *Code-agnostic IOPPs up to the Johnson bound and beyond.* Our work allows to run typical code-based IOPPs   using arbitrary codes (e.g. #aiedit[@era@bolt@blaze@qacodes]), not necessarily RS codes, and still use a proximity parameter $delta$ approaching the Johnson bound, over fields of practical size.  It suffices to add the DEEP sampling step discussed above and in Section @s:BEEP_fold.
@@ -376,7 +378,7 @@ The novel results in this work were obtained through an interactive process with
 == Acknowledgements
 
 
-We thank Ulrich Haböck for insightful  discussions that helped improve this work. 
+We thank Ulrich Haböck for insightful  discussions that helped improve this work.
 
 
 
@@ -392,17 +394,17 @@ We thank Ulrich Haböck for insightful  discussions that helped improve this wor
 
 A #emph[relation] $cal(R)$ consists of triples  $(bb(x), bb(y), bb(w))$, where $bb(x)$ is the explicit instance, $bb(y)$ the implicit instance or oracle, and $bb(w)$ the witness.
 
-Given an integer $n ≥ 1$, we write $[n]$ to denote the set ${1,dots, n}$. 
+Given an integer $n ≥ 1$, we write $[n]$ to denote the set ${1,dots, n}$.
 We often denote vectors with boldface letters, e.g. $vb(u),vb(v)$. By $vb(u)_i$ we denote the $i$-th position of $vb(u)$. When a vector $vb(u)$ is indexed by ${0,1}^k$ we denote its multilinear extension with $MLE(vb(u))$.
 
 Denote with $Pr_(s ← 𝒮)$ the probability under uniform random sampling of $s ∈ 𝒮$.
 
 
 
-== Linear codes 
- Let $cal(C) subset FF^(blockclength)$ be a linear code over $FF$ of dimension $codedim$ and blocklength $blockclength$. We fix an injective linear encoding map $Enc_cal(C): FF^codedim arrow cal(C)$.  Given two words $w_1, w_2 in FF^blockclength$, the relative Hamming distance between $w_1$ and $w_2$ (the fraction of positions in which they differ) is denoted $hamming(w_1,w_2)$. The #emph[relative minimum distance] of $cal(C)$, denoted $hamming(cal(C))$, is the minimum of $hamming(c_1,c_2)$ over distinct codewords $c_1,c_2 in cal(C)$. 
+== Linear codes
+ Let $cal(C) subset FF^(blockclength)$ be a linear code over $FF$ of dimension $codedim$ and blocklength $blockclength$. We fix an injective linear encoding map $Enc_cal(C): FF^codedim arrow cal(C)$.  Given two words $w_1, w_2 in FF^blockclength$, the relative Hamming distance between $w_1$ and $w_2$ (the fraction of positions in which they differ) is denoted $hamming(w_1,w_2)$. The #emph[relative minimum distance] of $cal(C)$, denoted $hamming(cal(C))$, is the minimum of $hamming(c_1,c_2)$ over distinct codewords $c_1,c_2 in cal(C)$.
 
-Given $delta in (0,1)$ and an integer $L ≥ 1$, we say $cal(C)$ is #emph[$(delta, L)$-list-decodable] if for every word $w in FF^blockclength$ there are at most $L$ codewords that are #emph[$delta$-close] to $w$, i.e. such that $hamming(w,c) ≤ delta$.  
+Given $delta in (0,1)$ and an integer $L ≥ 1$, we say $cal(C)$ is #emph[$(delta, L)$-list-decodable] if for every word $w in FF^blockclength$ there are at most $L$ codewords that are #emph[$delta$-close] to $w$, i.e. such that $hamming(w,c) ≤ delta$.
 
 
 We denote codewords and words with non-boldface letters such as $w,c,f$, etc. We do not use boldface for these, even though they are vectors. We do use boldface letters for messages. For example, we often let $f in FF^blockclength$ denote the encoding of a message $vb(f) in FF^codedim$ with a linear code $cal(C)$.
@@ -410,7 +412,7 @@ We denote codewords and words with non-boldface letters such as $w,c,f$, etc. We
 Given a word $u in FF^blockclength$ and $x in [blockclength]$, we let $u(x)$ denote the $x$-th entry of $u$. Given $S subset [blockclength]$, we write $u_S$ for the restriction of $u$ to the positions in $S$. We say that two words _agree on $S$_ if their restrictions to $S$ are equal, and that $u$ _agrees with $cal(C)$ on $S$_ if $u$ agrees on $S$ with some codeword of $cal(C)$.
 
 
-#paragraph[Interleaved codes] 
+#paragraph[Interleaved codes]
 Given $k ≥ 1$, the #emph[$k$-interleaving] of $cal(C)$ is the code $interleavedcode(k) subset (FF^k)^blockclength$ whose codewords are  tuples $(c_1, dots, c_k)$ of codewords of $cal(C)$, seen as words of length $blockclength$ over the alphabet $FF^k$. The minimum distance of $interleavedcode(k)$ is the same as that of $cal(C)$. Moreover, for $delta < 1 - sqrt(1-Delta(cal(C)))- eta$, $interleavedcode(k)$ admits the Johnson decodability bound $
 L=floor(1\/(2 dot eta dot sqrt(1-Delta(cal(C))))),
 $ the same as $cal(C)$. For $delta$ at or above the Johnson bound, if  $cal(C)$ is $(delta, L)$-list decodable, then $interleavedcode(k)$ is $(delta, L^k)$-list decodable. The following lemma improves such bound  for larger values of $k$.
@@ -445,7 +447,7 @@ We use the notion of a zero evader from @BCFW25, expressed as an indexed family 
 #lemma[
   The $numsamples$-sample univariate zero evader has error bound
   $ε = min(1, ((evaderdim- 1) / (|FF|))^numsamples).
-  $ 
+  $
 ]
 
 #proof[
@@ -535,7 +537,7 @@ We start by establishing some concepts and terminology. Let $FF$ be a finite fie
 #aiedit[We fix two linear maps $theta_1, theta_2: FF arrow FF$, so that $theta_i (alpha) = a_i + alpha dot d_i$ for some $a_i, d_i in FF$, and we assume that $a_1 dot d_2 != a_2 dot d_1$. We use $theta_1(alpha)$ and $theta_2(alpha)$ as the weights when folding two words with a challenge $alpha in FF$. For example, $(theta_1(alpha), theta_2(alpha))$ can be $(1, alpha)$, or $(1-alpha, alpha)$ as in Section @s:BEEP_fold. The assumption $a_1 dot d_2 != a_2 dot d_1$ guarantees that the vectors $(theta_1(alpha), theta_2(alpha))$ and $(theta_1(alpha'), theta_2(alpha'))$ are linearly independent for all distinct $alpha, alpha' in FF$.]
 
 
- Let $u_1, u_2 in FF^blockclength$ be two words. Given $S subset [blockclength]$, we say $(u_1,u_2)$ has #emph[Correlated Agreement with $cal(C)$ over $S$] if there exist codewords $c_1,c_2 in cal(C)$ such that $u_1$ agrees with $c_1$ on $S$ and $u_2$ agrees with $c_2$ on $S$. 
+ Let $u_1, u_2 in FF^blockclength$ be two words. Given $S subset [blockclength]$, we say $(u_1,u_2)$ has #emph[Correlated Agreement with $cal(C)$ over $S$] if there exist codewords $c_1,c_2 in cal(C)$ such that $u_1$ agrees with $c_1$ on $S$ and $u_2$ agrees with $c_2$ on $S$.
 
 
 
@@ -557,11 +559,11 @@ Fix a zero-evader $(φ_z)_(z ∈ 𝒵)$, i.e. a family of linear maps $phi_z : F
 Let $𝐛_(1), 𝐛_(2) ∈ 𝔽^numsamples$. For intuition, for an honest prover, $𝐛_1, 𝐛_2$ will be the values $φ_z (c_1), φ_z (c_2)$, where $c_1, c_2 ∈ 𝒞$ are two codewords that are $δ$-close to $u_1$  and $u_2$.
 
 #definition[Consistency of MCA-bad elements $α ∈ 𝔽$  with $z ∈ cal(Z)_(sans("evader"))$][
-  Let $α ∈ 𝔽$ and $c ∈ 𝒞$. Given $z ∈ 𝒵$ and $vb(b)_(1), vb(b)_(2) in FF^numsamples$,  we say that $(α, c)$ is _consistent_ with $(z, vb(b)_(1), vb(b)_(2))$ if 
+  Let $α ∈ 𝔽$ and $c ∈ 𝒞$. Given $z ∈ 𝒵$ and $vb(b)_(1), vb(b)_(2) in FF^numsamples$,  we say that $(α, c)$ is _consistent_ with $(z, vb(b)_(1), vb(b)_(2))$ if
   $
     φ_z (c) = aiedit(θ_1 (α) ·) 𝐛_(1) + aiedit(θ_2 (α)) · 𝐛_(2).
   $
-  When $α$ is an MCA-bad element and there exists an $α$-pretender $c in cal(C)$ such that $(α, c)$ is consistent with  $(z, vb(b)_(1), vb(b)_(2))$, then we say that $α$ is a _DEEP-MCA-bad element_ with respect to $z,vb(b)_(1), vb(b)_(2)$ and $u_1, u_2$. 
+  When $α$ is an MCA-bad element and there exists an $α$-pretender $c in cal(C)$ such that $(α, c)$ is consistent with  $(z, vb(b)_(1), vb(b)_(2))$, then we say that $α$ is a _DEEP-MCA-bad element_ with respect to $z,vb(b)_(1), vb(b)_(2)$ and $u_1, u_2$.
 
   When clear from the context, we omit referring to $z, vb(b)_(1), vb(b)_(2), u_1, u_2$ when speaking of DEEP-MCA-bad elements.
 ]
@@ -573,16 +575,16 @@ We are now ready to state and prove the rigorous version of @t:main_thm_informal
 
 #theorem[For most $z ∈ 𝒵$, there are few DEEP-MCA-bad elements $alpha in FF$][
   Let $delta in (0,1)$ and let $L$ be such that  $cal(C)$ is $(delta, L)$-list decodable.
-  Let $u_1, u_2 in FF^blockclength$ be two words, and let $(φ_z)_(z ∈ 𝒵)$ be a zero evader with error $epsilon_(sans("evader"))$. 
+  Let $u_1, u_2 in FF^blockclength$ be two words, and let $(φ_z)_(z ∈ 𝒵)$ be a zero evader with error $epsilon_(sans("evader"))$.
 
-  For each $z ∈ cal(Z)_(sans("evader"))$ and $vb(b)_1, vb(b)_2 in FF^numsamples$, let $A_(z, vb(b)_1, vb(b)_2) ⊂ 𝔽$ be the set of DEEP-MCA-bad field elements $α ∈ 𝔽$ with respect to $z, vb(b)_1, vb(b)_2, u_1, u_2$. Let $vb(b)_1^*, vb(b)_2^*$ be such that $|A_(z, vb(b)_1^*, vb(b)_2^*)|$ is maximal  for fixed $z, u_1,u_2$, and denote $A_z := A_(z, vb(b)_1^*, vb(b)_2^*)$. 
-  
+  For each $z ∈ cal(Z)_(sans("evader"))$ and $vb(b)_1, vb(b)_2 in FF^numsamples$, let $A_(z, vb(b)_1, vb(b)_2) ⊂ 𝔽$ be the set of DEEP-MCA-bad field elements $α ∈ 𝔽$ with respect to $z, vb(b)_1, vb(b)_2, u_1, u_2$. Let $vb(b)_1^*, vb(b)_2^*$ be such that $|A_(z, vb(b)_1^*, vb(b)_2^*)|$ is maximal  for fixed $z, u_1,u_2$, and denote $A_z := A_(z, vb(b)_1^*, vb(b)_2^*)$.
+
   Then for any $t≥ delta dot blockclength +2$,
   $
     Pr_(z ← cal(Z)_(sans("evader")))[ abs(A_(z)) ≥ t] ≤ ((|FF| dot L)^3 dot epsilon_(sans("evader"))) / (t dot (t-1) dot (t-delta dot blockclength -1))
   $<e:beep_bound>
 
-  Moreover, if $cal(C)$ has $delta$-MCA error $epsilon_(sans("MCA"))$ then the factor $(|FF| dot L)^3$ in @e:beep_bound can be replaced by 
+  Moreover, if $cal(C)$ has $delta$-MCA error $epsilon_(sans("MCA"))$ then the factor $(|FF| dot L)^3$ in @e:beep_bound can be replaced by
 $
 (epsilon_(sans("MCA")) dot|FF| dot L)^3
 $
@@ -603,7 +605,7 @@ We proceed to prove @t:main_thm. We assume the notation of its hypothesis. // We
 
 #definition[Parameterized lines][We let $linfuns$ be the set of all linear maps $lmap: FF arrow cal(C)$, so that $lmap(alpha) = c_(theta,1) + alpha dot c_(theta,2)$ for some codewords $c_(theta,1), c_(theta,2) in cal(C)$.  Given $lmap in linfuns$, we let $im(lmap)= {(alpha, theta(alpha)) | alpha in FF} subset FF times cal(C)$ and we call $im(lmap)$ a #emph[parameterized line in $cal(C)$].]
 
-//Let $c_1, c_2 in cal(C)$ be two (not necessarily distinct) codewords. The  #emph[line] in $cal(C)$ spanned by  $c_1,c_2$  is the set $cal(C)_(c_1,c_2):={c_1 + alpha dot c_2 | alpha in FF}$.  // Given a MCA-bad $alpha in FF$ and an $alpha$-pretender (w.r.t. $(u_1,u_2)$) $c in cal(C)$, we say $c$ is in the  
+//Let $c_1, c_2 in cal(C)$ be two (not necessarily distinct) codewords. The  #emph[line] in $cal(C)$ spanned by  $c_1,c_2$  is the set $cal(C)_(c_1,c_2):={c_1 + alpha dot c_2 | alpha in FF}$.  // Given a MCA-bad $alpha in FF$ and an $alpha$-pretender (w.r.t. $(u_1,u_2)$) $c in cal(C)$, we say $c$ is in the
 
 #albert-postponable[The following result is well-known, see for example @? #albert[citation]. We include a proof for completeness. ]
 
@@ -639,7 +641,7 @@ Given two codewords $c_1,c_2 in cal(C)$, we let $lmap_(c_1,c_2):FF arrow cal(C)$
 
 The following is an elementary characterization of colinearity:
 
-#lemma[Colinearity of codewords][Let $(alpha_i, v_i)_(i in [3]) in (FF times cal(C))^3$ with $alpha_1, alpha_2, alpha_3$ pairwise distinct. Then the three tuples $(alpha_i, v_i)_(i in [3])$  belong to the same parameterized line (i.e. there exists $lmap in linfuns$ such that $(alpha_i, v_i)in im(lmap)$ for all $i in [3]$) if and only if 
+#lemma[Colinearity of codewords][Let $(alpha_i, v_i)_(i in [3]) in (FF times cal(C))^3$ with $alpha_1, alpha_2, alpha_3$ pairwise distinct. Then the three tuples $(alpha_i, v_i)_(i in [3])$  belong to the same parameterized line (i.e. there exists $lmap in linfuns$ such that $(alpha_i, v_i)in im(lmap)$ for all $i in [3]$) if and only if
 $
 U((alpha_i, v_i)_(i in [3])) := (alpha_3 -alpha_1) dot (v_2 - v_1) - (alpha_2 -alpha_1) dot (v_3-v_1) = 0,
 $
@@ -658,14 +660,14 @@ Note that, for any $(alpha_i, v_i)_(i in [3]) in (FF times cal(C))^3$, the eleme
 
 
 #lemma[$U((alpha_i, v_i)_(i in [3]))$ vanishes under $evalmap_z$  for consistent $vb(alpha)$][
-  Let $z ∈ 𝒵$, let $vb(b)_1, vb(b)_2 in FF^numsamples$, and  let $(alpha_i,v_i)_(i in [3]) in (FF times cal(C))^3$   be such that $(alpha_i,v_i)$ is consistent with  $(z,vb(b)_1, vb(b)_2)$ for each $i=1,2,3$. Then 
+  Let $z ∈ 𝒵$, let $vb(b)_1, vb(b)_2 in FF^numsamples$, and  let $(alpha_i,v_i)_(i in [3]) in (FF times cal(C))^3$   be such that $(alpha_i,v_i)$ is consistent with  $(z,vb(b)_1, vb(b)_2)$ for each $i=1,2,3$. Then
   $
   evalmap_z (U((alpha_i, v_i)_(i in [3]))) = 𝟎
   $
 ]<l:colinear_zero>
 #proof[
-  It follows by direct evaluation, using the linearity of $evalmap_z$ and the assumption that $evalmap_z (v_i) = aiedit(theta_1(alpha_i) dot 𝐛_1 + theta_2(alpha_i) dot 𝐛_2)$ for $i=1,2,3$. #aiedit[Writing $theta_j (alpha) = a_j + alpha dot d_j$ and $𝐛' := d_1 dot 𝐛_1 + d_2 dot 𝐛_2$, this gives $evalmap_z (v_i) - evalmap_z (v_1) = (alpha_i - alpha_1) dot 𝐛'$ for $i=2,3$, and so:] 
-  $  
+  It follows by direct evaluation, using the linearity of $evalmap_z$ and the assumption that $evalmap_z (v_i) = aiedit(theta_1(alpha_i) dot 𝐛_1 + theta_2(alpha_i) dot 𝐛_2)$ for $i=1,2,3$. #aiedit[Writing $theta_j (alpha) = a_j + alpha dot d_j$ and $𝐛' := d_1 dot 𝐛_1 + d_2 dot 𝐛_2$, this gives $evalmap_z (v_i) - evalmap_z (v_1) = (alpha_i - alpha_1) dot 𝐛'$ for $i=2,3$, and so:]
+  $
      evalmap_z (U((alpha_i, v_i)_(i in [3]))) &=
      (alpha_3-alpha_1) dot (evalmap_z (v_2) - evalmap_z (v_1))-(alpha_2-alpha_1) dot (evalmap_z (v_3) - evalmap_z (v_1)),\
      &= (alpha_3-alpha_1) dot (alpha_2-alpha_1) dot aiedit(𝐛') - (alpha_2-alpha_1) dot (alpha_3-alpha_1) dot aiedit(𝐛') = 𝟎,
@@ -678,22 +680,22 @@ Let $z ∈ 𝒵$,  and let $T_z$ be the set of triples $(alpha_i, v_i)_(i in [3]
 @l:few_bad_points_on_line states that a parameterized line in $cal(C)$ contains few points $(alpha, c) in FF times cal(C)$ with $c$ being an $alpha$-pretender. On the other hand, for every $alpha in A_z$,  there exists an $alpha$-pretender $c in cal(C)$. Hence, intuitively, if $|A_z|$ is large, then there are many triples $(alpha_i, c_i)_i$ that are not colinear, and so  we expect $|T_z|$ to be large too. We formalize this intuition in the next result.
 
 #lemma[Bounding $|A_z|^3$ with $|T_z|$][
-  Let $z ∈ 𝒵$ and let $T_z$ be defined as above. Then 
+  Let $z ∈ 𝒵$ and let $T_z$ be defined as above. Then
   $
     |A_z| dot (|A_z| -1) dot (|A_z| -delta dot blockclength -1) ≤ |T_z|.
   $
 ]<l:third_moment_bound>
 #proof[
    For each $alpha in A_z$, fix an $alpha$-pretender $c_alpha in cal(C)$ such that $(alpha, c_alpha)$ is consistent with $(z, vb(b)_1^*, vb(b)_2^*)$. Such $c_alpha$ exists by the definition of $A_z$. Let $Y = {(alpha, c_alpha) | alpha in A_z}$ and note that $|Y|=|A_z|$.
-  Every triple $(alpha_i, c_alpha_i)_(i in [3]) in Y^3$ with $alpha_i != alpha_j$ for all $i !=j$ satisfies Conditions 1, 3 and 4 in the definition of $T_z$. Hence it suffices  to lower bound the number of such triples for which $U((alpha_i, c_alpha_i)_(i in [3])) != 0$. 
-  
-  We claim that for every pair $(alpha, v), (alpha',v') in FF times cal(C)$ with $alpha != alpha'$, there exists a unique $lmap in linfuns$ such that $(alpha,v)$ and $(alpha',v')$ both belong to $im(lmap)$.  Indeed, let $c_2 = (v - v')/(alpha - alpha') in cal(C)$ and $c_1=v - alpha dot c_2$. Now $v = c_1 + alpha dot c_2$, and $c_1 + alpha' dot c_2 = v - alpha dot c_2 + alpha' dot c_2 = v'$, hence $(alpha,v)$ and $(alpha',v')$ both belong to $im(theta_(c_1,c_2))$. On the other hand, if $theta_(v_1,v_2)(alpha)=v$ and $theta_(v_1,v_2)(alpha')=v'$ for some $v_1,v_2 in cal(C)$, then 
+  Every triple $(alpha_i, c_alpha_i)_(i in [3]) in Y^3$ with $alpha_i != alpha_j$ for all $i !=j$ satisfies Conditions 1, 3 and 4 in the definition of $T_z$. Hence it suffices  to lower bound the number of such triples for which $U((alpha_i, c_alpha_i)_(i in [3])) != 0$.
+
+  We claim that for every pair $(alpha, v), (alpha',v') in FF times cal(C)$ with $alpha != alpha'$, there exists a unique $lmap in linfuns$ such that $(alpha,v)$ and $(alpha',v')$ both belong to $im(lmap)$.  Indeed, let $c_2 = (v - v')/(alpha - alpha') in cal(C)$ and $c_1=v - alpha dot c_2$. Now $v = c_1 + alpha dot c_2$, and $c_1 + alpha' dot c_2 = v - alpha dot c_2 + alpha' dot c_2 = v'$, hence $(alpha,v)$ and $(alpha',v')$ both belong to $im(theta_(c_1,c_2))$. On the other hand, if $theta_(v_1,v_2)(alpha)=v$ and $theta_(v_1,v_2)(alpha')=v'$ for some $v_1,v_2 in cal(C)$, then
   $
-    v = v_1 + alpha dot v_2, quad quad 
+    v = v_1 + alpha dot v_2, quad quad
     v'= v_1 + alpha' dot v_2
   $
   Subtracting, $(v - v')/ (alpha-alpha') = v_2 = c_2$, and then $v_1 = v - alpha dot v_2= v - alpha dot c_2 = c_1$, hence $theta_(v_1,v_2)=theta_(c_1,c_2)$, completing the proof of the claim.
-  
+
 
 
    There are exactly  $|A_z| dot (|A_z|-1)$  pairs $(alpha_1,c_alpha_1), (alpha_2,c_alpha_2) in Y$ with $alpha_1 != alpha_2$. Fixing such $(alpha_1,c_alpha_1), (alpha_2,c_alpha_2) in Y$, let $lmap in linfuns$ be the unique map such that both tuples belong to $im(lmap)$ (see the claim above). Then, by @l:few_bad_points_on_line,  there are at most $delta dot blockclength +1$ pairs $(alpha_3, c_alpha_3) in Y$ belonging to the parameterized line $im(lmap)$. Hence there are at least $|A_z| -delta dot blockclength -1$ tuples $(alpha_3, c_alpha_3) in Y$ that do not belong to  $im(lmap)$.  Each of them satisfies $alpha_3 != alpha_1$ and $alpha_3 != alpha_2$, because otherwise, by definition of $Y$, $(alpha_3, c_alpha_3)$ would be either $(alpha_1, c_alpha_1)$ or $(alpha_2, c_alpha_2)$, and these two tuples belong to $im(lmap)$.
@@ -712,27 +714,27 @@ We are ready to prove @t:main_thm.
   sum_(z in cal(Z)_t) |T_z| &≥ sum_(z in cal(Z)_t) |A_z| dot (|A_z| -1) dot (|A_z| - delta dot blockclength -1), &≥ t dot (t -1) dot (t - delta dot blockclength -1) dot |cal(Z)_t|
   )
   $<e:proof_thm_1>
-  We now claim that 
+  We now claim that
   $
   sum_(z in cal(Z)) |T_z| ≤ (|FF| dot L)^3 dot epsilon_(sans("evader")) dot |cal(Z)|,
   $<e:sum_Tz>
-  and,  additionally that if $cal(C)$ has $delta$-MCA error $epsilon_(sans("MCA"))$ then the factor $(|FF| dot L)^3$ in @e:sum_Tz can be replaced by 
+  and,  additionally that if $cal(C)$ has $delta$-MCA error $epsilon_(sans("MCA"))$ then the factor $(|FF| dot L)^3$ in @e:sum_Tz can be replaced by
 $(epsilon_(sans("MCA")) dot |FF| dot L)^3$.
   Indeed, let $P subset FF times cal(C)$ be the set of all tuples $(alpha, c)$ such that $c$ is an $alpha$-pretender. We  have $|P| ≤ |FF| dot L$,
   where the list size factor $L$ is due  to the fact that an $alpha$-pretender is $delta$-close to #aiedit[$theta_1(alpha) dot u_1 + theta_2(alpha) dot u_2$], and since $cal(C)$ is $(delta, L)$-list decodable, there are at most $L$ codewords in $cal(C)$ that are $delta$-close to #aiedit[$theta_1(alpha) dot u_1 + theta_2(alpha) dot u_2$]. Additionally, we also have $|P| ≤ epsilon_(sans("MCA")) dot |FF| dot L$ if $cal(C)$ has $delta$-MCA error $epsilon_(sans("MCA"))$, since for $(alpha, c)$ to belong to $P$, we need $alpha$ to be an MCA-bad element, and there are at most $epsilon_(sans("MCA")) dot |FF|$ such elements.
-  
-  Now,  let $(alpha_i, c_i)_(i in [3]) in P$ be such that $alpha_i != alpha_j$ for all $i!=j$ and $U((alpha_i, c_i)_(i in [3])) != 0$. Then if  $(alpha_i, c_i)_(i in [3]) in T_z$, by definition $(alpha_i, c_i)$ is consistent with $(z, vb(b)_1^*, vb(b)_2^*)$ for all $i in [3]$. By @l:colinear_zero,$evalmap_z (U((alpha_i, c_i)_(i in [3])))=0$. Then, since $0!=U((alpha_i, c_i)_(i in [3])) in cal(C)$, by the definition of zero evader there are at most $epsilon_(sans("evader")) dot |cal(Z)|$ elements $z in cal(Z)$ such that $evalmap_z (U((alpha_i, c_i)_(i in [3])))=0$. In other words, for every triple $(alpha_i, c_i)_(i in [3]) in P^3$ such that $alpha_i != alpha_j$ for all $i!=j$  and $U((alpha_i, c_i)_(i in [3])) != 0$, 
+
+  Now,  let $(alpha_i, c_i)_(i in [3]) in P$ be such that $alpha_i != alpha_j$ for all $i!=j$ and $U((alpha_i, c_i)_(i in [3])) != 0$. Then if  $(alpha_i, c_i)_(i in [3]) in T_z$, by definition $(alpha_i, c_i)$ is consistent with $(z, vb(b)_1^*, vb(b)_2^*)$ for all $i in [3]$. By @l:colinear_zero,$evalmap_z (U((alpha_i, c_i)_(i in [3])))=0$. Then, since $0!=U((alpha_i, c_i)_(i in [3])) in cal(C)$, by the definition of zero evader there are at most $epsilon_(sans("evader")) dot |cal(Z)|$ elements $z in cal(Z)$ such that $evalmap_z (U((alpha_i, c_i)_(i in [3])))=0$. In other words, for every triple $(alpha_i, c_i)_(i in [3]) in P^3$ such that $alpha_i != alpha_j$ for all $i!=j$  and $U((alpha_i, c_i)_(i in [3])) != 0$,
   $
   lr(|{z in cal(Z) | (alpha_i, c_i)_i in T_z}|)≤ epsilon_(sans("evader")) dot |cal(Z)|.
   $
   For  the rest of triples $(alpha_i, c_i)_(i in [3]) in P^3$ the same inequality holds, since then we actually have $lr(|{z in cal(Z) | (alpha_i, c_i)_i in T_z}|)=0$.
-   Now we obtain by double counting and using $T_z subset P^3$, 
+   Now we obtain by double counting and using $T_z subset P^3$,
  $
 &sum_(z in cal(Z)_t) |T_z| ≤ sum_(z in cal(Z)) |T_z| = lr(|{ (z,(alpha_i,c_i)_(i in [3])) in cal(Z) times P^3 mid(|) (alpha_i,c_i)_(i in [3]) in T_z}|)
 \ &=sum_((alpha_i, c_i)_(i in [3]) in P^3) lr(|{z in cal(Z) mid(|) (alpha_i, c_i)_(i in [3]) in T_z}|) <= sum_((alpha_i, c_i)_(i in [3]) in P^3) epsilon dot |cal(Z)| <= (M dot L)^3 dot epsilon dot |cal(Z)|,
-$<e:proof_thm_2> where $epsilon = epsilon_(sans("evader"))$ and $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for $epsilon_(sans("MCA"))$ the $delta$-MCA error of $cal(C)$. The first inequality is due to $cal(Z)_t subset cal(Z)$; the two equalities are the result of double counting, using that $T_z subset P^3$ for the first one; the second inequality is due to our previous bound; and the last inequality is due to our prior bounds on $|P|$. This proves the claim. 
+$<e:proof_thm_2> where $epsilon = epsilon_(sans("evader"))$ and $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for $epsilon_(sans("MCA"))$ the $delta$-MCA error of $cal(C)$. The first inequality is due to $cal(Z)_t subset cal(Z)$; the two equalities are the result of double counting, using that $T_z subset P^3$ for the first one; the second inequality is due to our previous bound; and the last inequality is due to our prior bounds on $|P|$. This proves the claim.
 
-Combining @e:proof_thm_1 and @e:proof_thm_2 we now obtain 
+Combining @e:proof_thm_1 and @e:proof_thm_2 we now obtain
   $
   t dot (t-1) dot (t -delta dot blockclength -1) dot |cal(Z)_t| ≤ (M dot L)^3 dot epsilon_(sans("evader")) dot |cal(Z)|
   $
@@ -741,7 +743,7 @@ Combining @e:proof_thm_1 and @e:proof_thm_2 we now obtain
 
 
 #remark[Multiple DEEP samples in the original DEEP work @deep][
-   We consider the question of what would happen if in the original soundness analysis of @deep we increase the amount of DEEP samples, or, more generally, use an arbitrary zero evader. Upon inspecting the proofs of  #aiedit[@deep[Theorem 3 and Lemma 28]]#footnote[In the eprint version of @deep, the corresponding results are Theorem 4.1 and Lemma 4.6], it is apparent that the proof can be  word-by-word generalized so as to use an abstract evader $(evalmap_z)_(z in cal(Z))$. However, the resulting error still requires a field of size $|FF| ≥ 2^(904)dot L^6$, when targeting $128$ bits of security (see our derivation below @e:original_deep_error). Indeed,  the only spot in the proofs of  #aiedit[@deep[Theorem 3 and Lemma 28]] where the zero evader error $epsilon_(sans("evader"))$   plays a role is when concluding that, in their notation, if $(x_0, P_(x_0)(z)), (beta_0, P_(beta_0)(z)), (gamma, P_(gamma)(z))$ are colinear over $FF times FF$ for more $z$'s than $epsilon_(sans("evader")) dot |cal(Z)|$ (for @deep, this is simply $codedim$ in Theorem 3 and $sigma/N$ in Lemma 28), then $(x_0, P_(x_0)(X)), (beta_0, P_(beta_0)(X)), (gamma, P_(gamma)(X))$ are colinear over $FF times FF[X]$. With an abstract zero evader, the proofs of #aiedit[@deep[Theorem 3 and Lemma28]] would then yield an error of 
+   We consider the question of what would happen if in the original soundness analysis of @deep we increase the amount of DEEP samples, or, more generally, use an arbitrary zero evader. Upon inspecting the proofs of  #aiedit[@deep[Theorem 3 and Lemma 28]]#footnote[In the eprint version of @deep, the corresponding results are Theorem 4.1 and Lemma 4.6], it is apparent that the proof can be  word-by-word generalized so as to use an abstract evader $(evalmap_z)_(z in cal(Z))$. However, the resulting error still requires a field of size $|FF| ≥ 2^(904)dot L^6$, when targeting $128$ bits of security (see our derivation below @e:original_deep_error). Indeed,  the only spot in the proofs of  #aiedit[@deep[Theorem 3 and Lemma 28]] where the zero evader error $epsilon_(sans("evader"))$   plays a role is when concluding that, in their notation, if $(x_0, P_(x_0)(z)), (beta_0, P_(beta_0)(z)), (gamma, P_(gamma)(z))$ are colinear over $FF times FF$ for more $z$'s than $epsilon_(sans("evader")) dot |cal(Z)|$ (for @deep, this is simply $codedim$ in Theorem 3 and $sigma/N$ in Lemma 28), then $(x_0, P_(x_0)(X)), (beta_0, P_(beta_0)(X)), (gamma, P_(gamma)(X))$ are colinear over $FF times FF[X]$. With an abstract zero evader, the proofs of #aiedit[@deep[Theorem 3 and Lemma28]] would then yield an error of
   $
   max(2 dot L dot lr(( epsilon_(sans("evader")) + epsilon  ))^(1/3), (4)/(epsilon^2 dot |FF|)).
   $
@@ -754,7 +756,7 @@ We now discuss how to use the soundness analysis from @t:main_thm so as to modif
 
 == The BEEP IOR<s:BEEP_IOR>
 
-We assume the notation from Section @s:better_pretenders. Throughout this section, we fix the linear maps $theta_1, theta_2$ as $theta_1(alpha) = 1-alpha$ and $theta_2(alpha) = alpha$, so that  two words $u_1, u_2$ are folded as $(1-alpha) dot u_1 + alpha dot u_2$. These maps satisfy the assumption $a_1 dot d_2 != a_2 dot d_1$ made in Section @s:better_pretenders (where $theta_i(X)=a_i + d_i dot X$). 
+We assume the notation from Section @s:better_pretenders. Throughout this section, we fix the linear maps $theta_1, theta_2$ as $theta_1(alpha) = 1-alpha$ and $theta_2(alpha) = alpha$, so that  two words $u_1, u_2$ are folded as $(1-alpha) dot u_1 + alpha dot u_2$. These maps satisfy the assumption $a_1 dot d_2 != a_2 dot d_1$ made in Section @s:better_pretenders (where $theta_i(X)=a_i + d_i dot X$).
 
 Define the following relation:
 $ cal(R)_(cal(C)) := lr({
@@ -790,12 +792,12 @@ where here we index the entries of the $2 times codedim$ matrices $vb(f)$ and $v
 #construction[BEEP, an IOR from $cal(R)_(interleavedcode(2))$ to $cal(R)_(cal(C))$][
   The prover and verifier receive as input  $bb(x)=(mu, vb(v)) in FF times FF^(2 dot codedim)$. The verifier also receives $bb(y)=f in aiedit((FF^2)^blockclength)$, and the prover  receives $bb(w)=vb(f)in FF^(2 dot codedim)$ such that $(bb(x), bb(y), bb(w)) in cal(R)_(interleavedcode(2))$.
   \
-  *Round 1 (DEEP sampling).* The verifier samples and sends uniformly at random $z ∈ 𝒵$. The prover replies with two vectors $𝐛_1, 𝐛_2 ∈ 𝔽^m$, supposedly 
+  *Round 1 (DEEP sampling).* The verifier samples and sends uniformly at random $z ∈ 𝒵$. The prover replies with two vectors $𝐛_1, 𝐛_2 ∈ 𝔽^m$, supposedly
     $
       𝐛_1 &= φ_z (𝐟_(1*)), &quad quad
       𝐛_2 &= φ_z (𝐟_(2*))
     $
-  *Round 2 (Fold and sumcheck round).* 
+  *Round 2 (Fold and sumcheck round).*
     The prover sends the quadratic univariate polynomial#footnote[Some optimizations related to sumcheck may be used in this step, see e.g. @Gru24 and @BDDT25.]
     $
       h(X):= sum_(vb(b)in {0,1}^(log codedim)) MLE(vb(f))(X,vb(b)) dot MLE(vb(v))(X,vb(b)) in FF^(<3)[X]
@@ -847,21 +849,21 @@ Before stating and proving the completeness and knowledge soundness of @c:BEEP, 
   The relation $cal(R)_(cal(C'))^delta$ is exactly the same as $cal(R)_(cal(C'))$, but replacing the constraint $f = Enc_cal(C')(vb(f))$ with $ hamming(f, Enc_cal(C')(vb(f))) ≤ delta$. The relaxation $cal(R)_(interleavedcode(2))^delta$ of $cal(R)_(interleavedcode(2))$ is defined in the same way.
 ]
 
- 
+
 #theorem[Completeness and round-by-round knowledge soundness of @c:BEEP][
    Let $cal(C) subset FF^blockclength$ be a linear code of blocklength $blockclength$ and dimension $codedim$, and with minimum relative distance  $Delta(cal(C))$. Let $delta in (0,Delta(cal(C)))$ be a proximity parameter such that $delta dot blockclength$ is an integer, and let $L_(cal(C)), L_(interleavedcode(2))$ be such that $cal(C)$ is $(delta, L_(cal(C)))$-list decodable and  $interleavedcode(2)$ is $(delta, L_(interleavedcode(2)))$-list decodable, respectively,  (we do not require decodability to be efficient).  Let $(φ_z)_(z ∈ cal(Z)_(sans("evader")))$ be a zero evader with error $epsilon_(sans("evader"))$.
-  
+
   Then @c:BEEP is a perfectly complete three-round IOR from $cal(R)_(interleavedcode(2))$ to $cal(R)_(cal(C))$ with round-by-round knowledge soundness with relaxation $(cal(R)_(interleavedcode(2))^delta, cal(R)_(cal(C))^delta)$, with errors
   $
-  kappa_1 &:= ((M dot L_cal(C))^3 dot epsilon_"evader")/((delta dot blockclength + 1)^2), quad quad quad 
-  kappa_2 &:= (delta dot blockclength +1 + 2dot L_(interleavedcode(2)))/ (|FF|), quad quad quad 
+  kappa_1 &:= ((M dot L_cal(C))^3 dot epsilon_"evader")/((delta dot blockclength + 1)^2), quad quad quad
+  kappa_2 &:= (delta dot blockclength +1 + 2dot L_(interleavedcode(2)))/ (|FF|), quad quad quad
   kappa_3 &:= (L_cal(C))/(|FF|),
   $
-  where $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for the $delta$-MCA error $epsilon_(sans("MCA"))$ of $cal(C)$. 
+  where $M$ is either $|FF|$ or $epsilon_(sans("MCA")) dot |FF|$, for the $delta$-MCA error $epsilon_(sans("MCA"))$ of $cal(C)$.
 ]<t:beep_soundness>
 
 
-We defer the proof of @t:beep_soundness to Appendix @s:proof_rbr_knowledge, and only provide a brief outline of it here. The proof follows arguments similar to those in @zook@BCFW25, with the main difference being that @c:BEEP has one initial extra round (the DEEP sampling round). For this round, it suffices to let the knowledge state function become $1$ iff $|A_z| ≥ delta dot blockclength + 2$ or if the input triple $(inp,oracle, kswit)$ is valid, i.e. belongs to $cal(R)_(interleavedcode(2))^(delta)$. The main result @t:main_thm from Section @s:better_pretenders then shows that a flip from state $0$ to $1$ occurs with probability at most $kappa_1$. 
+We defer the proof of @t:beep_soundness to Appendix @s:proof_rbr_knowledge, and only provide a brief outline of it here. The proof follows arguments similar to those in @zook@BCFW25, with the main difference being that @c:BEEP has one initial extra round (the DEEP sampling round). For this round, it suffices to let the knowledge state function become $1$ iff $|A_z| ≥ delta dot blockclength + 2$ or if the input triple $(inp,oracle, kswit)$ is valid, i.e. belongs to $cal(R)_(interleavedcode(2))^(delta)$. The main result @t:main_thm from Section @s:better_pretenders then shows that a flip from state $0$ to $1$ occurs with probability at most $kappa_1$.
 
 After the first round, if the state is $0$, we have $|A_z| < delta dot blockclength+2$. Because of this, at this point, we are in a setting where our two words $f_(1*), f_(2*)$ effectively meet an MCA-like property. In this scenario, the arguments from @zook@BCFW25 apply. In particular, the extractor uses erasure decoding, leveraging the MCA-like property that @t:main_thm provides. As with @zook@BCFW25, this means that the code $cal(C)$ does not require an efficient decoder.
 
@@ -871,10 +873,10 @@ After the first round, if the state is $0$, we have $|A_z| < delta dot blockclen
 
 
 
-For completeness, we now obtain an IOR from $cal(R)_(interleavedcode(k))$ to $cal(R)_(cal(C)')$, where $cal(C)'$ is a new linear code of the same dimension as $cal(C)$. The oracle part $oracle'$ output of this IOR consists of a single oracle, which is supposedly an oracle to a codeword from $cal(C)'$ (this is in contrast to @c:BEEP, where the output $oracle'$ is a linear combination of other oracles). One can then repeatedly apply this IOR in order to obtain an IOPP (or, more intuitively, a PCS) for $cal(R)_(interleavedcode(k))$. The resulting IOPP is a "BEEP variant" of Ligerito @ligerito, or of WHIR @whir when using Reed-Solomon codes of different rates. 
+For completeness, we now obtain an IOR from $cal(R)_(interleavedcode(k))$ to $cal(R)_(cal(C)')$, where $cal(C)'$ is a new linear code of the same dimension as $cal(C)$. The oracle part $oracle'$ output of this IOR consists of a single oracle, which is supposedly an oracle to a codeword from $cal(C)'$ (this is in contrast to @c:BEEP, where the output $oracle'$ is a linear combination of other oracles). One can then repeatedly apply this IOR in order to obtain an IOPP (or, more intuitively, a PCS) for $cal(R)_(interleavedcode(k))$. The resulting IOPP is a "BEEP variant" of Ligerito @ligerito, or of WHIR @whir when using Reed-Solomon codes of different rates.
 
 #remark[BEEP-Basefold and BEEP-FRI-Binius @basefold@fribinius][
-  One can equally envision BEEP variants of other code-based PCSs. For example, instead of performing the codeswitch step mentioned above, we could follow a more traditional approach where the spot checks made after repeatedly folding are verified by the verifier, rather than added as new terms to an ongoing sumcheck claim .  
+  One can equally envision BEEP variants of other code-based PCSs. For example, instead of performing the codeswitch step mentioned above, we could follow a more traditional approach where the spot checks made after repeatedly folding are verified by the verifier, rather than added as new terms to an ongoing sumcheck claim .
 ]
 
 
@@ -887,28 +889,28 @@ For completeness, we now obtain an IOR from $cal(R)_(interleavedcode(k))$ to $ca
     *Parameters.* The code $cal(C)$; a power of two $k$; a linear code $cal(C)'$ with message space $FF^codedim$ (possibly an interleaved code); zero evaders $(phi^((j))_z)_(z in cal(Z)_j)$ on $FF^(k dot codedim \/ 2^j)$ for $j in [log k]$, and $(phi'_z)_(z in cal(Z)')$ with $phi'_z : FF^codedim -> FF^(m')$; a number of queries $Q ≥ 1$. \
   *Inputs.* The prover and verifier receive as input $inp = (mu, vb(v)) in FF times FF^(k dot codedim)$ and $oracle = f in (FF^k)^blockclength$. The prover also receives $wit = vb(f) in FF^(k dot codedim)$ such that $(inp, oracle, wit) in cal(R)_(interleavedcode(k))$.\
   \
-   *Step 1: Folding.* Let $(inp_0, oracle_0, wit_0) := (inp, oracle, wit)$ and #aiedit[$cal(C)_j = interleavedcode(k\/2^j)$] for $j≥ 0$. Note that $cal(C)_(j-1) = cal(C)_j^(equiv 2)$ for all $j≥ 1$. For $j in [log k]$, the prover and verifier engage in @c:BEEP to reduce the claim that 
+   *Step 1: Folding.* Let $(inp_0, oracle_0, wit_0) := (inp, oracle, wit)$ and #aiedit[$cal(C)_j = interleavedcode(k\/2^j)$] for $j≥ 0$. Note that $cal(C)_(j-1) = cal(C)_j^(equiv 2)$ for all $j≥ 1$. For $j in [log k]$, the prover and verifier engage in @c:BEEP to reduce the claim that
     $(inp_(j-1), oracle_(j-1), wit_(j-1)) in cal(R)_(cal(C)_(j)^(equiv 2))
     $
     to a claim of the form
     $(inp_(j), oracle_(j), wit_(j)) in cal(R)_(cal(C)_(j))$
-    for $inp_j, oracle_j, wit_j$ output by @c:BEEP.  Write $((hat(mu), hat(vb(v))), g, vb(g)) := (inp_(log k), oracle_(log k), wit_(log k))$. If the prover is honest, we have $((hat(mu), hat(vb(v))), g, vb(g)) in cal(R)_cal(C)$. 
+    for $inp_j, oracle_j, wit_j$ output by @c:BEEP.  Write $((hat(mu), hat(vb(v))), g, vb(g)) := (inp_(log k), oracle_(log k), wit_(log k))$. If the prover is honest, we have $((hat(mu), hat(vb(v))), g, vb(g)) in cal(R)_cal(C)$.
 
     An important property of $g$ is that it is a linear combination of the rows of $f in FF^(k times blockclength)$. Hence the verifier can obtain $g(x)$ for any $x in [blockclength]$ by querying $f$.\
 \
   *Step 2: Code switching.* We apply the IOR from #aiedit[@zook[Construction 9.9], without zero-knowledge]. The prover and verifier start with the claim $((hat(mu), hat(vb(v))), g, vb(g)) in cal(R)_cal(C)$ and proceed as follows:\
-  \ 
+  \
   *Round 1 (New oracle and out of domain samples).* The prover sends a word $g'$, supposedly $g' = Enc_(cal(C)')(vb(g))$. The verifier uniformly samples and sends  $z' in cal(Z)'$. The prover replies with $vb(b)' in FF^(m')$, supposedly $vb(b)' = phi'_(z') (vb(g))$.\
   \
     *Round 2 (Queries).* The verifier uniformly samples and sends $x_1, dots, x_Q in [blockclength]$. If the prover is honest, then $vb(g)$ satisfies the following linear claims:
       $
-        langle vb(g), hat(vb(v)) rangle &= hat(mu), quad  quad phi'_(z') (vb(g)) = vb(b)', quad  quad 
+        langle vb(g), hat(vb(v)) rangle &= hat(mu), quad  quad phi'_(z') (vb(g)) = vb(b)', quad  quad
         (M_cal(C))_(x_i) dot vb(g) = g(x_i) quad "for all" i in [Q],
       $<e:codeswitch_lin_claims>
       where $(M_cal(C))_x$ denotes the $x$-th row of an encoding matrix $M_cal(C)$ of $cal(C)$.
       The verifier obtains the values $g(x_1), dots, g(x_Q)$ by querying $f$, as explained previously.\
-\ *Round 3 (Batching of linear claims).* The verifier uniformly samples and sends $vb(gamma)' in FF^(1 + m' + Q)$ to batch the linear claims from @e:codeswitch_lin_claims into a single claim.\    
-\ 
+\ *Round 3 (Batching of linear claims).* The verifier uniformly samples and sends $vb(gamma)' in FF^(1 + m' + Q)$ to batch the linear claims from @e:codeswitch_lin_claims into a single claim.\
+\
 *Output.*  The prover and verifier output $inp' := (mu', vb(v)')$, $oracle' := g'$ and $wit' := vb(g)$, where
     $
       vb(v)' := vb(gamma)' dot (hat(vb(v)), phi'_(z'), (M_cal(C))_(x_1), dots, (M_cal(C))_(x_Q))^(sans("T")), quad
@@ -950,9 +952,9 @@ For completeness, we now obtain an IOR from $cal(R)_(interleavedcode(k))$ to $ca
 
 As we mentioned, in the context of Reed-Solomon codes, in @polygero and @CWYZ26, the authors propose, instead of sampling challenges $alpha$ in $FF$, to sample low degree polynomials. @CWYZ26 specifically samples $alpha$ in the set of linear polynomials $chal$, so that $alpha=alpha(X)= sigma + tau dot X$ for some random $sigma, tau in FF$. We refer to  Section @s:contributions for more details on @polygero@CWYZ26.
 
-In this section we adapt the results from Section @s:better_pretenders to the same setting as @CWYZ26, i.e. we sample folding challenges $alpha$ in $chal$ instead of in $FF$. As a result,  the fraction of folding challenges that are DEEP-MCA-bad goes from $(delta dot blockclength + 1)\/|FF|$ (@t:main_thm) to #aiedit[$2\/|FF|$] (@t:affine_main_0).These techniques apply specifically to Reed-Solomon codes, and not to any linear codes as those of Sections @s:better_pretenders and @s:BEEP_fold. 
+In this section we adapt the results from Section @s:better_pretenders to the same setting as @CWYZ26, i.e. we sample folding challenges $alpha$ in $chal$ instead of in $FF$. As a result,  the fraction of folding challenges that are DEEP-MCA-bad goes from $(delta dot blockclength + 1)\/|FF|$ (@t:main_thm) to #aiedit[$2\/|FF|$] (@t:affine_main_0).These techniques apply specifically to Reed-Solomon codes, and not to any linear codes as those of Sections @s:better_pretenders and @s:BEEP_fold.
 
-In  @r:affine_pairs we briefly outline how an IOPP using @t:affine_main_0 would look like, following  #aiedit[@CWYZ26[Section 5]]. 
+In  @r:affine_pairs we briefly outline how an IOPP using @t:affine_main_0 would look like, following  #aiedit[@CWYZ26[Section 5]].
 We only mention one point to keep in mind when using @t:affine_main_0. In particular, we address one technical subtlety of @CWYZ26 and our result. This is that both results consider Correlated Agreement with a set of pairs of codewords $Cpair$, which is slightly larger than the interleaved code $interleavedcode(2)$ of the Reed-Solomon code $cal(C)$ at hand.  @r:affine_pairs discusses how to obtain Correlated Agreement with $interleavedcode(2)$, which is a technique presented in @CWYZ26[Section 5].
 
 == Affine pretender codewords and consistency
@@ -979,7 +981,7 @@ $<e:poly_times_word>
 $
 theta_1(alpha) dot u_1 + theta_2(alpha) dot u_2 in FF^blockclength.
 $
-Note that  if $c_1, c_2 in cal(C)$, then the folded word $theta_1(alpha) dot c_1 + theta_2(alpha) dot c_2$ belongs to $Cplus$ for all $alpha in chal$. 
+Note that  if $c_1, c_2 in cal(C)$, then the folded word $theta_1(alpha) dot c_1 + theta_2(alpha) dot c_2$ belongs to $Cplus$ for all $alpha in chal$.
 
 For technical reasons, we will need to work with pairs of codewords $c_1, c_2 in Cplus$ whose fold belongs to $Cplus$ for all $alpha in chal$ #albert-postponable[Explain why. Overall, I need a good intutive explanation of the role of the degree differences in the affine fold]. These are precisely those in
 $
@@ -1004,7 +1006,7 @@ Let $numsamples≥ 1$ be a parameter. Given $samples=(z_1, dots, z_numsamples) i
 $
 evalmap_samples (p) := (p(z_1), dots, p(z_numsamples)) in FF^numsamples.
 $
-This will be our zero evader, and is precisely the univariate evader from Section @s:zero_evaders  applied to the coefficients of $p$. 
+This will be our zero evader, and is precisely the univariate evader from Section @s:zero_evaders  applied to the coefficients of $p$.
 
 Given $vb(b), vb(b)' in FF^numsamples$ we write $vb(b) emul vb(b)' in FF^numsamples$ for the  entrywise product of $vb(b)$ and $vb(b)'$. For any two $p,p' in FF[X]$ we have $evalmap_samples (p dot p') = evalmap_vb(z) (p) emul evalmap_vb(z) (p')$.
 
@@ -1016,7 +1018,7 @@ Given $vb(b), vb(b)' in FF^numsamples$ we write $vb(b) emul vb(b)' in FF^numsamp
   When $alpha$ is MCA-bad and there exists an $alpha$-pretender $c in Cplus$ such that $(alpha, c)$ is consistent with $(vb(z), vb(b)_1, vb(b)_2)$, we say that $alpha$ is a _DEEP-MCA-bad challenge_ with respect to $vb(z), vb(b)_1, vb(b)_2$ and $u_1, u_2$.
 ]<d:affine_consistency>
 
-For intuition, for an honest prover $vb(b)_1, vb(b)_2$ will be  values $evalmap_vb(z) (c_1), evalmap_vb(z) (c_2)$, where $(c_1, c_2) in interleavedcode(2)$  are $delta$-close to $u_1$ and $u_2$. 
+For intuition, for an honest prover $vb(b)_1, vb(b)_2$ will be  values $evalmap_vb(z) (c_1), evalmap_vb(z) (c_2)$, where $(c_1, c_2) in interleavedcode(2)$  are $delta$-close to $u_1$ and $u_2$.
 
 
 == The affine version of @t:main_thm
@@ -1035,11 +1037,11 @@ We now state and prove the affine version of @t:main_thm. We refer to @r:using_m
   $<e:affine_bound_0>
 ]<t:affine_main_0>
 
-Assuming $N=|FF|$ and taking $t =2N$ we obtain 
+Assuming $N=|FF|$ and taking $t =2N$ we obtain
  $
     Pr_(vb(z) <- FF^numsamples)[ abs(A_vb(z)) ≥ t] ≤ frac((|FF| dot L)^3,3)dot lr(( frac(codedim+1,|FF|) ))^numsamples
   $
-We proceed to prove @t:affine_main_0. The proof is almost a word-by-word adaptation of that of @t:main_thm to the new definitions introduced above. The main difference is in @l:few_bad_points_on_line, which states that a parameterized line contains few pretenders. In its affine version, this is a generalization of @CWYZ26[Lemma 4.4] with a slightly better bound, and arbitrary folding weights $lmap_1(alpha), lmap_2(alpha)$ and proximity parameter $delta$. We include a proof for completeness. 
+We proceed to prove @t:affine_main_0. The proof is almost a word-by-word adaptation of that of @t:main_thm to the new definitions introduced above. The main difference is in @l:few_bad_points_on_line, which states that a parameterized line contains few pretenders. In its affine version, this is a generalization of @CWYZ26[Lemma 4.4] with a slightly better bound, and arbitrary folding weights $lmap_1(alpha), lmap_2(alpha)$ and proximity parameter $delta$. We include a proof for completeness.
 
  We start with a new definition of parameterized lines. Below, $FF(X)$ denotes the set of all rational functions over $FF$, on the variable $X$.
 
@@ -1047,34 +1049,34 @@ We proceed to prove @t:affine_main_0. The proof is almost a word-by-word adaptat
   We let $ratlines$ be the set of all maps $lmap: chal arrow FF(X)$ of the form $lmap(alpha) = F_lmap + alpha dot G_lmap$ for some $F_lmap, G_lmap in FF(X)$. Given $lmap in ratlines$, we let $im(lmap) = {(alpha, lmap(alpha)) | alpha in chal} subset chal times FF(X)$, and we call $im(lmap)$ a #emph[parameterized line].
 ]
 
-   
+
 
 
 #lemma[A parameterized line contains few pretenders, for the affine fold; analogue of @l:few_bad_points_on_line; slight generalization of @CWYZ26[Lemma 4.4]][
   Let $u_1,u_2 in FF^blockclength$ be two words, and let $lmap in ratlines$. Let $A_(lmap)^(sans("pret")) subset chal$ be the set of all  $alpha in chal$ such that $lmap(alpha) in Cplus$ and $lmap(alpha)$ is an $alpha$-pretender with respect to $u_1,u_2$. Then
   $
     |A_(lmap)^(sans("pret"))| ≤ max lr(( |FF|, thick ((delta dot blockclength + 2) dot (delta dot blockclength + 1)) / 2 )) = N.
-  $ 
+  $
 ]<l:few_bad_points_on_line_0>
 #proof[
   Fix $lmap = F_lmap + G_lmap dot Y in ratlines$. Recall that $theta_i (Y):= a_i + d_i dot Y$, $i=1,2$, with $a_1 dot d_2 != a_2 dot d_1$. As in the proof of @l:few_bad_points_on_line, since $a_1 dot d_2 != a_2 dot d_1$ there exist $F_1, F_2 in FF(X)$ such that $lmap(Y) = theta_1(Y) dot F_1 + theta_2(Y) dot F_2$ as polynomials on $Y$ (it suffices to solve the system of equations over the field $KK:=FF(X)$ obtained by equating the coefficients of the linear polynomials on $Y$ on both sides).
 
-  
+
   Let $V subset chal$ be the set of all  $alpha in chal$ such that $lmap(alpha) in Cplus$. Note that $chal$ is a linear space of dimension two over $FF$. We claim that either $V = chal$ or $|V| ≤ |FF|$. If $V$ is empty there is nothing to prove, so assume that $V$ contains some $alpha_0$. Let $W subset chal$ be the set of all $beta in chal$ such that $beta dot G_lmap in Cplus$. Since $Cplus$ is an $FF$-vector space, $W$ is an $FF$-vector subspace of $chal$. Now, since $lmap(alpha_0) in Cplus$, an element $alpha in chal$ belongs to $V$ if and only if $(alpha - alpha_0) dot G_lmap in Cplus$, i.e. if and only if $alpha - alpha_0 in W$. It follows that $V = {alpha_0 + beta | beta in W}$, and so $|V| = |W|$. But  $W$ is an $FF$-vector space of dimension $≤2$, hence either $|V| ≤ |FF|$ or , or  $V = chal$.
 
   By definition $A_lmap^(sans("pret")) subset V$. Hence if $V != chal$, we have $|A_lmap^(sans("pret"))| ≤ |FF|$ and we are done. Hence assume $V=chal$. We claim that  $(F_1, F_2) in Cpair$. Indeed, since $V=chal$, we have $(theta(0), theta(1) - theta(0), theta(X) - theta(0)) = (F_lmap, G_lmap, X dot G_lmap) in Cplus^3$, meaning $F_lmap in Cplus$ and $G_lmap in cal(C)$.  We know that the following equality of polynomials holds
   $
   lmap(Y) = theta_1(Y) dot F_1 + theta_2(Y) dot F_2 = (a_1 dot F_1+ a_2 dot F_2) +  (d_1 dot F_1 + d_2 dot F_2) dot Y
-  = F_lmap + Y dot G_lmap 
+  = F_lmap + Y dot G_lmap
   $
   and so $a_1 dot F_1 + a_2 dot F_2 = F_lmap in Cplus$ and $d_1 dot F_1 + d_2 dot F_2 = G_lmap in cal(C)$. Since $a_1 dot d_2 != a_2 dot d_1$, solving this system we obtain that $F_1$ and $F_2$ are linear combinations of $F_lmap$ and $G_lmap$ with coefficients in $FF$, and so $F_1, F_2 in Cplus$. Hence  $(F_1, F_2) in Cpair$, as claimed.
-  
+
   Similarly as in @l:few_bad_points_on_line, define $
     D := {i in [blockclength] | u_1(i) != F_1(x_i) " or " u_2(i) != F_2(x_i)} subset [blockclength].
   $
 
   Looking ahead, from here on the proof is analogous to that of @l:few_bad_points_on_line, except that the sets $S_alpha inter D$ (for $alpha in A_lmap^(sans("pret"))$) contain at least $2$ elements instead of $1$, and, for $alpha != alpha'$, these sets pairwise intersect on at most one element, instead of being pairwise disjoint.
-  
+
    Let $alpha in A_lmap^(sans("pret"))$. Since $lmap(alpha)$ is an $alpha$-pretender, there is a set $S_alpha subset [blockclength]$ where $lmap(alpha)$ and $theta_1(alpha) dot u_1 + theta_2(alpha) dot u_2$ agree, with $|S_alpha| ≥ (1-delta) dot blockclength$ and such that $(u_1, u_2)$ does not have Correlated Agreement with $Cpair$ over $S_alpha$ up to one position. We argue that $|S_alpha inter D| ≥ 2$. Indeed, assume towards contradiction that $|S_alpha inter D| ≤ 1$, and let $S_alpha ' := S_alpha \\ D$. Then $S_alpha ' subset S_alpha$ is a set of size $≥ |S_alpha| -1$ over which $u_1,u_2$ agree with $F_1, F_2$, respectively (by definition of $D$). Since $(F_1, F_2) in Cpair$, this means that $(u_1, u_2)$ has Correlated Agreement with $Cpair$ over $S_alpha$ up to one position, a contradiction. Hence $|S_alpha inter D| ≥ 2$ for all $alpha in A_lmap^(sans("pret"))$.
 
  We now claim that for every two distinct  $alpha, alpha' in A_lmap^(sans("pret"))$ the set $(S_alpha inter D) inter (S_(alpha') inter D)$ has at most one element. Indeed, let $i in [blockclength]$ be an element of such set. Then #albert-postponable[Isn't it weird how $u_i$'s are indexed with $[blockclength]$?]
@@ -1083,7 +1085,7 @@ We proceed to prove @t:affine_main_0. The proof is almost a word-by-word adaptat
   $
   and similarly for $alpha'$. Since $i in D$, the vector $(u_1(i) - F_1(x_i), u_2(i) - F_2(x_i))$ is nonzero, and so the vectors $(theta_1(alpha(x_i)), theta_2(alpha(x_i)))$ and $(theta_1(alpha'(x_i)), theta_2(alpha'(x_i)))$ are linearly dependent. Hence the determinant of $((a_1 + alpha(X) dot d_1, a_2 + alpha(X) dot d_2), (a_1 + alpha'(X) dot d_1, a_2 + alpha'(X) dot d_2))$ vanishes at $x_i$.  This determinant equals $(alpha(X)-alpha'(X)) dot (a_2 dot d_1 - d_2 dot a_1)$. Since we assumed $a_2 dot d_1 != d_2 dot a_1$, we have $alpha(x_i) = alpha'(x_i)$. Since $alpha!= alpha'$ are polynomials of degree at most one, there is at most one $i in D$ satisfying  $alpha(x_i) = alpha'(x_i)$.  This proves the claim.
 
-  
+
   Because of the claim, every subset of $D$ with two elements is contained in $S_alpha$ for at most one $alpha in A_lmap^(sans("pret"))$. By the same argument as in the proof of @l:few_bad_points_on_line we have $|S_alpha inter D| ≥ |D| - delta dot blockclength$. Let $s := max(2, |D| - delta dot blockclength)$ so that $|S_alpha inter D|≥ s$ for all $alpha in A_lmap^(sans("pret"))$. Now,  double counting the set $E= {(alpha, {i,j}) | alpha in A_lmap^(sans("pret")),  {i,j} subset S_alpha inter D, thick i!=j}$,
   $
    |A_lmap^(sans("pret"))| dot (s dot (s-1)) / 2 ≤ |E| ≤  (|D| dot (|D| - 1)) / 2
@@ -1099,8 +1101,8 @@ Equipped with @l:few_bad_points_on_line_0, we now prove @t:affine_main_0 by adap
 
 \
 #proof[Proof of @t:affine_main_0][
-  We follow the proof of @t:main_thm, instantiated with $cal(C)$ a Reed-Solomon code, taking challenges $alpha in chal$ instead of in $FF$, and using the parameterized lines $ratlines$ instead of $linfuns$. We go through the proof and explain in what ways it is the same as that of @t:main_thm and, when it is not, we explain how to modify the proof to our setting. 
-  
+  We follow the proof of @t:main_thm, instantiated with $cal(C)$ a Reed-Solomon code, taking challenges $alpha in chal$ instead of in $FF$, and using the parameterized lines $ratlines$ instead of $linfuns$. We go through the proof and explain in what ways it is the same as that of @t:main_thm and, when it is not, we explain how to modify the proof to our setting.
+
   First, let $(alpha_i, v_i)_(i in [3]) in (chal times Cplus)^3$ with $alpha_1, alpha_2, alpha_3$ pairwise distinct, and let
   $
     U((alpha_i, v_i)_(i in [3])) := (alpha_3 - alpha_1) dot (v_2 - v_1) - (alpha_2 - alpha_1) dot (v_3 - v_1).
@@ -1118,7 +1120,7 @@ Equipped with @l:few_bad_points_on_line_0, we now prove @t:affine_main_0 by adap
     |A_vb(z)| dot (|A_vb(z)| - 1) dot (|A_vb(z)| - N) ≤ |T_vb(z)|.
   $
   It suffices to use @l:few_bad_points_on_line_0 with the bound $|A_lmap^(sans("pret"))|≤ N$ instead of the bound $|A_lmap^(sans("pret"))|≤ delta dot blockclength +1$ given by @l:few_bad_points_on_line.
-  
+
   Finally, let $P subset chal times Cplus$ be the set of all tuples $(alpha, c)$ such that $c$ is an $alpha$-pretender. Since $Cplus$ is $(delta, L)$-list decodable, $|P| ≤ |chal| dot L = |FF|^2 dot L$. Let $(alpha_i, c_i)_(i in [3]) in P^3$ be such that $U((alpha_i, c_i)_(i in [3])) != 0$. Then since $U((alpha_i, c_i)_(i in [3]))$ is a polynomial of degree at most $codedim+1$ (note that in @t:main_thm it would be of degree at most $codedim$), there are at most $(codedim + 1)^numsamples$ elements $vb(z) in FF^numsamples$ such that the triple belongs to $T_vb(z)$. Using now the same double counting arugment as in the proof of @t:main_thm,
   $
    t dot (t-1) dot (t -N) dot |cal(Z)_t| ≤ sum_(vb(z) in cal(Z)_t) |T_(vb(z))|  ≤ sum_(vb(z) in FF^numsamples) |T_vb(z)| ≤ (|FF|^2 dot L)^3 dot (codedim + 1)^numsamples,
@@ -1133,315 +1135,518 @@ Equipped with @l:few_bad_points_on_line_0, we now prove @t:affine_main_0 by adap
 
   In a bigger protocol, for example when aiming to build an IOR from $cal(R)_(interleavedcode(2))$ to $cal(R)_cal(C)$ using affine folds, one would instead prefer to obtain a pair from #aiedit[$interleavedcode(2)$] instead of $Cpair$. This can be ensured  using the methods described in @CWYZ26[Section 5]. To do so, one can have an initial communication round where the verifier samples an additional challenge $xi in FF$, and replaces the words $u_1$ and $u_2$ by $u'_1:=u_1$  and $u'_2:=u_2 + xi dot u_1$, and then proceeds to perform the DEEP sampling and the affine folding with these two words instead of $u_1$ and $u_2$. One also performs analogous linear changes on the witness and any linear constraints placed on the witness.
 
-  The reason this works is the following. Let $Lambda$ be the set of all pairs of codewords of $Cplus$ that are close to the original words $(u_1, u_2)$. Note that $Lambda$ does not depend on $xi$, since $u_1, u_2$ are fixed before $xi$ is sampled. On the other hand, the pairs of codewords of $Cplus$ that are close to the new words $(u'_1, u'_2)$ are the pairs $(c_1, c_2 + xi dot c_1)$ with $(c_1, c_2) in Lambda$. 
+  The reason this works is the following. Let $Lambda$ be the set of all pairs of codewords of $Cplus$ that are close to the original words $(u_1, u_2)$. Note that $Lambda$ does not depend on $xi$, since $u_1, u_2$ are fixed before $xi$ is sampled. On the other hand, the pairs of codewords of $Cplus$ that are close to the new words $(u'_1, u'_2)$ are the pairs $(c_1, c_2 + xi dot c_1)$ with $(c_1, c_2) in Lambda$.
 
-  Now let $(c_1, c_2) in Lambda$. If $(c_1, c_2)$ belongs to $interleavedcode(2)$, then so does $(c_1, c_2 + xi dot c_1)$, for all $xi in FF$. Otherwise we claim that $(c_1, c_2 + xi dot c_1)$ belongs to $Cpair$ for at most one $xi in FF$. Indeed, let $s_1, s_2 in FF$ be the  coefficients of the monomial $X^codedim$ of $c_1$ and $c_2$, which are not both zero. By definition of $Cpair$, the pair $(c_1, c_2 + xi dot c_1)$ belongs to $Cpair$ if and only if $d_1 dot s_1 + d_2 dot (s_2 + xi dot s_1) = 0$. Here we assume that $d_2 != 0$ (this is the case for the folding maps $(theta_1, theta_2)=(1, alpha)$ and $(1-alpha, alpha)$). Then this equation has at most one solution $xi$, proving the claim. 
+  Now let $(c_1, c_2) in Lambda$. If $(c_1, c_2)$ belongs to $interleavedcode(2)$, then so does $(c_1, c_2 + xi dot c_1)$, for all $xi in FF$. Otherwise we claim that $(c_1, c_2 + xi dot c_1)$ belongs to $Cpair$ for at most one $xi in FF$. Indeed, let $s_1, s_2 in FF$ be the  coefficients of the monomial $X^codedim$ of $c_1$ and $c_2$, which are not both zero. By definition of $Cpair$, the pair $(c_1, c_2 + xi dot c_1)$ belongs to $Cpair$ if and only if $d_1 dot s_1 + d_2 dot (s_2 + xi dot s_1) = 0$. Here we assume that $d_2 != 0$ (this is the case for the folding maps $(theta_1, theta_2)=(1, alpha)$ and $(1-alpha, alpha)$). Then this equation has at most one solution $xi$, proving the claim.
 
   Hence there are at most $|Lambda|$ elements $xi in FF$ for which some pair from $Cpair$ that is close to the new words does not belong to $interleavedcode(2)$. . For the rest of $xi in FF$, every pair $(c'_1, c'_2)$ from $Cpair$ that is close to $(u'_1, u'_2)$ belongs to $interleavedcode(2)$. From such a pair we obtain $(c'_1, c'_2 - xi dot c'_1) in interleavedcode(2)$, which is close to $(u_1, u_2)$. Note that $|Lambda|$ is bounded by the list size of  $(Cplus)^(equiv 2)$ at distance $delta + 1\/blockclength$.
 ]<r:affine_pairs>
 
+= General Batched Checked Folding <s:high_arity>
 
+#let update = math.sans("update")
 
-= An alternative and more general proof of @t:main_thm via linear algebra<s:high_arity>
+== Checks and Folds
 
+=== Folds
 
-In this section we present the  proof of @t:main_thm in an alternative way where folding is an arbitrary random linear map, structured as a zero-evader.
+We define a linear map that collapses a matrix into a single row vector to be columnwise, and we call it homogenous if it does so by a simple vector-matrix product.
 
-//We emphasize that the higher arity instantiation of this result  is  not used in the IOR and IOPP  constructions from Section @s:BEEP_fold. This is because, as it stands, applying the BEEP IOR (@c:BEEP) at every sumcheck round requires less DEEP samples than having one big DEEP sampling step before every full sumcheck. 
-
-
-== Zero-evaders
-
-We use the notion of a zero evader from @BCFW25, expressed as an indexed family of linear maps with vector-valued outputs and error bounds for subspaces. This allows stronger bounds when testing several vectors to be zero simultaneously as they all map to zero exactly when their span does. We bound the probability of this event for any fixed subspace in a given family.
-
-#definition[Zero evader][
-  A _zero evader_ is a family of linear maps $φ_z : 𝔽^n → 𝔽^m$ indexed by a finite non-empty set $𝒵$, called the _seeds_. For a nonempty family $𝒲$ of linear subspaces of $𝔽^n$, we call $ε_𝒲 ∈ [0,1]$ an _error bound_ if
-  $
-    max_(W ∈ 𝒲) thick Pr_(z ← 𝒵) thick [W ⊆ ker φ_z] ≤ ε_𝒲.
-  $
+#definition[Columnwise and homogenous][
+    A linear map $ψ : 𝔽^(b × n) → 𝔽^n$ is _columnwise_ if $ψ = ⨁_(i ∈ [n]) ψ_i$ for linear maps $ψ_i : 𝔽^b → 𝔽$, i.e. $ψ$ maps columns. When all $ψ_i$ are identical, we call $ψ$ _homogenous_ and we will write $ψ$ also for the single column map $ψ : 𝔽^b → 𝔽$.
 ]
 
-#albert-postponable[it would be good to add an example of how a zero evader would look like for a nontrivial family of subspaces. i think some readers will replace the subspace by a tuple of codewords after staring at the definition]
+We require folds to be columnwise so they are locally checkable: each folded coordinate depends only on its input column. We allow the map to differ per coordinate to accommodate affine combiners.
 
-#remark[
-  In a given basis $φ_z$ is a $m × n$ matrix such that $φ_z (𝐯) = φ_z · 𝐯$. When $m=1$ we call it a _scalar zero evader_.
-]
-
-#remark[
-  For $1 ≤ d ≤ n$ we write $ε_d$ for an error bound where $𝒲$ consists of all $d$-dimensional subspaces. By subspace containment, these bounds may be chosen so that $ε_d ≥ ε_(d+1)$ for $1 ≤ d < n$, which we require.
-
-  In particular $ε_1$ recovers the error bound from @BCFW25.
-  Intuitively, $ε_d$ bounds the probability of annihilating any fixed collection of $d$ linearly independent vectors simultaneously.
-
+#definition[Fold][
+    A _fold_ for a pair of codes $𝒞 ⊆ 𝔽^(b × n)$, $𝒞' ⊆ 𝔽^n$ is a family of columnwise maps $(ψ_s : 𝔽^(b × n) → 𝔽^(n))_(s ∈ 𝒵_fold)$ such that $ψ_s (𝒞) ⊆ 𝒞'$ for all $s$.
 ]
 
-#lemma[Few folding vectors lie in a subspace][  #albert-postponable[Are Lemma 31, 33, 34 needed here? If not they could be placed after the statement of the main thm]
-  Let $(ψ_z)_(z ∈ 𝒵)$ be a scalar zero evader on $𝔽^n$ with error bounds $ε_d$. 
-  For every $j$-dimensional subspace $H ⊂ 𝔽^n$ with $0 ≤ j < n$, we have
-  $abs({z | ψ_z ∈ H}) &≤ abs(𝒵) ε_(n - j).
-  $
-]
-#proof[
- #albert-postponable[it was not clear to me what $psi in H$ means] The condition $ψ_s ∈ H$ is equivalent to $H^⟂ ⊆ ker ψ_s$ and $dim H^⟂ = n - j$. The result follows from the definition of $ε_(n - j)$.
-]
-#secretsection[
-  #corollary[
-  Given $S ⊆ 𝒵$ such that $abs(S) > abs(𝒵) ε_1$, the family $(ψ_z)_(z ∈ S)$ contains a basis for $𝔽^n$.
-] <thm:ze-basis>
-#proof[
-  If their span had dimension $j < n$ we would have a contradiction $abs(S) ≤ abs(𝒵) ε_(n - j) ≤ abs(𝒵) ε_1$.
-]
-]
+The requirement $ψ_s (𝒞) ⊆ 𝒞'$ is necessary for completeness. To accommodate the non-homogenous folds we need some additional properties, which we will prove are trivially satisfied for homogenous folds.
 
-#secretsection[
-#definition[Univariate evader][
-  Define the $m$-sample _univariate evader_ with index family $𝒵 ≔ 𝔽^m$ and $φ_𝐳$ for $𝐳 = (z_1, …, z_m)$ as the map given by the $m × n$ Vandermonde matrix on $𝐳$.
-]
-#secretsection[
-  #lemma[
-    The $m$-sample univariate zero evader has error bounds
+For soundness we need a reverse property: given sufficient columns, any partial word whose folds are valid codewords for all seeds must originate from a source codeword:
+
+#definition[$k$-maximal fold][
+    A fold $(ψ_s)_(s ∈ 𝒵_fold)$ for $(𝒞, 𝒞')$ is _$k$-maximal_ if for every column subset $G ⊆ [n]$ with $abs(G) ≥ n - k + 1$,
     $
-      ε_d = min(1, ((n - d) / q)^m).
-    $ 
-  ]
-  #proof[To do.]
-  #albert-postponable[Prove]
-]
-
-#remark[
-  We do not require the $z_i$ to be distinct. When applied to message coordinates, the univariate zero evader matches the $m$-repeated out of domain samples in WHIR @whir, and the codeword queries in the Reed-Solomon instantiation of Ligerito @ligerito, etc.
-
-#definition[Multilinear evader][
-  Let $k = ceil(log_2 n)$ and fix a basis. We define the scalar _multilinear evader_ with index family $𝒵 ≔ 𝔽^k$ and $φ_𝐳$ for $𝐳 = (z_1, …, z_k)$ as the first $n$ values of the MLE tensor product
-  $φ_𝐳 = (⨀_(i ∈ [k]) mat(1 - z_i; z_i))_[n] .
-  $
-]
-]
-#secretsection[
-  #lemma[
-    For $1 ≤ d ≤ n$ let $r = ceil(log_2 n) - floor(log_2 d)$. The multilinear evader
-    has error bounds
+        𝒞_G = inter.big_(s ∈ 𝒵_fold) { tilde(𝐜) ∈ 𝔽^(b × G) mid(|) (ψ_s tilde(𝐜))_G ∈ 𝒞'_G }.
     $
-      ε_d = 1-(1-1/q)^r ≤ min(1, r/ q).
+    Equivalently, any partial word $tilde(𝐜) ∈ 𝔽^(b × G)$ whose fold lies in $𝒞'_D$ for every seed $s ∈ 𝒵_fold$ must already be the restriction of a codeword in $𝒞$.
+]
+
+We bound the probability that a single random folding seed annihilates $d$ linear independent vectors simultaneously in each of $k$ selected columns.
+
+#definition[$(k, d)$-evasion error bound][
+    For integers $k ∈ [n]$ and $d ∈ [b]$, the _$(k, d)$-evasion error bound_ $ε^fold_(k, d) ∈ [0, 1]$ of a fold $(ψ_s)_(s ∈ 𝒵_fold)$ satisfies: for every $k$-element subset $T ⊆ [n]$ and any full-rank matrices $(V_i ∈ 𝔽^(b × d))_(i ∈ T)$,
     $
-  ]
-  #proof[To do.]
-  #albert[prove]
+        Pr_(s ← 𝒵_fold)[ ψ_(s i) V_i = 𝟎 " for all " i ∈ T ] ≤ ε^fold_(k, d).
+    $
 ]
 
-#definition[Product zero evader][
-  For $j ∈ [k]$, let $ψ^j_(z_j) : 𝔽^(b_j) → 𝔽$
-  be scalar zero evaders indexed by $𝒵_j$, with
-  error bounds $ε^(j)_d$.
-  Their _product zero evader_ has domain $𝔽^b$,
-  where $b = product_(j ∈ [k]) b_j$, index set  and maps
-  $𝒵 &= 𝒵_1 × ⋯ × 𝒵_k, &quad
-    ψ_𝐬 &= ψ^(k)_(s_k) ⊗ ⋯ ⊗ ψ^(1)_(s_1).
-  $
+We also bound the probability that a single random folding seed causes a fixed word's fold to satisfy a linear test (such as a parity check of $𝒞'$) that it does not satisfy for every seed.
+
+#definition[Scalar evasion error bound][
+    The _scalar evasion error bound_ $ε^fold_* ∈ [0, 1]$ of a columnwise fold $(ψ_s)_(s ∈ 𝒵_fold)$ satisfies: for every $𝐮 ∈ 𝔽^(b × n)$ and $𝐰 ∈ 𝔽^n$ such that $⟨ψ_s 𝐮, 𝐰⟩$ is not identically zero over $s ∈ 𝒵_fold$,
+    $
+        Pr_(s ← 𝒵_fold)[ ⟨ψ_s 𝐮, 𝐰⟩ = 0 ] ≤ ε^fold_*.
+    $
 ]
+
+For homogeneous folds, the column dependence becomes trivial and the bounds simplify.
+
+#lemma[Homogeneous folds][
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogeneous fold for $(𝒞, 𝒞')$ that is non-trivial: it is $1$-maximal and $ε^fold_(1, 1) < 1$. Then $𝒞 = (𝒞')^b$ and for every $k ∈ [n]$ and $d ∈ [b]$, the fold is $k$-maximal, $ε^fold_(k, d) = ε^fold_(1, d)$, and $ε^fold_* = ε^fold_(1, 1)$.
+] <thm:homogeneous-folds>
+#proof[ #remco[AI generated, needs review and rewrite]
+    Since $ε^fold_(1, 1) < 1$, no nonzero vector in $𝔽^b$ lies in $inter.big_s ker ψ_s$, so $(ψ_s)$ contains $b$ linearly independent maps $ψ_(s_1), …, ψ_(s_b)$. For any $D ⊆ [n]$ and $tilde(𝐜) ∈ 𝔽^(b × D)$ with $(ψ_s tilde(𝐜))_D ∈ 𝒞'_D$ for all $s$, inverting the matrix with rows $ψ_(s_1), …, ψ_(s_b)$ expresses each row of $tilde(𝐜)$ as a linear combination of codewords in $𝒞'_D$, so $tilde(𝐜) ∈ (𝒞'_D)^b$. At $D = [n]$, $1$-maximality directly gives $𝒞 = inter.big_s ψ_s^(-1)(𝒞') = (𝒞')^b$; hence $(𝒞'_D)^b = 𝒞_D$ for every $D ⊆ [n]$ and the fold is $k$-maximal for all $k ∈ [n]$.
+
+    For any $k ∈ [n]$ and $d ∈ [b]$, restricting $T$ to a single column gives $ε^fold_(k, d) ≤ ε^fold_(1, d)$, and taking the same full-rank matrix $V ∈ 𝔽^(b × d)$ in all $k$ columns gives equality. Finally, for any $𝐮 ∈ 𝔽^(b × n)$ and $𝐰 ∈ 𝔽^n$, we have $⟨ψ_s 𝐮, 𝐰⟩ = ψ_s (𝐮 𝐰^⊤)$; if this is not identically zero then $𝐮 𝐰^⊤ ∈ 𝔽^b$ is nonzero, giving $Pr_s [⟨ψ_s 𝐮, 𝐰⟩ = 0] ≤ ε^fold_(1, 1)$ (with equality by taking $𝐮$ supported on a single column $i$ and $𝐰 = 𝐞_i$), so $ε^fold_* = ε^fold_(1, 1)$.]
+
+=== Updateable Checks
+
+Consider a single sample univariate evader on a bi-fold. In the previous protocol the verifier would challenge $z$ and the prover would respond with $(f_1(z), f_2(z))$. Extending this to repeated bifolds we end up with $2^k$ samples. Instead we can send just $b = f(z)$ at first and on each round, just before sampling the folding seed $s$, we write $f(X) = f_0(X) + X^ℓ f_1(X)$. We will soon create $f’ = (1 - s) f_0 + s f_1$, and then we need to compute $b’ = f’(z)$. So the prover sends $a = f_1(z)$, and we compute $b’ = (1 - s) (b - z^ℓ a) + s a$.
+
+#definition[Check update maps][
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold for $(𝒞, 𝒞')$, and let  $(φ_z: 𝒞 → 𝔽^m)_(z ∈ 𝒵_check)$ and $(φ'_z: 𝒞' → 𝔽^m)_(z ∈ 𝒵_check)$ be check evaders with common seed $z ∈ 𝒵_check$. _Check update maps_ are linear maps
+    $
+        A_z &: 𝒞 → 𝔽^r, &quad
+        R_(z s) &: 𝔽^m × 𝔽^r → 𝔽^m
+    $
+    such that for every $z ∈ 𝒵_check$, $s ∈ 𝒵_fold$, and $𝐜 ∈ 𝒞$,
+    $
+        φ'_z (ψ_s 𝐜) = R_(z s) (φ_z 𝐜, A_z 𝐜).
+    $
 ]
-== Few bad seeds via linear algebra 
 
-We start by fixing notation. Let $𝔽$ be a finite field of size $q = abs(𝔽)$. We denote with $(q)_(n+1)$ the falling factorial $q(q-1)⋯(q-n)$. We let $ℓ$ be the message length, $n$ the code length, $b$ the folding size and $m$ the check size. Let $𝒞 ⊆ 𝔽^n$ be a code of dimension $ℓ$ that is $(δ, L)$-list decodable and has MCA bound $E$.
+#definition[Update error bound][
+    The _update error bound_ $ε^update ∈ [0, 1]$ of check update maps $(A_z, R_(z s))$ satisfies, for every $z ∈ 𝒵_check$ and every nonzero $(𝐛, 𝐚) ∈ 𝔽^m × 𝔽^r$,
+    $
+        Pr_(s ← 𝒵_fold)[R_(z s)(𝐛, 𝐚) = 𝟎] ≤ ε^update.
+    $
+]
 
-We use two zero evaders, one for folding and one for checking. For folding we use a scalar zero evader $ψ_s ∈ 𝔽^(1 × b)$ with seeds $s ∈ 𝒵_fold$ and error bounds $ε^fold_d$. We abbreviate $N = abs(𝒵_fold)$. For checking we use a zero evader $φ_z ∈ 𝔽^(m × ℓ)$ with seeds $z ∈ cal(Z)_check$ and error bounds $ε^check_d$. We define $hat(φ)_z ∈ 𝔽^(m × n)$ as $φ_z Enc_𝒞^(-1)$, where $Enc_𝒞^(-1)$ is a left inverse of $Enc_𝒞$.
+Because each input column has $b$ entries, $b+1$ relations overdetermine it and can result in a contradiction. We bound the probability that such a contradiction evades detection by the check.
 
-#albert-postponable[seed sounds strange to me, but i think we havent established any name for z yet. we should do that when defining zero evaders. maybe "sample seeds"?]
+#definition[Check error bound][
+    A _check error bound_ $ε^check ∈ [0, 1]$ of $(φ'_z, R_(z s))$ with respect to $(ψ_s)$ satisfies: for any $b + 1$ pairs $(s_j, 𝐜'_j) ∈ 𝒵_fold × 𝒞'$ with $j ∈ [b+1]$, if at some column $i ∈ [n]$ the folds $(ψ_(s_j i))_(j ∈ [b+1])$ are full rank but the $b + 1$ linear equations in $𝐯 ∈ 𝔽^b$
+    $
+        ψ_(s_j i)(𝐯) = 𝐜'_(j i) quad j ∈ [b + 1]
+    $
+    admit no solution $𝐯 ∈ 𝔽^b$ (a contradiction), then for the check equations
+    $
+        R_(z s_j)(𝐛, 𝐚) = φ'_z (𝐜'_j) quad j ∈ [b + 1]
+    $ <eq:check-error>
+    the probability it evades detection satisfies
+    $
+        Pr_(z ← 𝒵_check)[
+            #[there exists $(𝐛, 𝐚) ∈ 𝔽^m × 𝔽^r$ satisfying @eq:check-error]
+        ] ≤ ε^check.
+    $
+]
 
-#albert-postponable[I think having a zero evader for folding may not be worth the generality. The problem I see is that it introduces several symbols that replaces commonly recognized symbols. For example $N=|cal(Z)_(sans("fold"))|$ being an abstraction of $|FF|$ has a relatively high cognitive tax when combined with the rest of the new things happening in this section (at least for me). Maybe keeping $|cal(Z)_(sans("fold"))|$ instead of $N$ would already help]\
-*Setup.* Abstractly, the protocol we are interested in is as follows:
+In the case of homogenous folds, we can remove the fold dependence from the update maps:
+
+#lemma[Homogeneous updates][
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a homogenous fold, given linear maps $A_z: 𝒞 → 𝔽^r$ and $M_z : 𝔽^m × 𝔽^r → 𝔽^(b × m)$ with $M_z$ injective such that $φ'_z (ψ_s 𝐜) = ψ_s M_z (φ_z 𝐜, A_z 𝐜)$ for all $z, s, 𝐜$, then $(A_z, R_(z s) = ψ_s M_z)$ are check update maps with update error bound $ε^update = ε^fold_(1,1)$ and check error bound $ε^check$ equal to the regular zero-evader bound of $φ'$.
+] <thm:homogeneous-updates>
+
+=== Summary and Constructions
+
+We can concisely present the folds and checks in the following commutative diagram, where the forward direction implies completeness and the reverse directions have bounded evasion errors:
+
+#align(center)[#commutative-diagram(
+  node((0, 0), $𝒞$),
+  node((0, 1), $𝒞'$),
+  node((1, 0), $𝔽^m × 𝔽^r$),
+  node((1, 1), $𝔽^m$),
+  arr($𝒞$, $𝒞'$, $ψ_s$, label-pos: left),
+  arr($𝒞$, $𝒞'$, $ε^fold_(k, d), ε^fold_*$, label-pos: right),
+  arr($𝒞$, $𝔽^m × 𝔽^r$, $(φ_z, A_z)$, label-pos: right),
+  arr($𝒞'$, $𝔽^m$, $φ'_z$, label-pos: right),
+  arr($𝒞'$, $𝔽^m$, $ε^check$, label-pos: left),
+  arr($𝔽^m × 𝔽^r$, $𝔽^m$, $R_(z s)$, label-pos: left),
+  arr($𝔽^m × 𝔽^r$, $𝔽^m$, $ε^update$, label-pos: right),
+)]
+
+#remco[These two tables are AI generated. Needs review or Lean4 proof:]
 
 #[
-#set enum(indent: 0pt) // this list starts at the left margin
-1. The prover binds, e.g. through a commitment, to $b$ words $U ∈ 𝔽^(b × n)$. In the honest case these are codewords $D ∈ 𝒞^b$.
-2. The verifier challenges with $z ← 𝒵_check$ and the prover provides $B(z) ∈ 𝔽^(b × m)$. In the honest case $B(z) = D hat(φ)_z^⊤$.
-3. The verifier challenges with $s ← 𝒵_fold$ so that the prover is now bound to $𝐮_s = ψ_s U$. In the honest case $𝐮_s = ψ_s D$ is a codeword and $𝐮_s hat(φ)_z^⊤ = ψ_s B(z)$.
-4. The prover and verifier establish, by any protocol, that there exists a codeword $𝐜 ∈ 𝒞$ and $S ⊆ [n]$ such that proximity and consistency hold
-   $
-     abs(S) &> (1 - δ)n, &quad
-     𝐜_S = (𝐮_s)_S, 
-   $ <eq:proximity>
-   $
-     𝐜 hat(φ_z)^⊤ = ψ_s B(z).
-   $ <eq:consistency>
+#show figure.caption: set align(left)
+#figure(
+  {
+    set text(size: 10pt, hyphenate: false)
+    set par(justify: false)
+    let thickrule = table.hline(stroke: 0.8pt)
+    let thinrule = table.hline(stroke: 0.5pt)
+    let name(title, sub) = stack(spacing: 0.4em, title, text(size: 8.5pt, sub))
+    table(
+      columns: (1fr, auto, auto, auto, auto, auto),
+      stroke: none,
+      align: (left, center, center, center, center, center),
+      inset: (x, y) => (left: if x == 0 { 0pt } else { 6pt }, right: if x == 5 { 0pt } else { 6pt }, y: 6pt),
+      thickrule,
+      [Fold], [$b$], [$abs(𝒵_fold)$], [max $k$], [$ε^fold_(k, d)$], [$ε^fold_*$],
+      thinrule,
+      name[Sumcheck bi-fold][$ψ_s = (1 - s, s)$],
+      [$2$], [$q$], [$n$], [$(2 - d)\/q$], [$1\/q$],
+
+      name[Sumcheck $2^v$-fold][$ψ_s = (1 - s_1, s_1) ⊗ ⋯ ⊗ (1 - s_v, s_v)$],
+      [$2^v$], [$q^v$], [$n$], [$1 - (1 - 1\/q)^(v - floor(log_2 d))$], [$1 - (1 - 1\/q)^v$],
+
+      name[Univariate $b$-fold][$ψ_s = (1, s, …, s^(b-1))$],
+      [$b$], [$q$], [$n$], [$(b - d)\/q$], [$(b - 1)\/q$],
+
+      name[Random-linear $b$-fold][$ψ_s = (s_1, …, s_b)$],
+      [$b$], [$q^b$], [$n$], [$q^(-d)$], [$1\/q$],
+
+      thinrule,
+      name[Affine RS][$deg s ≤ 1$, $𝒞' = sans("RS")_(ℓ + 1)$],
+      [$2$], [$q^2$], [$n - ℓ - 1$], [$(2 - d) q^(-min(k, 2))$], [$1\/q$],
+
+      name[Deg-$r$ Polygero RS][$deg s ≤ r$, $𝒞' = sans("RS")_(ℓ + r)$],
+      [$2$], [$q^(r + 1)$], [$n - ℓ - 2r + 1$], [$(2 - d) q^(-min(k, r + 1))$], [$1\/q$],
+      thickrule,
+    )
+  },
+  placement: none,
+  caption: [
+    Properties and evasion bounds of concrete folds over a field $𝔽$ of size $q$ (with base code dimension $ℓ$). The top group consists of homogeneous folds ($𝒞 = (𝒞')^b$), @thm:homogeneous-folds; the bottom group consists of non-homogeneous Reed–Solomon folds. The column "max $k$" gives the largest $k$ for which the fold is $k$-maximal.
+  ]
+) <tab:folds>
 ]
 
-Our goal is that every witness $(𝐜, S)$ satisfying step 4 admits codewords $D ∈ 𝒞^b$ that satisfy $D_S = U_S$. We quantify failures of this property by bounding the number of bad folding seeds for a randomly sampled checking seed.
-
-Ignoring the consistency checking part of the protocol we define pretenders as witness codewords that survive just the proximity check.
-
-#definition[Pretender][
-  We call a witness $𝐜 ∈ 𝒞$ a _pretender_ if there exists an $S ⊆ [n]$ satisfying the proximity equation @eq:proximity but there exists no codewords $D ∈ 𝒞^b$ satisfying $D_S = U_S$. Let $𝒫_s$ be the set of pretenders for $s$.
+#lemma[Univariate foldings are maximal for GRS codes][
+    #remco[We can probably show that for 𝒞' a GRS code, the maximum $abs(𝒵_fold)$ is achieved by a Polygero construction.]
 ]
 
-Without a consistency check, our only hope is to bound the number of folding seeds that can have pretenders. Such bounds are known as _mutual correlated agreement_ (MCA) theorems for code and folding evader.
+#[
+#show figure.caption: set align(left)
+#figure(
+  {
+    set text(size: 10pt, hyphenate: false)
+    set par(justify: false)
+    let thickrule = table.hline(stroke: 0.8pt)
+    let thinrule = table.hline(stroke: 0.5pt)
+    let name(title, sub) = stack(spacing: 0.4em, title, text(size: 8.5pt, sub))
+    table(
+      columns: (auto, auto, 1fr, 1fr),
+      stroke: none,
+      align: (left, left, center, center),
+      inset: (x, y) => (left: if x == 0 { 0pt } else { 6pt }, right: if x == 3 { 0pt } else { 6pt }, y: 6pt),
+      thickrule,
 
-#definition[MCA bound][
-  An integer $0 ≤ E ≤ N$ is an _MCA bound_ if $abs({s ∈ 𝒵_fold : 𝒫_s ≠ ∅}) ≤ E$. The trivial MCA bound is $N$.
+      [Fold], [Check ($m$ samples)], [$ε^update$], [$ε^check$],
+      thinrule,
+
+      table.cell(rowspan: 2, align: left + horizon, name[Any homogeneous][$R_(z s) = ψ_s M_z$, $dim 𝒞' = ℓ$]),
+      [Univariate],
+      table.cell(rowspan: 2, align: center + horizon, [$ε^fold_(1, 1)$]),
+      [$((ℓ - 1) \/ q)^m$],
+      [Multilinear],
+      [$(ceil(log_2 ℓ) \/ q)^m$],
+
+      thinrule,
+      name[Affine RS][$𝒞' = sans("RS")_(ℓ + 1)$],
+      [Univariate],
+      [$1\/q$],
+      [$((ℓ + 1) \/ q)^m$],
+
+      name[Deg-$r$ Polygero RS][$𝒞' = sans("RS")_(ℓ + r)$],
+      [Univariate],
+      [$1\/q$],
+      [$((ℓ + 2r - 1) \/ q)^m$],
+      thickrule,
+    )
+  },
+  placement: none,
+  caption: [
+    Update and check error bounds for concrete fold–check pairs over $𝔽$ of size $q$ with base code dimension $ℓ$ and $m$ check samples. Homogeneous folds work with any linear zero-evader check via @thm:homogeneous-updates.
+  ]
+) <tab:checks>
 ]
 
-With the consistency check added, we define bad seeds as those that let pretenders slip through.
+== Checked Folding IOR
 
-#definition[Bad seeds][
-  A pair of seeds $(z, s)$ is _bad_ if it admits a pretender that also satisfies the consistency equation @eq:consistency. For given $z$, define the bad set $A_z = {s ∈ 𝒵_fold: (z,s) "is bad"}$.
+#definition[DEEP-check relation][
+    Given a code $𝒞 ⊆ K^n$, check evader $φ_z: 𝒞 → 𝔽^m$ for $z ∈ 𝒵_check$, and error budget $e ∈ [0,n]$, the _DEEP-check relation_ is:
+
+    $
+        ℛ_(𝒞 φ)^((e)) ≔ {vec(
+            𝕩 &= (z, 𝐛) &&∈ 𝒵_check × 𝔽^m,
+            𝕪 &= 𝐮 &&∈ K^n,
+            𝕨 &= (𝐜, S) &&∈ 𝒞 × 𝒫([n])
+        ) mid(|) cases(delim: #none,
+            abs(S) &≥ n - e,
+            𝐜_S &= 𝐮_S,
+            φ_z 𝐜 &= 𝐛
+        )}
+    $
 ]
 
-The main theorem is that for uniform random checking seed $z$, the set of bad folding seeds is bounded.
+#construction[DEEP fold IOR][
+    #set block(above: 0.85em, below: 0em)
+    #set enum(spacing: 1em)
+    #grid(columns: 2, gutter: 1em,
+        [_Parameters_], [
+            Input relation $ℛ_(𝒞, φ)^((e))$, output relation $ℛ_(𝒞', φ')^((e'))$, a fold $(ψ_s)_(s ∈ 𝒵_fold)$ for $(𝒞, 𝒞')$, with check update maps $A_z, R_(z s)$.
+        ],
+        [_Input_], [
+            An instance $ℛ_(𝒞, φ)^((e))$ with $𝕩 = (z,𝐛)$, $𝕪 = 𝐮$, and $𝕨 = (𝐜, S)$.
+        ],
+        [_Output_], [
+            An instance of $ℛ_(𝒞', φ')^((e'))$.
+        ]
+    )
+
+  1. The prover sends $𝐚 ∈ 𝔽^r$. In the honest case $𝐚 = A_z (𝐜)$.
+  2. The verifier challenges with $s ← 𝒵_fold$.
+  3. Prover and verifier set $𝐮' = ψ_s 𝐮$ and $𝐛' = R_(z s) (𝐛, 𝐚)$.\
+     An honest prover sets $𝐜' = ψ_s 𝐜$ and $S' = S$.
+]
+
+#definition[Bad seeds and pretenders][
+    For agreement loss budget $l$ such that $e = e' + l$, a folding seed $s ∈ 𝒵_fold$ is _bad_ if there is an output witness $(𝐜', S') ∈ ℛ_(𝒞', φ')^((e'))$ (a _pretender_) that does not have a _matching_ input witness $(𝐜, S) ∈ ℛ_(𝒞, φ)^((e))$ such that
+    $
+        ψ_s 𝐜 &= 𝐜', &quad
+        S &⊆ S', &quad
+        abs(S') - abs(S) ≤ l.
+    $
+    Let $A_(z 𝐛 𝐚)$ be the set of all bad seeds for given $z, 𝐛, 𝐚$.
+]
+
+#lemma[One-fold extraction with agreement loss][
+    Fix a transcript prefix $(z, 𝐛, …, 𝐚)$ at the end of step 1. Except with probability $ε$ over the challenge $s$, every valid output witness has a matching valid input witness, where
+    $
+        ε = abs(A_(z 𝐛 𝐚)) / abs(𝒵_fold).
+    $
+]
 
 #theorem[The bad set is likely small][
-  Let $β = ceil(δ n) N ε^fold_1$ then $abs(A_z) ≤ E$ and for any $β < t ≤ E$, #albert-postponable[I would only use falling factorial notation inside the proof. Also I'd define $beta$ only inside the proof, no reason to have it in the statement IMO] 
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold for $(𝒞, 𝒞')$ with check update maps $(A_z, R_(z s))$. Let $𝒞'$ be $(e' \/ n, L')$-list decodable, let $e = e' + l$. Fix
+    $
+        1 ≤ k ≤ min(l + 1, Δ(𝒞) n, Δ(𝒞') n)
+    $
+    such that the fold is $k$-maximal, where for non-homogeneous folds additionally require $abs(𝒵_fold) ε^fold_(k, 1) < b$. Define
+    $
+        β ≔ max(
+            abs(𝒵_fold) ε^fold_*, #h(.5em)
+            abs(𝒵_fold) ε^update, #h(.5em)
+            (e + 1)_k / (l + 1)_k abs(𝒵_fold) ε^fold_(k, 1)
+        ).
+    $
 
-  
-  #albert-postponable[We should make very clear that we don't necessarily need E to be small, i.e. we can set it to $N$ so we don't need MCA at all]
-  $
-    Pr_(z ← 𝒵_check)[ abs(A_z) ≥ t] ≤ 
-        ((E)_(b+1) L^(b+1) ε^check_1) /
-    ((t - β) product_(d ∈ [b]) (t - N ε^fold_d)).
-  $
+    Then for any $β < t ≤ abs(𝒵_fold)$,
+    $
+        Pr_(z ← 𝒵_check)[ max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t ] ≤
+        ((abs(𝒵_fold))_(b + 1) L'^(b + 1) ε^check) /
+        ((t - β) product_(d ∈ [b]) (t - max(b - d, abs(𝒵_fold) ε^fold_(k, d)))).
+    $
+
+    Moreover, if $𝒞$ is $(e \/ n, L)$-list decodable and at most $N_"MCA" ≤ abs(𝒵_fold)$ seeds admit a proximity pretender (a pretender ignoring check), then $(abs(𝒵_fold))_(b + 1)$ may be replaced by $(N_"MCA")_(b + 1)$ with $t$ on the left-hand side replaced by $t + L abs(𝒵_fold) ε^update$ (or $t$ when $m = 0$).
 ] <thm:main_batch>
 
-In particular, for sumcheck folding we obtain a bound cubic in the list size.
-
-#corollary[Sumcheck folds][
-  Sumcheck rounds fold using a multilinear evader $ψ_α = (1-α, α)$, so we have $b = 2$, $N = q$, $ε^fold_1 = 1/q$ and $ε^fold_2 = 0$ and hence for $t > ceil(δ n)$,
-  
-  $
-    Pr_(z ← 𝒵_check)[ abs(A_z) ≥ t] ≤ 
-        ((E)_3 L^3 ε^check_1) /
-    (t (t - 1) (t - ceil(δ n))).
-  $
-]
-
 #[
-  #set heading(outlined: false)
-  === Proof of @thm:main_batch
-]
-We will show that $b$ linearly independent folding vectors#albert[folding zero evaders?], together with their codewords, determine a unique explanation $D$#albert[not defined?]. An additional codeword can contradict that explanation; any fixed such collection #albert[not sure what such refers to here :)] passes checking with probability at most $ε^check_1$.
+#show figure.caption: set align(left)
+#figure(
+  {
+    set text(size: 9pt, hyphenate: false)
+    set par(justify: false)
+    let thickrule = table.hline(stroke: 0.8pt)
+    let thinrule = table.hline(stroke: 0.5pt)
+    let name(title, sub) = stack(spacing: 0.4em, title, text(size: 8pt, sub))
+    table(
+      columns: (1fr, auto, auto, auto, auto),
+      stroke: none,
+      align: (left + horizon, center + horizon, center + horizon, center + horizon, center + horizon),
+      inset: (x, y) => (left: if x == 0 { 0pt } else { 5pt }, right: if x == 4 { 0pt } else { 5pt }, y: 6pt),
+      thickrule,
+      [Fold], [$k, l$], [$β$], [One-fold error], [Check-round error],
+      thinrule,
+      [Sumcheck bi-fold],
+      [$1, 0$], [$e + 1$],
+      [$ frac(e + 1, q) $],
+      [$ frac((q)_3 L'^3, (e + 2)(e + 1)) (frac(ℓ - 1, q))^m $],
 
-#lemma[Explanation][
-  Let $ψ_s_1, …, ψ_s_b$ form a basis #albert[why does the set of evader have dimension b?] and let $𝐜_1, …, 𝐜_b ∈ 𝒞$. They determine a unique $D ∈ 𝒞^b$ satisfying $ψ_s_i D = 𝐜_i$. If these pairs each satisfy the checking equation @eq:consistency, then $D hat(φ)_z^⊤ = B(z)$. #albert[I think $psi_s$ and $phi_z$ may look to similar. I'd use $psi^(sans("fold"))_s$ and $psi^(sans("sample"))_z$ or something of the likes]
-]<thm:explanation>
+      [Sumcheck $2^v$-fold],
+      [$1, 0$], [$(e + 1)(q^v - (q - 1)^v)$],
+      [$ < frac(2 v (e + 1), q) $],
+      [$ (frac(L', (e + 1)(1 - (1 - 1\/q)^v)))^(2^v + 1) (frac(ℓ - 1, q))^m $],
+
+      [Univariate $b$-fold],
+      [$1, 0$], [$(b - 1)(e + 1)$],
+      [$ frac((b - 1)(e + 1), q) $],
+      [$ frac((q)_(b + 1) L'^(b + 1), ((b - 1)(e + 1) + 1)_b) (frac(ℓ - 1, q))^m $],
+
+      [Random-linear $b$-fold],
+      [$1, 0$], [$(e + 1) q^(b - 1)$],
+      [$ < frac(2(e + 1), q) $],
+      [$ (frac(q L', e + 1))^(b + 1) (frac(ℓ - 1, q))^m $],
+
+      thinrule,
+      name[Affine RS][$q ≥ binom(e + 1, 2)$],
+      [$2, 1$], [$q$],
+      [$ < frac(2, q) $],
+      [$ frac((q L')^3, 3) (frac(ℓ + 1, q))^m $],
+
+      name[Deg-$r$ Polygero RS][$q^r ≥ binom(e + 1, r + 1)$],
+      [$r + 1, r$], [$q^r$],
+      [$ < frac(2, q) $],
+      [$ frac((q L')^3, 3) (frac(ℓ + 2r - 1, q))^m $],
+      thickrule,
+    )
+  },
+  placement: none,
+  caption: [
+    Instantiations of the main theorem with the $m$-sample univariate check and minimal agreement loss $l = k - 1$ ($e = e' + l$), taking $t = β + 1$ in rows 1 and 3 and $t = 2 β$ in the remaining rows. The one-fold extraction error is $(t - 1) \/ abs(𝒵_fold)$ (conditioned on $max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) < t$), and the check-round error bounds $Pr_z [max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t]$. For homogeneous folds (top group), switching to the $m$-sample multilinear check replaces $ℓ - 1$ by $ceil(log_2 ℓ)$. In the last two rows we assume $q^r ≥ max(2, binom(e + 1, r + 1))$ so that $β = q^r$.
+  ]
+) <tab:ior_bounds>
+]
+
+=== Proof
+
+The proof proceeds by showing that given $b$ pairs of seed values and folded words, this determines a partial explanation on the good columns, which either extends uniquely to a source codeword or is compatible with very few seeds.
+
+#definition[Good columns][
+    Given $b$ seeds $s_1, …, s_b$, for each column $i ∈ [n]$ let $W_i ∈ 𝔽^(b × b)$ be the matrix with rows $ψ_(s_1 i), … , ψ_(s_b i)$. A column $i$ is _good_ if $W_i$ is invertible. Let $G$ be the set of good columns.
+]
+
+#lemma[
+    Let $(ψ_s)_(s ∈ 𝒵_fold)$ be a fold with $abs(𝒵_fold) ε^fold_(k, 1) < b$. Then for every $b$ distinct seeds $s_1, …, s_b ∈ 𝒵_fold$, we have $abs(G) ≥ n - k + 1$.
+]
 #proof[
-  Since $ψ_s_i$ form a basis, the system $ψ_s_i D = 𝐜_i$ for $i ∈ [b]$ has a unique solution $D$. Its rows are linear combinations of $𝐜_i$ so $D ∈ 𝒞^b$. For $i ∈ [b]$ we have $ψ_s_i (D hat(φ)_z^⊤ - B(z)) = 𝟎$ and since $ψ_s_i$ form a basis it follows $D hat(φ)_z^⊤ - B(z) = 𝟎$.
+    Suppose for contradiction that $abs([n] \\ G) ≥ k$, and pick a $k$-element subset $T ⊆ [n] \\ G$. For each $i ∈ T$, the matrix $W_i ∈ 𝔽^(b × b)$ is singular, so there exists a nonzero $𝐯_i ∈ ker W_i$, meaning $ψ_(s_j i)(𝐯_i) = 0$ for every $j ∈ [b]$. Viewing each nonzero $𝐯_i$ as a full-rank matrix in $𝔽^(b × 1)$, we have $ψ_(s_j i) 𝐯_i = 0$ for all $i ∈ T$ and all $b$ distinct seeds $s_1, …, s_b$, giving $Pr_(s ← 𝒵_fold)[ψ_(s i) 𝐯_i = 0 " for all " i ∈ T] ≥ b \/ abs(𝒵_fold) > ε^fold_(k, 1)$, a contradiction.
 ]
 
-#lemma[Contradiction][
-  Fix the $b$ pairs #albert[it would be good to explicitly refer to the pairs or to say instead "assuming the notation of Lemma 44"] from @thm:explanation and their explanation $D$, independently of $z$. Fix an additional pair $(s, 𝐜)$ with $𝐜 ∈ 𝒞$ and $𝐜 ≠ ψ_s D$. If all $b+1$ pairs satisfy @eq:consistency, then $(𝐜 - ψ_s D) hat(φ)_z^⊤ = 𝟎$. The probability over $z ← 𝒵_check$ of this event is at most $ε^check_1$.
-]<thm:contradiction-check>
+#definition[Explanation][
+    Given $b$ seeds $s_1, …, s_b$ and corresponding output codewords $𝐜'_1, …, 𝐜'_b$, we define the partial _explanation_ $tilde(𝐜) ∈ 𝔽^(b × G)$ on every good column $i ∈ G$ by $tilde(𝐜)_(* i) = W_i^(-1) (𝐜'_(1,i), …, 𝐜'_(b,i))^⊤$. Define the set $V$ of seeds compatible with the explanation by
+    $
+        V ≔ {s ∈ 𝒵_fold mid(|) (ψ_s tilde(𝐜))_G ∈ 𝒞'_G }.
+    $
+]
+
+We will now bound how many bad seeds $s ∈ A_(z 𝐛 𝐚)$ can have a pretender consistent with a fixed partial explanation $tilde(𝐜)$ on $G$:
+$
+    V &≠ 𝒵_fold &&&&↦  abs(𝒵_fold)ε^fold_* ,\
+    V &= 𝒵_fold, &φ_z 𝐜 &≠ 𝐛 &&↦ abs(𝒵_fold)ε^update , \
+    V &= 𝒵_fold, &φ_z 𝐜 &= 𝐛 &&↦ (e+1)_k / (l + 1)_k  abs(𝒵_fold)ε^fold_(k,1).
+$
+The maximum of these bounds is $β$, such that at least $abs(A_(z 𝐛 𝐚)) - β$ bad seeds must contradict $tilde(𝐜)$.
+
+#lemma[Explanation dichotomy][
+    Assume $abs(G) ≥ n - k + 1$. If $V = 𝒵_fold$, then there is a unique $𝐜 ∈ 𝒞$ such that $𝐜_G = tilde(𝐜)$, otherwise
+    $
+        abs(V) ≤ abs(𝒵_fold) ε^fold_*.
+    $
+]
 #proof[
-  If all checking equations hold, the preceding lemma gives $D hat(φ)_z^⊤ = B(z)$. Therefore
-  $
-    (𝐜 - ψ_s D) hat(φ)_z^⊤
-      = 𝐜 hat(φ)_z^⊤ - ψ_s B(z) = 𝟎.
-  $
-  The difference is a fixed nonzero codeword, so the checking
-  evader bounds this by $ε^check_1$.
+    If $V = 𝒵_fold$, existence holds by $k$-maximality and uniqueness follows from $abs(G) ≥ n - k + 1 > (1 - Δ(𝒞)) n$.
+
+    Otherwise, pick $s_0 ∉ V$, so $(ψ_(s_0) tilde(𝐜))_G ∉ 𝒞'_G$. Extend $tilde(𝐜)$ by zeros outside $G$ to $hat(𝐜) ∈ 𝔽^(b × n)$, and choose a parity-check vector $𝐰 ∈ 𝔽^n$ supported on $G$ with $𝐰_G ∈ (𝒞'_G)^⟂$ such that $⟨ψ_(s_0) hat(𝐜), 𝐰⟩ ≠ 0$. For every $s ∈ V$, we have $(ψ_s hat(𝐜))_G = (ψ_s tilde(𝐜))_G ∈ 𝒞'_G$ and hence $⟨ψ_s hat(𝐜), 𝐰⟩ = 0$. By the scalar evasion bound,
+    $
+        abs(V) / abs(𝒵_fold) ≤ Pr_(s ← 𝒵_fold)[⟨ψ_s hat(𝐜), 𝐰⟩ = 0] ≤ ε^fold_*.
+    $
 ]
 
-To turn many bad seeds into many contradictions, we need to
-bound how many folding seeds can produce pretenders consistent
-with a single explanation $D$.
+#lemma[Check-failing codewords][
+    Fix $(z, 𝐛, 𝐚)$ and $𝐜 ∈ 𝒞$ with $φ_z 𝐜 ≠ 𝐛$. The number of seeds $s ∈ 𝒵_fold$ satisfying $φ'_z (ψ_s 𝐜) = R_(z s)(𝐛, 𝐚)$ is at most $abs(𝒵_fold) ε^update$.
+] <thm:check-fail>
+#proof[
+    Since $φ'_z (ψ_s 𝐜) = R_(z s)(φ_z 𝐜, A_z 𝐜)$, linearity gives $R_(z s)(φ_z 𝐜 - 𝐛, A_z 𝐜 - 𝐚) = 𝟎$ for a nonzero pair, so the bound follows directly from the definition of $ε^update$.
+]
 
-#lemma[Codewords have few pretenders][
-  For every $D ∈ 𝒞^b$,
-  $
-    abs({s ∈ 𝒵_fold | ψ_s D ∈ 𝒫_s})  &≤ β, &quad
-    β &≔ ceil(δ n) N ε^fold_1 .
-  $
+#lemma[Codewords have few proximity pretenders][
+    Fix $(z, 𝐛, 𝐚)$ and $𝐜 ∈ 𝒞$ with $φ_z 𝐜 = 𝐛$. The number of seeds $s ∈ 𝒵_fold$ that admit a pretender of the form $(ψ_s 𝐜, S')$ is at most
+    $
+        (e + 1)_k / (l + 1)_k abs(𝒵_fold) ε^fold_(k, 1).
+    $
 ] <thm:pretender-bound>
 #proof[
-  Fix $D ∈ 𝒞^b$, let $I &= {i ∈ [n] : U_(*i) ≠ D_(*i) }$ and choose a set $J ⊆ I$ such that $abs(J) = min(ceil(δ n), abs(I))$. Every witnessing agreement set $S$ for a pretender $ψ_s D$ intersects $J$. If $J=I$, disjointness would mean $D_S=U_S$, contradicting pretenderhood. Otherwise, $abs(J) = ceil(δ n)$, while $S$ omits fewer than $δ n ≤ ceil(δ n)$ columns.
+    #remco[AI proof, review and clean up]
+    Let $B ⊆ 𝒵_fold$ be the set of such seeds, let $I = {i ∈ [n] mid(|) 𝐮_(* i) ≠ 𝐜_(* i)}$, and choose $J ⊆ I$ of size $abs(J) = min(e + 1, abs(I))$.
 
-  At an intersecting column $i$ we have $ψ_s (U_(*i) - D_(*i)) =  𝟎$. Each discrepancy is fixed and nonzero. A union bound then gives
-  $abs({s ∈ 𝒵_fold | ψ_s D ∈ 𝒫_s}) ≤ abs(J) N ε^fold_1 ≤ ceil(δ n) N ε^fold_1.
-  $
+    For any $s ∈ B$ with pretender $(ψ_s 𝐜, S')$, let $S = S' \\ I$. If $abs(S' ∩ I) ≤ l$, then $abs(S) ≥ abs(S') - l ≥ n - e' - l = n - e$, so $(𝐜, S)$ would be a matching valid input witness (as $φ_z 𝐜 = 𝐛$). Hence $abs(S' ∩ I) ≥ l + 1$. We claim $abs(S' ∩ J) ≥ l + 1$: if $J = I$ this is immediate, and otherwise $abs(J) = e + 1$ while $abs([n] \\ S') ≤ e'$, giving $abs(S' ∩ J) ≥ (e + 1) - e' = l + 1$.
+
+    For each $i ∈ J$, the discrepancy $𝐯_i ≔ 𝐮_(* i) - 𝐜_(* i)$ is nonzero, and every $i ∈ S' ∩ J$ satisfies $ψ_(s i) 𝐯_i = 0$. Since $k ≤ l + 1 ≤ abs(S' ∩ J)$, each $s ∈ B$ kills at least $binom(l + 1, k)$ subsets $T ⊆ J$ of size $k$. Counting pairs $(s, T)$ with $s ∈ B$, $T ⊆ J$, $abs(T) = k$, and $ψ_(s i) 𝐯_i = 0$ for all $i ∈ T$ in two ways, and applying the $(k, 1)$-evasion error bound to each $T$, gives
+    $
+        abs(B) binom(l + 1, k)
+        ≤ sum_(T ⊆ J, abs(T) = k) abs({s ∈ 𝒵_fold mid(|) ψ_(s i) 𝐯_i = 0 " for all " i ∈ T})
+        ≤ binom(abs(J), k) abs(𝒵_fold) ε^fold_(k, 1).
+    $
+    Dividing by $binom(l + 1, k)$ and using $abs(J) ≤ e + 1$ gives
+    $
+        abs(B) ≤ binom(abs(J), k) / binom(l + 1, k) abs(𝒵_fold) ε^fold_(k, 1)
+        ≤ (e + 1)_k / (l + 1)_k abs(𝒵_fold) ε^fold_(k, 1).
+    $
+]
+
+#lemma[Explanations cover few bad seeds][
+    Fix $(z, 𝐛, 𝐚)$, and for each $s ∈ A_(z 𝐛 𝐚)$ fix a pretender $(𝐜'_s, S'_s)$. Given $b$ pairs $(s_1, 𝐜'_1), …, (s_b, 𝐜'_b)$ with $abs(G) ≥ n - k + 1$ and partial explanation $tilde(𝐜) ∈ 𝔽^(b × G)$, at most $β$ seeds $s ∈ A_(z 𝐛 𝐚)$ satisfy $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G$.
+] <thm:explanation-cover>
+#proof[
+    If $V ≠ 𝒵_fold$, then every $s ∈ A_(z 𝐛 𝐚)$ with $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G ∈ 𝒞'_G$ lies in $V$, and the explanation dichotomy gives $abs(V) ≤ abs(𝒵_fold) ε^fold_* ≤ β$.
+
+    If $V = 𝒵_fold$, the explanation dichotomy gives a unique $𝐜 ∈ 𝒞$ with $𝐜_G = tilde(𝐜)$. For any $s ∈ A_(z 𝐛 𝐚)$ with $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G$, we have $(ψ_s 𝐜)_G = (𝐜'_s)_G$; since $ψ_s 𝐜, 𝐜'_s ∈ 𝒞'$ and $abs(G) ≥ n - k + 1 > (1 - Δ(𝒞')) n$, it follows that $ψ_s 𝐜 = 𝐜'_s$. Thus $(ψ_s 𝐜, S'_s)$ is a pretender, so @thm:check-fail and @thm:pretender-bound bound the number of such seeds by $β$.
 ]
 
 We now count collections that contradict their explanation while passing all checks. Each fixed collection passes rarely, but many bad seeds produce many such collections.
 
-#definition[
-  Let $M(z)$ count ordered collections of $b+1$ pairs $(s_i, 𝐜_i)$ with distinct folding seeds $s_i$ and pretender codewords $𝐜_i ∈ 𝒫_(s_i)$ that all satisfy consistency check @eq:consistency such that $(ψ_(s_i))_(i∈ [b])$ is a basis and $𝐜_(b+1) ≠ ψ_(s_(b+1)) D$, where $D$ is the explanation from @thm:explanation.
+#definition[Contradictory tuples][
+    For each $s ∈ 𝒵_fold$, let $ℒ_s ≔ {𝐜' ∈ 𝒞' mid(|) Δ(𝐜', ψ_s 𝐮) ≤ e' \/ n}$. For $z ∈ 𝒵_check$, let $M(z)$ count ordered $(b + 1)$-tuples of pairs $(s_j, 𝐜'_j)$ with distinct folding seeds $s_j ∈ 𝒵_fold$ and $𝐜'_j ∈ ℒ_(s_j)$ such that:
+    - the first $b$ seeds have $abs(G) ≥ n - k + 1$ with partial explanation $tilde(𝐜)$,
+    - the final pair contradicts it: $(ψ_(s_(b + 1)) tilde(𝐜))_G ≠ (𝐜'_(b + 1))_G$, and
+    - there exists $(𝐛, 𝐚) ∈ 𝔽^m × 𝔽^r$ satisfying $R_(z s_j)(𝐛, 𝐚) = φ'_z (𝐜'_j)$ for all $j ∈ [b + 1]$.
 ]
 
 #lemma[Upper bound][
-  $limits(𝔼)_(z ← cal(Z)_check) [M(z)] ≤ (E)_(b+1) L^(b+1) ε^check_1.
-  $
-]
+    $
+        limits(𝔼)_(z ← 𝒵_check) [M(z)] ≤ (abs(𝒵_fold))_(b + 1) L'^(b + 1) ε^check.
+    $
+] <thm:upper-bound>
 #proof[
-  The lists $𝒫_s$ are fixed independently of $z$. By @eq:proximity and $(δ, L)$-list decodability of $𝒞$, each satisfies $abs(𝒫_s) ≤ L$ and is nonempty for at most $E$ folding seeds. There are therefore at most $(E)_(b+1) L^(b+1)$ possible ordered collections with distinct seeds. Each fixed collection whose final pair contradicts the explanation of its first $b$ pairs passes all checks with probability at most $ε^check_1$, by @thm:contradiction-check. Summing these probabilities gives the bound.
+    The lists $ℒ_s$ are fixed independently of $z$ and satisfy $abs(ℒ_s) ≤ L'$ by $(e' \/ n, L')$-list decodability of $𝒞'$. There are therefore at most $(abs(𝒵_fold))_(b + 1) L'^(b + 1)$ ordered $(b + 1)$-tuples with distinct seeds $s_j ∈ 𝒵_fold$ and $𝐜'_j ∈ ℒ_(s_j)$.
+
+    Fix any such tuple satisfying the first two conditions, and pick a good column $i ∈ G$ where $ψ_(s_(b + 1) i) tilde(𝐜)_(* i) ≠ 𝐜'_(b + 1, i)$. Since $W_i$ is invertible, the rows $(ψ_(s_j i))_(j ∈ [b + 1])$ have full rank and $tilde(𝐜)_(* i)$ is the unique solution to the first $b$ equations $ψ_(s_j i)(𝐯) = 𝐜'_(j, i)$, so all $b + 1$ equations admit no solution. By the check error bound, the third condition holds with probability at most $ε^check$ over $z ← 𝒵_check$. Summing over all tuples gives the bound.
 ]
 
 #lemma[Lower bound][
-  Let $a = abs(A_z)$, if $a > β$ then
-  $M(z) ≥ (a - β) product_(d ∈ [b]) (a - N ε^fold_d).
-  $
-]
+    Fix $z ∈ 𝒵_check$ and let $a = max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚))$. If $a > β$, then
+    $
+        M(z) ≥ (a - β) product_(d ∈ [b]) (a - max(b - d, abs(𝒵_fold) ε^fold_(k, d))),
+    $
+    with every factor strictly positive.
+] <thm:lower-bound>
 #proof[
-  For each $s ∈ A_z$, fix a pretender $𝐜_s$ such that $𝐜_s hat(φ)_z^⊤ = ψ_s B(z)$. Membership in $A_z$ guarantees such a choice.
-  
-  After choosing $j < b$ independent folding vectors, their span contains at most $N ε^fold_(b -j)$ seeds. Thus there are at least
-  $product_(d ∈ [b]) (a - N ε^fold_d)
-  $
-  ordered choices for the first $b$ pairs.
+    Pick $(𝐛, 𝐚)$ attaining $abs(A_(z 𝐛 𝐚)) = a$, and for each $s ∈ A_(z 𝐛 𝐚)$ fix a pretender $(𝐜'_s, S'_s)$.
 
-  The first $b$ pairs determine the unique $D ∈ 𝒞^b$ satisfying $ψ_(s_i) D = 𝐜_i$. By @thm:pretender-bound at most $β$ seeds satisfy $𝐜_s = ψ_s D$, since every such seed satisfies $ψ_s D = 𝐜_s ∈ 𝒫_s$. Hence at least $a - β$ choices satisfy $𝐜_s ≠ ψ_s D$. These choices automatically differ from the first $b$ seeds.
+    We count ordered $b$-tuples $(s_1, …, s_b)$ of distinct seeds in $A_(z 𝐛 𝐚)$ with $abs(G) ≥ n - k + 1$.
+    In the non-homogeneous case ($abs(𝒵_fold) ε^fold_(k, 1) < b$), every $b$ distinct seeds work by the good-columns lemma, giving $(a)_b = product_(d ∈ [b]) (a - (b - d))$ choices.
+    In the homogeneous case, $abs(G) ≥ n - k + 1$ holds whenever $ψ_(s_1), …, ψ_(s_b)$ are linearly independent; after $j < b$ linearly independent choices, their common kernel has dimension $d = b - j$, so at most $abs(𝒵_fold) ε^fold_(k, d)$ seeds lie in their span, giving at least $product_(d ∈ [b]) (a - abs(𝒵_fold) ε^fold_(k, d))$ choices.
+    In either case, there are at least $product_(d ∈ [b]) (a - max(b - d, abs(𝒵_fold) ε^fold_(k, d)))$ ordered choices for the first $b$ pairs.
+
+    Each choice determines a partial explanation $tilde(𝐜)$ on $G$. By @thm:explanation-cover, at most $β$ seeds $s ∈ A_(z 𝐛 𝐚)$ satisfy $(ψ_s tilde(𝐜))_G = (𝐜'_s)_G$, leaving at least $a - β$ contradicting choices for $s_(b + 1)$ (which automatically differ from $s_1, …, s_b$).
+
+    Finally, every factor is positive: $β < a ≤ abs(𝒵_fold)$ gives $ε^fold_(k, d) ≤ ε^fold_(k, 1) < 1$ (so $a > abs(𝒵_fold) ε^fold_(k, d)$ and $abs(𝒵_fold) ≥ b$), and any $b - 1$ seeds leave a nonzero kernel vector $𝐯_i ∈ 𝔽^b$ in each column $i$ of a $k$-subset $T$, at least one with $s ↦ ψ_(s i) 𝐯_i$ not identically zero, giving $a > β ≥ abs(𝒵_fold) ε^fold_* ≥ b - 1 ≥ b - d$.
 ]
 
-#proof[Proof of @thm:main_batch][
-  By definition $A_z ⊆ {s ∈ 𝒵_fold: 𝒫_s ≠ ∅}$ so $abs(A_z) ≤ E$. On the event $abs(A_z) ≥ t$, the lower bound lemma gives
-  $
-    M(z) ≥ (t - β) product_(d ∈ [b])(t - N ε^fold_d).
-  $
-  Taking expectations and applying the upper bound lemma gives
-  $
-    Pr_(z ← 𝒵_check)[abs(A_z) ≥ t] (t - β) product_(d ∈ [b]) (t - N ε^fold_d) ≤ (E)_(b+1) L^(b+1) ε^check_1.
-  $
-  The result follows from dividing by the positive left hand factors.
+#proof[Proof of the main theorem][
+    Fix $β < t ≤ abs(𝒵_fold)$. On the event $max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t$, @thm:lower-bound (applied with $a ≥ t > β$, where every factor is positive and increasing in $a$) gives
+    $
+        M(z) ≥ (t - β) product_(d ∈ [b]) (t - max(b - d, abs(𝒵_fold) ε^fold_(k, d))) > 0.
+    $
+    Taking expectations over $z ← 𝒵_check$ and applying @thm:upper-bound yields
+    $
+        Pr_(z ← 𝒵_check)[ max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t ]
+        (t - β) product_(d ∈ [b]) (t - max(b - d, abs(𝒵_fold) ε^fold_(k, d)))
+        ≤ (abs(𝒵_fold))_(b + 1) L'^(b + 1) ε^check.
+    $
+    Dividing by the positive factors on the left-hand side proves the main bound.
+
+    For the refinement, replace $ℒ_s$ in the definition of $M(z)$ by the subset $ℒ_s^sans("prox") ⊆ ℒ_s$ of proximity pretender codewords for $s$. Since $ℒ_s^sans("prox")$ is fixed independently of $z$, has size at most $L'$, and is nonempty for at most $N_"MCA"$ seeds, @thm:upper-bound holds with $(abs(𝒵_fold))_(b + 1)$ replaced by $(N_"MCA")_(b + 1)$. For any $(z, 𝐛, 𝐚)$, let $A'_(z 𝐛 𝐚) ⊆ A_(z 𝐛 𝐚)$ be the bad seeds admitting a proximity pretender. Every seed $s ∈ A_(z 𝐛 𝐚) \\ A'_(z 𝐛 𝐚)$ has a pretender $(𝐜', S')$ that matches some $𝐜 ∈ 𝒞$ with $Δ(𝐜, 𝐮) ≤ e \/ n$ and $ψ_s 𝐜 = 𝐜'$, which must therefore fail the check: $φ_z 𝐜 ≠ 𝐛$ (impossible when $m = 0$). By $(e \/ n, L)$-list decodability of $𝒞$ there are at most $L$ such codewords $𝐜$, and by @thm:check-fail each accounts for at most $abs(𝒵_fold) ε^update$ seeds, so $abs(A'_(z 𝐛 𝐚)) ≥ abs(A_(z 𝐛 𝐚)) - L abs(𝒵_fold) ε^update$ (or $abs(A'_(z 𝐛 𝐚)) = abs(A_(z 𝐛 𝐚))$ when $m = 0$). On the event $max_(𝐛, 𝐚) abs(A_(z 𝐛 𝐚)) ≥ t + L abs(𝒵_fold) ε^update$ (or $≥ t$ when $m = 0$), we have $max_(𝐛, 𝐚) abs(A'_(z 𝐛 𝐚)) ≥ t > β$, and applying @thm:lower-bound to $A'_(z 𝐛 𝐚)$ and Markov's inequality as above completes the proof.
 ]
 
-#secretsection[
-== Composition
+== Repeated Folds
 
-Assume the folding evader is a product zero evader such that:
-
-$
- ψ_s &= ψ^((1))_s_1 ⊗ ⋯ ⊗ ψ^((1))_s_k &quad "and" quad
- 𝒵_fold &= 𝒵^((1))_fold × ⋯ × 𝒵^((k))_fold .
-$
-
-Then define the parameters from @thm:main_batch componentwise, e.g.:
-
-$
-  N_j &= abs(𝒵^((j))_fold), &quad
-  β_j &= ceil(δ n) N_j ε^((j))_1,
-$
-$
-  p_j (t) = ((N_j)_(b_j+1) L_j^(b_j+1) ε^check_1) /
-    ((t - β_j) product_(d ∈ [b_j]) (t - N_j ε^((j))_d))
-$
-
-where $L_j$ is the list size bound of the intermediate interleaved code $C^(≡r_j)$.
-
-#theorem[Composition conjecture][
-  For $t_j > β_j$, we have
-  $
-    Pr_(z ∈ 𝒵_check)[
-      abs(A_z)/(product_(j ∈ [k]) N_j) ≥ sum_(j ∈ [k]) t_j / N_j
-    ] ≤ sum_(j ∈ [k]) p_j (t_j)
-  $
-]
-
-If all the $b_j$, $N_j$, $ε^((d))_j$ and $t_j$ are the same (but not necessarily the list bounds $L_j$), we have the stronger conjecture
-
-#theorem[Homogenous composition conjecture][
-  For $t > β$, we have
-  $
-    Pr_(z ∈ 𝒵_check)[
-      abs(A_z)/N^k ≥ (k t) / N
-    ] ≤ 1/k sum_(j ∈ [k]) p_j (t)
-  $
-]
-]
+== Adding an Inner Product Relation
 
 #bibliography("bibliography.bib", style: "ieee-alpha.csl")
 
@@ -1452,19 +1657,19 @@ If all the $b_j$, $N_j$, $ε^((d))_j$ and $t_j$ are the same (but not necessaril
 = Proof of completeness and round-by-round knowledge soundness of the BEEP-IOR  <s:proof_rbr_knowledge>
 
 #proof[
- We prove @t:beep_soundness. Let $Pi$ denote @c:BEEP. In our formalization of IORs (Section @s:IOR), every round starts with the prover sending a message, and then the verifier replies with a challenge. Since, as described, Rounds 1 and 3 of @c:BEEP start off with a verifier challenge, we modify $Pi$ so that the prover sends  empty messages at the beginning of those rounds. 
+ We prove @t:beep_soundness. Let $Pi$ denote @c:BEEP. In our formalization of IORs (Section @s:IOR), every round starts with the prover sending a message, and then the verifier replies with a challenge. Since, as described, Rounds 1 and 3 of @c:BEEP start off with a verifier challenge, we modify $Pi$ so that the prover sends  empty messages at the beginning of those rounds.
 
 It is clear that $Pi$ is perfectly complete#albert-postponable[review?]. We prove soundness of $Pi$.  Let $inp=(mu,vb(v))in FF times FF^(2 times codedim)$ and  $oracle=f in FF^(2 times blockclength)$, with $f=(f_(1*), f_(2*))$. Let $tr$ be a partial interaction transcript for $Pi$.
 
 We progressively describe a knowledge state function $kstate$ for $Pi$. For all $kswit$, if  $tr = emptyset$ is the empty transcript, then we set $kstate(inp, oracle, tr, kswit) = 1$ if and only if $(inp, oracle; kswit) in cal(R)_(interleavedcode(2))^delta$. If $tr$ is a transcript where the prover is about to move, then we define $kstate(inp, oracle, tr, provermsg, kswit) = kstate(inp, oracle, tr, kswit)$ for every prover message $provermsg$. If $tr = (provermsg_1, verifiermsg_1, provermsg_2, verifiermsg_2, provermsg_3, verifiermsg_3)$ is a full transcript, then we define $kstate(inp, oracle, tr, kswit) = 1$ if and only if $verifier$ on $tr$ outputs $(inp', oracle')$ such that $(inp', oracle'; kswit) in cal(R)_(cal(C))^delta$.
 
-So far $kstate$ satisfies the conditions of Knowledge State function from @def:knowledge-state-function. We now complete our definition of $kstate$ on the rest of partial transcripts $tr$ for which $kstate(inp, oracle, tr, kswit)$ has not yet been defined. These are precisely the nonempty transcripts where the prover is about to move. 
+So far $kstate$ satisfies the conditions of Knowledge State function from @def:knowledge-state-function. We now complete our definition of $kstate$ on the rest of partial transcripts $tr$ for which $kstate(inp, oracle, tr, kswit)$ has not yet been defined. These are precisely the nonempty transcripts where the prover is about to move.
 
-#paragraph[Round 1.] Let $m_1=emptyset$ be an empty first prover message. For every first verifier challenge $z in cal(Z)$, we let 
+#paragraph[Round 1.] Let $m_1=emptyset$ be an empty first prover message. For every first verifier challenge $z in cal(Z)$, we let
 $
 kstate(inp, oracle, m_1, z, kswit) = 1 " " <==>  " " |A_z| ≥ delta dot blockclength +2, " or " (inp,oracle,kswit) in cal(R)_(interleavedcode(2))^delta,
-$ 
-where, $A_z$ is the set of elements $alpha in FF$ that are DEEP-MCA-bad with respect to $(z, vb(b)_1^*, vb(b)_2^*)$ and the words $f_(1*), f_(2*) in FF^blockclength$.  
+$
+where, $A_z$ is the set of elements $alpha in FF$ that are DEEP-MCA-bad with respect to $(z, vb(b)_1^*, vb(b)_2^*)$ and the words $f_(1*), f_(2*) in FF^blockclength$.
 
 We define an extractor $rbrextractor$ for transcripts of the form $tr=(m_1, z)$ as $rbrextractor(inp, oracle, m_1, z, kswit)= kswit$. We now bound the following probability:
 $
@@ -1475,9 +1680,9 @@ $
 $<e:beep_soundness_prob_1>
 We show that @e:beep_soundness_prob_1 is at most $kappa_1$ as defined in the statement of the present @t:beep_soundness. Indeed, assume $kstate(inp, oracle, m_1,  kswit) = 0$. Then by definition we have $(inp,oracle, kswit) in.not cal(R)_(interleavedcode(2))^delta$.  The only way we can have  $kstate(inp, oracle, m_1, z, kswit) = 1$ then is if $ abs(A_z) ≥ delta dot blockclength +2$. By @t:main_thm taking $t= delta dot blockclength+2$,  we have $Pr_(z <- cal(Z))[ abs(A_z) ≥ delta dot blockclength+2] ≤ (M dot L_cal(C))^3 dot epsilon_(sans("evader")) \/ ((delta dot blockclength + 2) dot (delta dot blockclength + 1)) ≤ kappa_1$, where $M$ is as in the statement of @t:beep_soundness. It follows that $s_1 ≤ kappa_1$.
 
-//Indeed, assume $kstate(inp,oracle, m_1, kswit) = 0$. Then either $langle kswit, vb(v) rangle != mu$ or $hamming(f, Enc_cal(interleavedcode(2))(wit)) > delta$. Assume first that $langle kswit, vb(v) rangle != mu$. Then by definition $kstate(inp,oracle, m_1 || z, kswit)=0$ as well, hence $S_1=0$. Otherwise  
+//Indeed, assume $kstate(inp,oracle, m_1, kswit) = 0$. Then either $langle kswit, vb(v) rangle != mu$ or $hamming(f, Enc_cal(interleavedcode(2))(wit)) > delta$. Assume first that $langle kswit, vb(v) rangle != mu$. Then by definition $kstate(inp,oracle, m_1 || z, kswit)=0$ as well, hence $S_1=0$. Otherwise
 
-#paragraph[Round 2.] Let $m_1=emptyset$ be an empty first prover message; $z in cal(Z)$ a verifier first challenge; and $m_2=(vb(b)_1, vb(b)_2 , h(X))  in FF^numsamples times FF^numsamples times FF^(<3)[X]$ a second prover message. Let $tr=(m_1, z, m_2)$. For every second verifier challenge $alpha in FF$, we let 
+#paragraph[Round 2.] Let $m_1=emptyset$ be an empty first prover message; $z in cal(Z)$ a verifier first challenge; and $m_2=(vb(b)_1, vb(b)_2 , h(X))  in FF^numsamples times FF^numsamples times FF^(<3)[X]$ a second prover message. Let $tr=(m_1, z, m_2)$. For every second verifier challenge $alpha in FF$, we let
 $
 kstate(inp, oracle, tr, alpha, kswit) = 1 " " <==>  " " |A_z|≥ delta dot blockclength + 2 " or "
 lr((cases(delim:#none,
@@ -1485,18 +1690,18 @@ lr((cases(delim:#none,
 and & h(0)+h(1) = mu,
 and & langle kswit\, (1-alpha) dot vb(v)_(1*) + alpha dot vb(v)_(2*)  rangle = h(alpha),
 and &  φ_z kswit =  aiedit((1-alpha) dot) 𝐛_(1) + alpha dot 𝐛_(2),
-and & hamming(aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*), Enc_cal(C)(kswit)) ≤ delta 
+and & hamming(aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*), Enc_cal(C)(kswit)) ≤ delta
 ))) //" or " langle kswit, vb(v)  rangle != mu,
-$ 
+$
 We define an extractor $rbrextractor$ for transcripts of the form $(tr, alpha)$ as follows. #albert-postponable[Mention somewhere this is similar to the techniques from "linear time accumulation schemes"] The extractor proceeds under the assumption that $Delta(aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*), Enc_cal(C)(kswit))≤delta$. If that is not the case, the extractor may fail and output $bot$.  The extractor computes $Enc_cal(C)(kswit)$ and finds the maximal set $S_alpha subset [blockclength]$ where $Enc_cal(C)(kswit)$ and $aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*)$ agree. If $|S_alpha| < (1-delta) dot blockclength$, the extractor outputs $bot$.
 
-Next, the extractor computes $kswit_(1*), kswit_(2*) in FF^codedim$ such that  $Enc_cal(C)(kswit_(i*))$ agrees with $f_(i*)$ on $S_alpha$ for both $i=1,2$, with the following procedure: let $M_cal(C) in FF^(blockclength times codedim)$ be an encoding matrix for $cal(C)$. The extractor sets up the following system of linear equations  on variables $(kswit_(1*), kswit_(2*))$: 
+Next, the extractor computes $kswit_(1*), kswit_(2*) in FF^codedim$ such that  $Enc_cal(C)(kswit_(i*))$ agrees with $f_(i*)$ on $S_alpha$ for both $i=1,2$, with the following procedure: let $M_cal(C) in FF^(blockclength times codedim)$ be an encoding matrix for $cal(C)$. The extractor sets up the following system of linear equations  on variables $(kswit_(1*), kswit_(2*))$:
 $
 &(M_cal(C) dot vb(w)_(i*))_(S_alpha) =  (f_(i*))_(S_alpha) " for " i=1,2,\
 &(1-alpha) dot kswit_(1*) + alpha dot kswit_(2*) = kswit
 $<e:system_beep_soundness>   and finds a solution  $(vb(w)_(1*),vb(w)_(2*))$ to it. If the system does not have a solution, the extractor outputs $bot$, and otherwise it outputs $kswit' := (vb(w)_(1*),vb(w)_(2*)) in FF^(2 times codedim)$.
 
-We claim that @e:system_beep_soundness has a solution if and only if $f_(1*), f_(2*)$ have correlated agreement with $cal(C)$ over $S_alpha$, and in that case $kswit= aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)$. Indeed, the direct implication is clear. Conversely, assume $f_(1*)$ and $f_(2*)$ agree with codewords $c_1, c_2 in cal(C)$ over $S_alpha$ with $c_i = Enc_cal(C)(kswit_(i*))$, $i=1,2$ for some $kswit_(i*) in FF^codedim$. Now $kswit = aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)$ because $Enc_cal(C)(kswit)$ agrees with $aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*)$ on $S_alpha$, and so $Enc_cal(C)(kswit - (aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)))$ is zero on $S_alpha$ and  $|S_alpha|≥ (1-delta)dot blockclength > (1-Delta(cal(C))) dot blockclength$  by assumption, forcing $kswit = aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)$ by definition of minimum distance of the code $cal(C)$. This proves the claim. 
+We claim that @e:system_beep_soundness has a solution if and only if $f_(1*), f_(2*)$ have correlated agreement with $cal(C)$ over $S_alpha$, and in that case $kswit= aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)$. Indeed, the direct implication is clear. Conversely, assume $f_(1*)$ and $f_(2*)$ agree with codewords $c_1, c_2 in cal(C)$ over $S_alpha$ with $c_i = Enc_cal(C)(kswit_(i*))$, $i=1,2$ for some $kswit_(i*) in FF^codedim$. Now $kswit = aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)$ because $Enc_cal(C)(kswit)$ agrees with $aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*)$ on $S_alpha$, and so $Enc_cal(C)(kswit - (aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)))$ is zero on $S_alpha$ and  $|S_alpha|≥ (1-delta)dot blockclength > (1-Delta(cal(C))) dot blockclength$  by assumption, forcing $kswit = aiedit((1-alpha) dot) kswit_(1*) + alpha dot kswit_(2*)$ by definition of minimum distance of the code $cal(C)$. This proves the claim.
 
 We now bound the following probability:
 $
@@ -1505,12 +1710,12 @@ $
   and kstate(inp, oracle, tr, alpha, kswit) = 1,
   ) ])
 $<e:beep_soundness_prob_2>
-We show that $s_2$ is at most $kappa_2$ as defined in the statement of the present @t:beep_soundness.  
+We show that $s_2$ is at most $kappa_2$ as defined in the statement of the present @t:beep_soundness.
 
-First, if $z$ is such that $|A_z|≥ delta dot blockclength +2$, then $kstate(inp, oracle, tr, kswit)=1$ for all $kswit$, and so there is nothing to prove since $s_2=0$ in that case. Hence we assume $|A_z|≤ delta dot blockclength+1$ from now on. Second, if $h(0)+h(1) != mu$, then $kstate(inp, oracle, tr, alpha,  kswit)=0$ for all $alpha, kswit$ and there is nothing to prove. Hence we also assume $h(0)+h(1) = mu$. 
+First, if $z$ is such that $|A_z|≥ delta dot blockclength +2$, then $kstate(inp, oracle, tr, kswit)=1$ for all $kswit$, and so there is nothing to prove since $s_2=0$ in that case. Hence we assume $|A_z|≤ delta dot blockclength+1$ from now on. Second, if $h(0)+h(1) != mu$, then $kstate(inp, oracle, tr, alpha,  kswit)=0$ for all $alpha, kswit$ and there is nothing to prove. Hence we also assume $h(0)+h(1) = mu$.
 
 
-Let $B_1 subset FF$ be the set of DEEP-MCA-bad elements with respect to $(z, vb(b)_1, vb(b)_2, f_(1*), f_(2*))$. This is precisely the set $A_(z,vb(b)_1, vb(b)_2)$. Its cardinality is at most $|A_z|≤ delta dot blockclength +1$.  
+Let $B_1 subset FF$ be the set of DEEP-MCA-bad elements with respect to $(z, vb(b)_1, vb(b)_2, f_(1*), f_(2*))$. This is precisely the set $A_(z,vb(b)_1, vb(b)_2)$. Its cardinality is at most $|A_z|≤ delta dot blockclength +1$.
 
 We further define a subset of challenges  $B_2 subset FF$ as follows. Let $W subset FF^(2 times codedim)$ be the set of messages $kswit'$ such that $hamming_(interleavedcode(2))(Enc_(interleavedcode(2))(kswit'), f) ≤ delta$. Since $interleavedcode(2)$ is $(delta, L_(interleavedcode(2)))$-list decodable, $|W|≤ L_(interleavedcode(2))$. Then we let $B_2 subset FF$ be the set of all $alpha in FF$ such that for some $kswit'=(kswit_(1*), kswit_(2*)) in W$, we have
 $
@@ -1520,10 +1725,10 @@ where $h_(kswit')(X)$ is the quadratic polynomial $h_(kswit')(X) := langle aiedi
 
 We show that if $alpha in.not B_1 union B_2$, then $kstate(inp,oracle, tr, alpha, kswit)=1$ implies that $kstate(inp,oracle, tr, rbrextractor(inp,oracle,tr, alpha,kswit))=1$. Once this claim is proved, it follows that
 $
-s_2 ≤ (|B_1| + |B_2|)/(|FF|) ≤ (delta dot blockclength + 1 + 2 dot L_(interleavedcode(2)))/(|FF|) = kappa_2 
+s_2 ≤ (|B_1| + |B_2|)/(|FF|) ≤ (delta dot blockclength + 1 + 2 dot L_(interleavedcode(2)))/(|FF|) = kappa_2
 $
 
-To prove the claim, assume $kstate(inp,oracle, tr, alpha, kswit)=1$. Then $aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*)$ and  $Enc_cal(C)(kswit)$ agree on the set $S_alpha subset [blockclength]$ computed by the extractor, with $|S_alpha| ≥ (1-delta) dot blockclength$. Since $alpha in.not B_1$, $alpha$ is not DEEP-MCA-bad with respect to $(z, vb(b)_1, vb(b)_2, f_(1*), f_(2*))$. Now, $(alpha, Enc_cal(C)(kswit))$ must be consistent with $(z, vb(b)_1, vb(b)_2)$ because $phi_z (Enc_cal(C)(kswit)) = phi_z (kswit) = aiedit((1-alpha) dot) vb(b)_(1) + alpha dot vb(b)_(2)$ and $hamming(aiedit((1-alpha) dot) f_(1*)+alpha dot f_(2*), Enc_cal(C)(kswit))≤ delta$ due to  $kstate(inp,oracle, tr, alpha, kswit)=1$. Hence, $Enc_cal(C)(kswit)$ is not an $alpha$-pretender. This means that $f_(1*), f_(2*)$ have correlated agreement with $cal(C)$ over $S_alpha$. By our previous claim, the system of equations @e:system_beep_soundness has a solution $kswit'=(kswit_(1*), kswit_(2*))in FF^(2 times codedim)$, which is output by the extractor. Now, $kstate(inp,oracle, tr, kswit')=1$ if and only if $|A_z|≥ delta dot blockclength +2$ or $(inp, oracle, kswit') in cal(R)_(interleavedcode(2))^delta$.  We assumed the former does not occur, and so we now have to show that $(inp, oracle, kswit') in cal(R)_(interleavedcode(2))^delta$, i.e. we must prove that $langle kswit', vb(v) rangle = mu$ and $hamming_(interleavedcode(2))(f, Enc_(interleavedcode(2))(kswit')) ≤ delta$ . The second holds because $f_(1*), f_(2*)$ agree with $Enc_cal(C)(kswit_(1*)), Enc_cal(C)(kswit_(2*))$ on $S_alpha$. We now prove the first. We know that $langle kswit, aiedit((1-alpha) dot vb(v)_(1*) + alpha dot vb(v)_(2*))  rangle= h(alpha)$ and that $kswit=(1-alpha) dot kswit_(1*) + alpha dot kswit_(2*)$, and so $h_(kswit')(alpha) = h(alpha)$. Since $kswit' in W$ and  $alpha in.not B_2$, we must have that $h_(kswit')(X) = h(X)$. Since $h(0) + h(1)= mu$, we obtain 
+To prove the claim, assume $kstate(inp,oracle, tr, alpha, kswit)=1$. Then $aiedit((1-alpha) dot) f_(1*) + alpha dot f_(2*)$ and  $Enc_cal(C)(kswit)$ agree on the set $S_alpha subset [blockclength]$ computed by the extractor, with $|S_alpha| ≥ (1-delta) dot blockclength$. Since $alpha in.not B_1$, $alpha$ is not DEEP-MCA-bad with respect to $(z, vb(b)_1, vb(b)_2, f_(1*), f_(2*))$. Now, $(alpha, Enc_cal(C)(kswit))$ must be consistent with $(z, vb(b)_1, vb(b)_2)$ because $phi_z (Enc_cal(C)(kswit)) = phi_z (kswit) = aiedit((1-alpha) dot) vb(b)_(1) + alpha dot vb(b)_(2)$ and $hamming(aiedit((1-alpha) dot) f_(1*)+alpha dot f_(2*), Enc_cal(C)(kswit))≤ delta$ due to  $kstate(inp,oracle, tr, alpha, kswit)=1$. Hence, $Enc_cal(C)(kswit)$ is not an $alpha$-pretender. This means that $f_(1*), f_(2*)$ have correlated agreement with $cal(C)$ over $S_alpha$. By our previous claim, the system of equations @e:system_beep_soundness has a solution $kswit'=(kswit_(1*), kswit_(2*))in FF^(2 times codedim)$, which is output by the extractor. Now, $kstate(inp,oracle, tr, kswit')=1$ if and only if $|A_z|≥ delta dot blockclength +2$ or $(inp, oracle, kswit') in cal(R)_(interleavedcode(2))^delta$.  We assumed the former does not occur, and so we now have to show that $(inp, oracle, kswit') in cal(R)_(interleavedcode(2))^delta$, i.e. we must prove that $langle kswit', vb(v) rangle = mu$ and $hamming_(interleavedcode(2))(f, Enc_(interleavedcode(2))(kswit')) ≤ delta$ . The second holds because $f_(1*), f_(2*)$ agree with $Enc_cal(C)(kswit_(1*)), Enc_cal(C)(kswit_(2*))$ on $S_alpha$. We now prove the first. We know that $langle kswit, aiedit((1-alpha) dot vb(v)_(1*) + alpha dot vb(v)_(2*))  rangle= h(alpha)$ and that $kswit=(1-alpha) dot kswit_(1*) + alpha dot kswit_(2*)$, and so $h_(kswit')(alpha) = h(alpha)$. Since $kswit' in W$ and  $alpha in.not B_2$, we must have that $h_(kswit')(X) = h(X)$. Since $h(0) + h(1)= mu$, we obtain
 $
 mu = h_(kswit')(0) + h_(kswit')(1) = langle kswit_(1*), vb(v)_(1*) rangle  + aiedit(langle kswit_(2*)\, vb(v)_(2*) rangle) =  langle kswit', vb(v) rangle,
 $
@@ -1535,8 +1740,8 @@ as needed. This completes the proof of our claim.
 #paragraph[Round 3.] Let $m_1,m_2$ be a first and second message; $m_3$ an empty third prover message; and $z in cal(Z)$ and $alpha in FF$  verifier first and second challenges.  Let $tr=(m_1, z, m_2, alpha, m_3)$. By definition, for every third verifier challenge  $vb(gamma) in FF^(1+numsamples)$, we have
 $
 kstate(inp, oracle, tr, vb(gamma), kswit) = 1 " " <==>  " "  (inp', oracle', kswit) in cal(R)_(cal(C))^delta " and " verifier(inp, oracle, tr, vb(gamma)) =1
-$ 
-where 
+$
+where
    $
       bb(x)' := (mu', vb(v)'), quad
       bb(y)' := g = (1-alpha) dot f_(1*) + alpha dot f_(2*)\
@@ -1554,7 +1759,5 @@ We show that $s_3 ≤ kappa_3 = L_cal(C) \/ |FF|$. Indeed, assume $kstate(inp, o
 $
  vb(gamma) dot (vb(v)_alpha, phi_z)^(sans("T")) dot kswit = vb(gamma) dot (h(alpha),(1-alpha) dot vb(b)_1 + alpha dot vb(b)_2)^(sans("T")).
 $
-By Schwartz-Zippel lemma the probability over $vb(gamma)$ that the above equality holds, for fixed $kswit$ for which one of these claims fails, is  $≤ (1)/(|FF|)$.  Finally, there are at most $L_cal(C)$ tuples $kswit in FF^codedim$ such that $(inp',oracle', kswit) in cal(R)_(cal(C))^(delta)$, and so, by a union bound, $s_3 ≤ aiedit(L_cal(C)) \/ |FF|$. 
+By Schwartz-Zippel lemma the probability over $vb(gamma)$ that the above equality holds, for fixed $kswit$ for which one of these claims fails, is  $≤ (1)/(|FF|)$.  Finally, there are at most $L_cal(C)$ tuples $kswit in FF^codedim$ such that $(inp',oracle', kswit) in cal(R)_(cal(C))^(delta)$, and so, by a union bound, $s_3 ≤ aiedit(L_cal(C)) \/ |FF|$.
 ]
-
-

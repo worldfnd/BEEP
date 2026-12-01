@@ -51,7 +51,7 @@
       #set align(left)
       #set par(leading: .6em, first-line-indent: 1em)
       #set text(size: 11pt)
-      
+
       #abs
   ]
 }
@@ -68,7 +68,7 @@
     margin: (x: 1in, y: 1in),
     numbering: "1",
   )
-  
+
   // Text stuff
   set text(
     font: "New Computer Modern",
@@ -108,7 +108,7 @@
     justify: true,
     spacing: .65em
   )
-  
+
   // Figure stuff
   show figure: set block(above: 1.5em, below: 1.5em)
   show figure.caption: c => [
@@ -122,28 +122,28 @@
     ]
     #c.body
   ]
-  
+
   // == Equation environment stuff
   // Make spacing for block equations correct
   // show math.equation.where(block: true): set block(spacing: 1.2em)
   // Do not automatically scale inline equation parentheses
-  show math.equation.where(block: false): eq => {
-    show math.lr: it => it.body
-    show math.attach: it => {
-      if it.base.func() != math.lr {
-        return it
-      }
-      
-      let fields = it.fields()
-      let right = math.attach(none, t: fields.t, b: fields.b)
-      let left = if fields.tl != none or fields.bl != none {
-        math.attach(none, tl: fields.tl, bl: fields.bl)
-      }
-      
-      left + it.base + right
-    }
-    eq
-  }
+//   show math.equation.where(block: false): eq => {
+//     show math.lr: it => it.body
+//     show math.attach: it => {
+//       if it.base.func() != math.lr {
+//         return it
+//       }
+//
+//       let fields = it.fields()
+//       let right = math.attach(none, t: fields.t, b: fields.b)
+//       let left = if fields.tl != none or fields.bl != none {
+//         math.attach(none, tl: fields.tl, bl: fields.bl)
+//       }
+//
+//       left + it.base + right
+//     }
+//     eq
+//   }
   // Only number equations which have labels (thanks to
   // https://forum.typst.app/t/how-to-conditionally-enable-equation-numbering-for-labeled-equations/977/14 )
   set math.equation(numbering: "(1)")
@@ -153,7 +153,7 @@
       #math.equation(it.body, block: true, numbering: none)#label("internal-unnumbered-equation")
     ] else {
       it
-    }  
+    }
   }
   // Does not write out `Equation XXX` when referencing an equation. Taken from
   // https://typst.app/docs/reference/model/ref/
@@ -182,10 +182,10 @@
   // Make lists breathe
   set list(indent: 1.5em, spacing: 1.2em)
   show list: set block(inset: (top: .5em, bottom: .5em))
-    
+
   // Make links monospaced
   // show link: set text(font: "DejaVu Sans Mono", size: 10pt)
-  
+
   // And that's all!
   doc
 }
@@ -201,5 +201,3 @@
 }
 
 #set math.equation(numbering: "(1)")
-
-
