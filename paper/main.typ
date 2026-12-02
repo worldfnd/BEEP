@@ -1159,7 +1159,7 @@ Fix $𝔽$-linear input and output codes $𝒞, 𝒞'$ of length $n$. Let $K = �
     For any finite-dimensional $𝔽$-vector space $K$, a columnwise map extends coordinatewise to $ψ : K^(b × n) → K^n$.
 ]
 
-We require folds to be columnwise so they are locally checkable: each folded coordinate depends only on its input column. We allow the map to differ per coordinate to accommodate affine combiners.
+We require folds to be columnwise so they are locally checkable: each folded coordinate depends only on its input column. We allow the map to differ per coordinate to accommodate affine combiners (@CWYZ26) and Polygero folding (@polygero).
 
 #definition[Fold][
     A _fold_ for a pair of codes $𝒞 ⊆ K^(b × n)$, $𝒞' ⊆ K^n$ is a family of columnwise maps $(ψ_s)_(s ∈ 𝒵_fold)$ such that $ψ_s (𝒞) ⊆ 𝒞'$ for all $s$.
@@ -1521,6 +1521,7 @@ We can concisely present the folds and checks in the following commutative diagr
 ]
 
 === Proof
+
 
 The proof proceeds by showing that given $b$ pairs of seed values and folded words, this determines a partial explanation on the good columns, which either extends uniquely to a source codeword or is compatible with very few seeds.
 
