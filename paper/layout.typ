@@ -72,7 +72,7 @@
   // Text stuff
   set text(
     font: "New Computer Modern",
-    size: 12pt,
+    size: 11pt,
     spacing: 70%
   )
 
