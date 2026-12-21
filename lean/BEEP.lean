@@ -4,20 +4,36 @@
 -- formalization of Theorem 3.4; please review]
 -- [AI-revised (claude-fable-5-2), 2026-11-17, at the author's request: the two formalizations are
 -- now the folders `BEEP/Scalar` and `BEEP/Affine`, with three files each; please review]
--- The Lean formalizations of the two main theorems of the BEEP paper (`paper/main.typ`).
+-- [AI-revised (claude-fable-5-2), 2026-12-16, at the author's request: the line on `Theorem.lean`
+-- below, which said "as in the paper and in a few variants"; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-16, later, at the author's request: the folder
+-- `BEEP/Fold` (Theorem 4.6) and its import; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-18, at the author's request: `BEEP/Fold` now follows
+-- Construction 4.3 and Theorem 4.6 of the paper as of that day (the IOR from `R_Ĉ` to `R_C`); the
+-- lines on `BEEP/Fold` below; please review]
+-- [AI-revised (claude-opus-5-5), 2026-12-21, at the author's request, which was to move this
+-- folder without `BEEP/IOP` into this repository: the import of `BEEP.IOP` is gone; please
+-- review]
+-- The Lean formalizations of three theorems of the BEEP paper (`paper/main.typ`).
 --
 --   `BEEP/Scalar`: Theorem 3.4 (`t:main_thm`), folding challenges in `F`, any linear code.
+--   `BEEP/Fold`:   Theorem 4.6 (`t:beep_soundness`), completeness and round-by-round knowledge
+--                  soundness of Construction 4.3, the BEEP IOR, and of the two special cases of
+--                  the theorem's last paragraph (no new oracle; the basic form).
 --   `BEEP/Affine`: Theorem 5.3 (`t:affine_main_0`), folding challenges `σ + τ X`, Reed-Solomon
 --                  codes.
 --
 -- Each folder has the same three files:
 --   `Defs.lean`:    the definitions that the statement of the theorem uses;
---   `Theorem.lean`: the statement of the theorem, as in the paper and in a few variants, with
---                   one-line proofs;
+--   `Theorem.lean`: the statement of the theorem, as in the paper, with the lemmas of the paper
+--                   that only need these definitions and a few reading aids; every proof is one
+--                   line;
 --   `Proof.lean`:   the lemmas, the definitions that only the proof uses, and the proofs.
 -- To know what is proved, read `Defs.lean` and then `Theorem.lean`.
 --
--- The two folders do not depend on each other. The names of the first are in the namespace
--- `BEEP.Scalar`, and those of the second in the namespace `BEEP.Affine`.
+-- `BEEP/Fold` builds on `BEEP/Scalar`: its definitions use those of `BEEP/Scalar/Defs.lean`, and
+-- its proof uses Theorem 3.4. `BEEP/Affine` depends on neither. The names are in the namespaces
+-- `BEEP.Scalar`, `BEEP.Fold` and `BEEP.Affine`.
 import BEEP.Scalar.Theorem
+import BEEP.Fold.Theorem
 import BEEP.Affine.Theorem

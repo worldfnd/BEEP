@@ -1,0 +1,3098 @@
+{
+ "generated_by": "paper/scripts/fold_numbers.py",
+ "info": {
+  "beyond_johnson": [
+   {
+    "agreement": 1153434,
+    "delta_n": 943718,
+    "eta": "0.05",
+    "fold_bits": 108.0,
+    "fty26": {
+     "agreement": 1153435,
+     "lambda": 128,
+     "pairs_with_the_least_sum": [
+      [
+       18,
+       4
+      ],
+      [
+       17,
+       5
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "pairs_with_the_least_sum_two_words": [
+      [
+       18,
+       4
+      ],
+      [
+       17,
+       5
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "points_first": 18,
+     "points_second": 4,
+     "target_bits": 108.0,
+     "values_for_k_rows": 704,
+     "values_for_two_rows": 44
+    },
+    "k_rows": {
+     "each": {
+      "points": [
+       28,
+       28,
+       28,
+       28,
+       28
+      ],
+      "sampling_bits": 128.29912876421508,
+      "values": 280
+     },
+     "k": 32,
+     "once": {
+      "points": 33,
+      "sampling_bits": 242.05445165312472,
+      "values": 198
+     },
+     "once_with_only_the_points_needed": {
+      "points": [
+       28,
+       30,
+       31,
+       32,
+       33
+      ],
+      "values": 187
+     },
+     "splits": [
+      {
+       "groups": [
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       "points": [
+        28,
+        28,
+        28,
+        28,
+        28
+       ],
+       "values": 280
+      },
+      {
+       "groups": [
+        1,
+        1,
+        1,
+        2
+       ],
+       "points": [
+        28,
+        28,
+        28,
+        29
+       ],
+       "values": 255
+      },
+      {
+       "groups": [
+        1,
+        1,
+        2,
+        1
+       ],
+       "points": [
+        28,
+        28,
+        29,
+        28
+       ],
+       "values": 255
+      },
+      {
+       "groups": [
+        1,
+        1,
+        3
+       ],
+       "points": [
+        28,
+        28,
+        31
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        1,
+        2,
+        1,
+        1
+       ],
+       "points": [
+        28,
+        30,
+        28,
+        28
+       ],
+       "values": 258
+      },
+      {
+       "groups": [
+        1,
+        2,
+        2
+       ],
+       "points": [
+        28,
+        30,
+        29
+       ],
+       "values": 233
+      },
+      {
+       "groups": [
+        1,
+        3,
+        1
+       ],
+       "points": [
+        28,
+        31,
+        28
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        1,
+        4
+       ],
+       "points": [
+        28,
+        32
+       ],
+       "values": 216
+      },
+      {
+       "groups": [
+        2,
+        1,
+        1,
+        1
+       ],
+       "points": [
+        30,
+        28,
+        28,
+        28
+       ],
+       "values": 258
+      },
+      {
+       "groups": [
+        2,
+        1,
+        2
+       ],
+       "points": [
+        30,
+        28,
+        29
+       ],
+       "values": 233
+      },
+      {
+       "groups": [
+        2,
+        2,
+        1
+       ],
+       "points": [
+        30,
+        29,
+        28
+       ],
+       "values": 233
+      },
+      {
+       "groups": [
+        2,
+        3
+       ],
+       "points": [
+        30,
+        31
+       ],
+       "values": 214
+      },
+      {
+       "groups": [
+        3,
+        1,
+        1
+       ],
+       "points": [
+        31,
+        28,
+        28
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        3,
+        2
+       ],
+       "points": [
+        31,
+        29
+       ],
+       "values": 211
+      },
+      {
+       "groups": [
+        4,
+        1
+       ],
+       "points": [
+        32,
+        28
+       ],
+       "values": 216
+      },
+      {
+       "groups": [
+        5
+       ],
+       "points": [
+        33
+       ],
+       "values": 198
+      }
+     ],
+     "two_batches": {
+      "bits_first": 207.94479342997795,
+      "bits_second": 163.3382287815229,
+      "points": 42,
+      "points_first": 22,
+      "points_second": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "sigma": 1,
+      "values": 172
+     }
+    },
+    "list_log2": 1000,
+    "n": 2097152,
+    "queries": 149,
+    "threshold": 1048577,
+    "two_rows": {
+     "points": 28,
+     "sampling_bits": 135.6640921275614,
+     "two_batches": {
+      "bits_first": 227.20529429202747,
+      "bits_second": 164.39036640485807,
+      "points_first": 18,
+      "points_second": 4,
+      "sigma": 1
+     }
+    }
+   },
+   {
+    "agreement": 1090520,
+    "delta_n": 1006632,
+    "eta": "0.02",
+    "fold_bits": 108.0,
+    "fty26": {
+     "agreement": 1090521,
+     "lambda": 128,
+     "pairs_with_the_least_sum": [
+      [
+       18,
+       4
+      ],
+      [
+       17,
+       5
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "pairs_with_the_least_sum_two_words": [
+      [
+       18,
+       4
+      ],
+      [
+       17,
+       5
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "points_first": 18,
+     "points_second": 4,
+     "target_bits": 108.0,
+     "values_for_k_rows": 704,
+     "values_for_two_rows": 44
+    },
+    "k_rows": {
+     "each": {
+      "points": [
+       29,
+       28,
+       28,
+       28,
+       28
+      ],
+      "sampling_bits": 128.69644343678056,
+      "values": 282
+     },
+     "k": 32,
+     "once": {
+      "points": 33,
+      "sampling_bits": 240.73255107509408,
+      "values": 198
+     },
+     "once_with_only_the_points_needed": {
+      "points": [
+       29,
+       30,
+       31,
+       32,
+       33
+      ],
+      "values": 188
+     },
+     "splits": [
+      {
+       "groups": [
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       "points": [
+        29,
+        28,
+        28,
+        28,
+        28
+       ],
+       "values": 282
+      },
+      {
+       "groups": [
+        1,
+        1,
+        1,
+        2
+       ],
+       "points": [
+        29,
+        28,
+        28,
+        29
+       ],
+       "values": 257
+      },
+      {
+       "groups": [
+        1,
+        1,
+        2,
+        1
+       ],
+       "points": [
+        29,
+        28,
+        30,
+        28
+       ],
+       "values": 260
+      },
+      {
+       "groups": [
+        1,
+        1,
+        3
+       ],
+       "points": [
+        29,
+        28,
+        31
+       ],
+       "values": 238
+      },
+      {
+       "groups": [
+        1,
+        2,
+        1,
+        1
+       ],
+       "points": [
+        29,
+        30,
+        28,
+        28
+       ],
+       "values": 260
+      },
+      {
+       "groups": [
+        1,
+        2,
+        2
+       ],
+       "points": [
+        29,
+        30,
+        29
+       ],
+       "values": 235
+      },
+      {
+       "groups": [
+        1,
+        3,
+        1
+       ],
+       "points": [
+        29,
+        31,
+        28
+       ],
+       "values": 238
+      },
+      {
+       "groups": [
+        1,
+        4
+       ],
+       "points": [
+        29,
+        32
+       ],
+       "values": 218
+      },
+      {
+       "groups": [
+        2,
+        1,
+        1,
+        1
+       ],
+       "points": [
+        30,
+        28,
+        28,
+        28
+       ],
+       "values": 258
+      },
+      {
+       "groups": [
+        2,
+        1,
+        2
+       ],
+       "points": [
+        30,
+        28,
+        29
+       ],
+       "values": 233
+      },
+      {
+       "groups": [
+        2,
+        2,
+        1
+       ],
+       "points": [
+        30,
+        30,
+        28
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        2,
+        3
+       ],
+       "points": [
+        30,
+        31
+       ],
+       "values": 214
+      },
+      {
+       "groups": [
+        3,
+        1,
+        1
+       ],
+       "points": [
+        31,
+        28,
+        28
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        3,
+        2
+       ],
+       "points": [
+        31,
+        29
+       ],
+       "values": 211
+      },
+      {
+       "groups": [
+        4,
+        1
+       ],
+       "points": [
+        32,
+        28
+       ],
+       "values": 216
+      },
+      {
+       "groups": [
+        5
+       ],
+       "points": [
+        33
+       ],
+       "values": 198
+      }
+     ],
+     "two_batches": {
+      "bits_first": 207.94479342997795,
+      "bits_second": 162.0163282034923,
+      "points": 42,
+      "points_first": 22,
+      "points_second": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "sigma": 1,
+      "values": 172
+     }
+    },
+    "list_log2": 1000,
+    "n": 2097152,
+    "queries": 136,
+    "threshold": 1048577,
+    "two_rows": {
+     "points": 28,
+     "sampling_bits": 134.34219154953075,
+     "two_batches": {
+      "bits_first": 227.20529429202747,
+      "bits_second": 163.06846582682746,
+      "points_first": 18,
+      "points_second": 4,
+      "sigma": 1
+     }
+    }
+   },
+   {
+    "agreement": 1069548,
+    "delta_n": 1027604,
+    "eta": "0.01",
+    "fold_bits": 108.0,
+    "fty26": {
+     "agreement": 1069549,
+     "lambda": 128,
+     "pairs_with_the_least_sum": [
+      [
+       18,
+       4
+      ],
+      [
+       17,
+       5
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "pairs_with_the_least_sum_two_words": [
+      [
+       18,
+       4
+      ],
+      [
+       17,
+       5
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "points_first": 18,
+     "points_second": 4,
+     "target_bits": 108.0,
+     "values_for_k_rows": 704,
+     "values_for_two_rows": 44
+    },
+    "k_rows": {
+     "each": {
+      "points": [
+       29,
+       29,
+       28,
+       28,
+       28
+      ],
+      "sampling_bits": 129.49209288453244,
+      "values": 284
+     },
+     "k": 32,
+     "once": {
+      "points": 33,
+      "sampling_bits": 239.73255107509408,
+      "values": 198
+     },
+     "once_with_only_the_points_needed": {
+      "points": [
+       29,
+       30,
+       31,
+       32,
+       33
+      ],
+      "values": 188
+     },
+     "splits": [
+      {
+       "groups": [
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       "points": [
+        29,
+        29,
+        28,
+        28,
+        28
+       ],
+       "values": 284
+      },
+      {
+       "groups": [
+        1,
+        1,
+        1,
+        2
+       ],
+       "points": [
+        29,
+        29,
+        28,
+        29
+       ],
+       "values": 259
+      },
+      {
+       "groups": [
+        1,
+        1,
+        2,
+        1
+       ],
+       "points": [
+        29,
+        29,
+        30,
+        28
+       ],
+       "values": 262
+      },
+      {
+       "groups": [
+        1,
+        1,
+        3
+       ],
+       "points": [
+        29,
+        29,
+        31
+       ],
+       "values": 240
+      },
+      {
+       "groups": [
+        1,
+        2,
+        1,
+        1
+       ],
+       "points": [
+        29,
+        30,
+        28,
+        28
+       ],
+       "values": 260
+      },
+      {
+       "groups": [
+        1,
+        2,
+        2
+       ],
+       "points": [
+        29,
+        30,
+        29
+       ],
+       "values": 235
+      },
+      {
+       "groups": [
+        1,
+        3,
+        1
+       ],
+       "points": [
+        29,
+        31,
+        28
+       ],
+       "values": 238
+      },
+      {
+       "groups": [
+        1,
+        4
+       ],
+       "points": [
+        29,
+        32
+       ],
+       "values": 218
+      },
+      {
+       "groups": [
+        2,
+        1,
+        1,
+        1
+       ],
+       "points": [
+        30,
+        28,
+        28,
+        28
+       ],
+       "values": 258
+      },
+      {
+       "groups": [
+        2,
+        1,
+        2
+       ],
+       "points": [
+        30,
+        28,
+        29
+       ],
+       "values": 233
+      },
+      {
+       "groups": [
+        2,
+        2,
+        1
+       ],
+       "points": [
+        30,
+        30,
+        28
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        2,
+        3
+       ],
+       "points": [
+        30,
+        31
+       ],
+       "values": 214
+      },
+      {
+       "groups": [
+        3,
+        1,
+        1
+       ],
+       "points": [
+        31,
+        28,
+        28
+       ],
+       "values": 236
+      },
+      {
+       "groups": [
+        3,
+        2
+       ],
+       "points": [
+        31,
+        29
+       ],
+       "values": 211
+      },
+      {
+       "groups": [
+        4,
+        1
+       ],
+       "points": [
+        32,
+        28
+       ],
+       "values": 216
+      },
+      {
+       "groups": [
+        5
+       ],
+       "points": [
+        33
+       ],
+       "values": 198
+      }
+     ],
+     "two_batches": {
+      "bits_first": 207.94479342997795,
+      "bits_second": 161.0163282034923,
+      "points": 42,
+      "points_first": 22,
+      "points_second": [
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "sigma": 1,
+      "values": 172
+     }
+    },
+    "list_log2": 1000,
+    "n": 2097152,
+    "queries": 132,
+    "threshold": 1048577,
+    "two_rows": {
+     "points": 28,
+     "sampling_bits": 133.34219154953075,
+     "two_batches": {
+      "bits_first": 227.20529429202747,
+      "bits_second": 162.06846582682746,
+      "points_first": 18,
+      "points_second": 4,
+      "sigma": 1
+     }
+    }
+   }
+  ],
+  "guideline": [
+   {
+    "best_k": 4,
+    "construction_with_k": {
+     "128": "10 points, 80 values, 11.43 for each fold",
+     "16": "7 points, 35 values, 8.75 for each fold",
+     "2": "4 points, 8 values, 8.00 for each fold",
+     "256": "11 points, 99 values, 12.38 for each fold",
+     "32": "8 points, 48 values, 9.60 for each fold",
+     "4": "5 points, 15 values, 7.50 for each fold",
+     "64": "9 points, 63 values, 10.50 for each fold",
+     "8": "6 points, 24 values, 8.00 for each fold"
+    },
+    "eta": "0.05",
+    "folds": [
+     {
+      "least_values": 15,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 23,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+2",
+       "2+1"
+      ]
+     },
+     {
+      "least_values": 30,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "4+4+4+4 points, 32 values",
+       "1+1+2": "4+4+5 points, 31 values",
+       "1+2+1": "4+5+4 points, 31 values",
+       "1+3": "4+6 points, 32 values",
+       "2+1+1": "5+4+4 points, 31 values",
+       "2+2": "5+5 points, 30 values",
+       "3+1": "6+4 points, 32 values",
+       "4": "7 points, 35 values"
+      },
+      "splits_with_the_least_values": [
+       "2+2"
+      ]
+     },
+     {
+      "least_values": 38,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "4+4+4+4+4 points, 40 values",
+       "1+1+1+2": "4+4+4+5 points, 39 values",
+       "1+1+2+1": "4+4+5+4 points, 39 values",
+       "1+1+3": "4+4+6 points, 40 values",
+       "1+2+1+1": "4+5+4+4 points, 39 values",
+       "1+2+2": "4+5+5 points, 38 values",
+       "1+3+1": "4+6+4 points, 40 values",
+       "1+4": "4+7 points, 43 values",
+       "2+1+1+1": "5+4+4+4 points, 39 values",
+       "2+1+2": "5+4+5 points, 38 values",
+       "2+2+1": "5+5+4 points, 38 values",
+       "2+3": "5+6 points, 39 values",
+       "3+1+1": "6+4+4 points, 40 values",
+       "3+2": "6+5 points, 39 values",
+       "4+1": "7+4 points, 43 values",
+       "5": "8 points, 48 values"
+      },
+      "splits_with_the_least_values": [
+       "1+2+2",
+       "2+1+2",
+       "2+2+1"
+      ]
+     },
+     {
+      "least_values": 45,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "2+2+2"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 4,
+    "table": "a"
+   },
+   {
+    "best_k": 4,
+    "construction_with_k": {
+     "128": "10 points, 80 values, 11.43 for each fold",
+     "16": "7 points, 35 values, 8.75 for each fold",
+     "2": "4 points, 8 values, 8.00 for each fold",
+     "256": "12 points, 108 values, 13.50 for each fold",
+     "32": "8 points, 48 values, 9.60 for each fold",
+     "4": "5 points, 15 values, 7.50 for each fold",
+     "64": "9 points, 63 values, 10.50 for each fold",
+     "8": "6 points, 24 values, 8.00 for each fold"
+    },
+    "eta": "0.02",
+    "folds": [
+     {
+      "least_values": 15,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 23,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+2",
+       "2+1"
+      ]
+     },
+     {
+      "least_values": 30,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "4+4+4+4 points, 32 values",
+       "1+1+2": "4+4+5 points, 31 values",
+       "1+2+1": "4+5+4 points, 31 values",
+       "1+3": "4+6 points, 32 values",
+       "2+1+1": "5+4+4 points, 31 values",
+       "2+2": "5+5 points, 30 values",
+       "3+1": "6+4 points, 32 values",
+       "4": "7 points, 35 values"
+      },
+      "splits_with_the_least_values": [
+       "2+2"
+      ]
+     },
+     {
+      "least_values": 38,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "4+4+4+4+4 points, 40 values",
+       "1+1+1+2": "4+4+4+5 points, 39 values",
+       "1+1+2+1": "4+4+5+4 points, 39 values",
+       "1+1+3": "4+4+6 points, 40 values",
+       "1+2+1+1": "4+5+4+4 points, 39 values",
+       "1+2+2": "4+5+5 points, 38 values",
+       "1+3+1": "4+6+4 points, 40 values",
+       "1+4": "4+7 points, 43 values",
+       "2+1+1+1": "5+4+4+4 points, 39 values",
+       "2+1+2": "5+4+5 points, 38 values",
+       "2+2+1": "5+5+4 points, 38 values",
+       "2+3": "5+6 points, 39 values",
+       "3+1+1": "6+4+4 points, 40 values",
+       "3+2": "6+5 points, 39 values",
+       "4+1": "7+4 points, 43 values",
+       "5": "8 points, 48 values"
+      },
+      "splits_with_the_least_values": [
+       "1+2+2",
+       "2+1+2",
+       "2+2+1"
+      ]
+     },
+     {
+      "least_values": 45,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "2+2+2"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 4,
+    "table": "a"
+   },
+   {
+    "best_k": 4,
+    "construction_with_k": {
+     "128": "11 points, 88 values, 12.57 for each fold",
+     "16": "7 points, 35 values, 8.75 for each fold",
+     "2": "4 points, 8 values, 8.00 for each fold",
+     "256": "12 points, 108 values, 13.50 for each fold",
+     "32": "8 points, 48 values, 9.60 for each fold",
+     "4": "5 points, 15 values, 7.50 for each fold",
+     "64": "9 points, 63 values, 10.50 for each fold",
+     "8": "6 points, 24 values, 8.00 for each fold"
+    },
+    "eta": "0.01",
+    "folds": [
+     {
+      "least_values": 15,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 23,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+2",
+       "2+1"
+      ]
+     },
+     {
+      "least_values": 30,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "4+4+4+4 points, 32 values",
+       "1+1+2": "4+4+5 points, 31 values",
+       "1+2+1": "4+5+4 points, 31 values",
+       "1+3": "4+6 points, 32 values",
+       "2+1+1": "5+4+4 points, 31 values",
+       "2+2": "5+5 points, 30 values",
+       "3+1": "6+4 points, 32 values",
+       "4": "7 points, 35 values"
+      },
+      "splits_with_the_least_values": [
+       "2+2"
+      ]
+     },
+     {
+      "least_values": 38,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "4+4+4+4+4 points, 40 values",
+       "1+1+1+2": "4+4+4+5 points, 39 values",
+       "1+1+2+1": "4+4+5+4 points, 39 values",
+       "1+1+3": "4+4+6 points, 40 values",
+       "1+2+1+1": "4+5+4+4 points, 39 values",
+       "1+2+2": "4+5+5 points, 38 values",
+       "1+3+1": "4+6+4 points, 40 values",
+       "1+4": "4+7 points, 43 values",
+       "2+1+1+1": "5+4+4+4 points, 39 values",
+       "2+1+2": "5+4+5 points, 38 values",
+       "2+2+1": "5+5+4 points, 38 values",
+       "2+3": "5+6 points, 39 values",
+       "3+1+1": "6+4+4 points, 40 values",
+       "3+2": "6+5 points, 39 values",
+       "4+1": "7+4 points, 43 values",
+       "5": "8 points, 48 values"
+      },
+      "splits_with_the_least_values": [
+       "1+2+2",
+       "2+1+2",
+       "2+2+1"
+      ]
+     },
+     {
+      "least_values": 45,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "2+2+2"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 4,
+    "table": "a"
+   },
+   {
+    "best_k": 4,
+    "construction_with_k": {
+     "128": "11 points, 88 values, 12.57 for each fold",
+     "16": "7 points, 35 values, 8.75 for each fold",
+     "2": "4 points, 8 values, 8.00 for each fold",
+     "256": "12 points, 108 values, 13.50 for each fold",
+     "32": "8 points, 48 values, 9.60 for each fold",
+     "4": "5 points, 15 values, 7.50 for each fold",
+     "64": "10 points, 70 values, 11.67 for each fold",
+     "8": "6 points, 24 values, 8.00 for each fold"
+    },
+    "eta": "0.005",
+    "folds": [
+     {
+      "least_values": 15,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 23,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+2",
+       "2+1"
+      ]
+     },
+     {
+      "least_values": 30,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "4+4+4+4 points, 32 values",
+       "1+1+2": "4+4+5 points, 31 values",
+       "1+2+1": "4+5+4 points, 31 values",
+       "1+3": "4+6 points, 32 values",
+       "2+1+1": "5+4+4 points, 31 values",
+       "2+2": "5+5 points, 30 values",
+       "3+1": "6+4 points, 32 values",
+       "4": "7 points, 35 values"
+      },
+      "splits_with_the_least_values": [
+       "2+2"
+      ]
+     },
+     {
+      "least_values": 38,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "4+4+4+4+4 points, 40 values",
+       "1+1+1+2": "4+4+4+5 points, 39 values",
+       "1+1+2+1": "4+4+5+4 points, 39 values",
+       "1+1+3": "4+4+6 points, 40 values",
+       "1+2+1+1": "4+5+4+4 points, 39 values",
+       "1+2+2": "4+5+5 points, 38 values",
+       "1+3+1": "4+6+4 points, 40 values",
+       "1+4": "4+7 points, 43 values",
+       "2+1+1+1": "5+4+4+4 points, 39 values",
+       "2+1+2": "5+4+5 points, 38 values",
+       "2+2+1": "5+5+4 points, 38 values",
+       "2+3": "5+6 points, 39 values",
+       "3+1+1": "6+4+4 points, 40 values",
+       "3+2": "6+5 points, 39 values",
+       "4+1": "7+4 points, 43 values",
+       "5": "8 points, 48 values"
+      },
+      "splits_with_the_least_values": [
+       "1+2+2",
+       "2+1+2",
+       "2+2+1"
+      ]
+     },
+     {
+      "least_values": 45,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "2+2+2"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 4,
+    "table": "a"
+   },
+   {
+    "best_k": 4,
+    "construction_with_k": {
+     "128": "11 points, 88 values, 12.57 for each fold",
+     "16": "7 points, 35 values, 8.75 for each fold",
+     "2": "4 points, 8 values, 8.00 for each fold",
+     "256": "12 points, 108 values, 13.50 for each fold",
+     "32": "9 points, 54 values, 10.80 for each fold",
+     "4": "5 points, 15 values, 7.50 for each fold",
+     "64": "10 points, 70 values, 11.67 for each fold",
+     "8": "6 points, 24 values, 8.00 for each fold"
+    },
+    "eta": "0.001",
+    "folds": [
+     {
+      "least_values": 15,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 23,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+2",
+       "2+1"
+      ]
+     },
+     {
+      "least_values": 30,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "4+4+4+4 points, 32 values",
+       "1+1+2": "4+4+5 points, 31 values",
+       "1+2+1": "4+5+4 points, 31 values",
+       "1+3": "4+6 points, 32 values",
+       "2+1+1": "5+4+4 points, 31 values",
+       "2+2": "5+5 points, 30 values",
+       "3+1": "6+4 points, 32 values",
+       "4": "7 points, 35 values"
+      },
+      "splits_with_the_least_values": [
+       "2+2"
+      ]
+     },
+     {
+      "least_values": 38,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "4+4+4+4+4 points, 40 values",
+       "1+1+1+2": "4+4+4+5 points, 39 values",
+       "1+1+2+1": "4+4+5+4 points, 39 values",
+       "1+1+3": "4+4+6 points, 40 values",
+       "1+2+1+1": "4+5+4+4 points, 39 values",
+       "1+2+2": "4+5+5 points, 38 values",
+       "1+3+1": "4+6+4 points, 40 values",
+       "1+4": "4+7 points, 43 values",
+       "2+1+1+1": "5+4+4+4 points, 39 values",
+       "2+1+2": "5+4+5 points, 38 values",
+       "2+2+1": "5+5+4 points, 38 values",
+       "2+3": "5+6 points, 39 values",
+       "3+1+1": "6+4+4 points, 40 values",
+       "3+2": "6+5 points, 39 values",
+       "4+1": "8+4 points, 48 values",
+       "5": "9 points, 54 values"
+      },
+      "splits_with_the_least_values": [
+       "1+2+2",
+       "2+1+2",
+       "2+2+1"
+      ]
+     },
+     {
+      "least_values": 45,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "2+2+2"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 4,
+    "table": "a"
+   },
+   {
+    "best_k": 2,
+    "construction_with_k": {
+     "128": "8 points, 64 values, 9.14 for each fold",
+     "16": "5 points, 25 values, 6.25 for each fold",
+     "2": "2 points, 4 values, 4.00 for each fold",
+     "256": "9 points, 81 values, 10.12 for each fold",
+     "32": "6 points, 36 values, 7.20 for each fold",
+     "4": "3 points, 9 values, 4.50 for each fold",
+     "64": "7 points, 49 values, 8.17 for each fold",
+     "8": "4 points, 16 values, 5.33 for each fold"
+    },
+    "eta": "0.05",
+    "folds": [
+     {
+      "least_values": 8,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "1+1"
+      ]
+     },
+     {
+      "least_values": 12,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+1+1"
+      ]
+     },
+     {
+      "least_values": 16,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "2+2+2+2 points, 16 values",
+       "1+1+2": "2+2+3 points, 17 values",
+       "1+2+1": "2+3+2 points, 17 values",
+       "1+3": "2+4 points, 20 values",
+       "2+1+1": "3+2+2 points, 17 values",
+       "2+2": "3+3 points, 18 values",
+       "3+1": "4+2 points, 20 values",
+       "4": "5 points, 25 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 20,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "2+2+2+2+2 points, 20 values",
+       "1+1+1+2": "2+2+2+3 points, 21 values",
+       "1+1+2+1": "2+2+3+2 points, 21 values",
+       "1+1+3": "2+2+4 points, 24 values",
+       "1+2+1+1": "2+3+2+2 points, 21 values",
+       "1+2+2": "2+3+3 points, 22 values",
+       "1+3+1": "2+4+2 points, 24 values",
+       "1+4": "2+5 points, 29 values",
+       "2+1+1+1": "3+2+2+2 points, 21 values",
+       "2+1+2": "3+2+3 points, 22 values",
+       "2+2+1": "3+3+2 points, 22 values",
+       "2+3": "3+4 points, 25 values",
+       "3+1+1": "4+2+2 points, 24 values",
+       "3+2": "4+3 points, 25 values",
+       "4+1": "5+2 points, 29 values",
+       "5": "6 points, 36 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 24,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "1+1+1+1+1+1"
+      ]
+     }
+    ],
+    "mca": true,
+    "points_for_k_2": 2,
+    "table": "a"
+   },
+   {
+    "best_k": 2,
+    "construction_with_k": {
+     "128": "8 points, 64 values, 9.14 for each fold",
+     "16": "5 points, 25 values, 6.25 for each fold",
+     "2": "2 points, 4 values, 4.00 for each fold",
+     "256": "9 points, 81 values, 10.12 for each fold",
+     "32": "6 points, 36 values, 7.20 for each fold",
+     "4": "3 points, 9 values, 4.50 for each fold",
+     "64": "7 points, 49 values, 8.17 for each fold",
+     "8": "4 points, 16 values, 5.33 for each fold"
+    },
+    "eta": "0.02",
+    "folds": [
+     {
+      "least_values": 8,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "1+1"
+      ]
+     },
+     {
+      "least_values": 12,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+1+1"
+      ]
+     },
+     {
+      "least_values": 16,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "2+2+2+2 points, 16 values",
+       "1+1+2": "2+2+3 points, 17 values",
+       "1+2+1": "2+3+2 points, 17 values",
+       "1+3": "2+4 points, 20 values",
+       "2+1+1": "3+2+2 points, 17 values",
+       "2+2": "3+3 points, 18 values",
+       "3+1": "4+2 points, 20 values",
+       "4": "5 points, 25 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 20,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "2+2+2+2+2 points, 20 values",
+       "1+1+1+2": "2+2+2+3 points, 21 values",
+       "1+1+2+1": "2+2+3+2 points, 21 values",
+       "1+1+3": "2+2+4 points, 24 values",
+       "1+2+1+1": "2+3+2+2 points, 21 values",
+       "1+2+2": "2+3+3 points, 22 values",
+       "1+3+1": "2+4+2 points, 24 values",
+       "1+4": "2+5 points, 29 values",
+       "2+1+1+1": "3+2+2+2 points, 21 values",
+       "2+1+2": "3+2+3 points, 22 values",
+       "2+2+1": "3+3+2 points, 22 values",
+       "2+3": "3+4 points, 25 values",
+       "3+1+1": "4+2+2 points, 24 values",
+       "3+2": "4+3 points, 25 values",
+       "4+1": "5+2 points, 29 values",
+       "5": "6 points, 36 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 24,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "1+1+1+1+1+1"
+      ]
+     }
+    ],
+    "mca": true,
+    "points_for_k_2": 2,
+    "table": "a"
+   },
+   {
+    "best_k": 2,
+    "construction_with_k": {
+     "128": "8 points, 64 values, 9.14 for each fold",
+     "16": "5 points, 25 values, 6.25 for each fold",
+     "2": "2 points, 4 values, 4.00 for each fold",
+     "256": "9 points, 81 values, 10.12 for each fold",
+     "32": "6 points, 36 values, 7.20 for each fold",
+     "4": "3 points, 9 values, 4.50 for each fold",
+     "64": "7 points, 49 values, 8.17 for each fold",
+     "8": "4 points, 16 values, 5.33 for each fold"
+    },
+    "eta": "0.01",
+    "folds": [
+     {
+      "least_values": 8,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "1+1"
+      ]
+     },
+     {
+      "least_values": 12,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+1+1"
+      ]
+     },
+     {
+      "least_values": 16,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "2+2+2+2 points, 16 values",
+       "1+1+2": "2+2+3 points, 17 values",
+       "1+2+1": "2+3+2 points, 17 values",
+       "1+3": "2+4 points, 20 values",
+       "2+1+1": "3+2+2 points, 17 values",
+       "2+2": "3+3 points, 18 values",
+       "3+1": "4+2 points, 20 values",
+       "4": "5 points, 25 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 20,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "2+2+2+2+2 points, 20 values",
+       "1+1+1+2": "2+2+2+3 points, 21 values",
+       "1+1+2+1": "2+2+3+2 points, 21 values",
+       "1+1+3": "2+2+4 points, 24 values",
+       "1+2+1+1": "2+3+2+2 points, 21 values",
+       "1+2+2": "2+3+3 points, 22 values",
+       "1+3+1": "2+4+2 points, 24 values",
+       "1+4": "2+5 points, 29 values",
+       "2+1+1+1": "3+2+2+2 points, 21 values",
+       "2+1+2": "3+2+3 points, 22 values",
+       "2+2+1": "3+3+2 points, 22 values",
+       "2+3": "3+4 points, 25 values",
+       "3+1+1": "4+2+2 points, 24 values",
+       "3+2": "4+3 points, 25 values",
+       "4+1": "5+2 points, 29 values",
+       "5": "6 points, 36 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 24,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "1+1+1+1+1+1"
+      ]
+     }
+    ],
+    "mca": true,
+    "points_for_k_2": 2,
+    "table": "a"
+   },
+   {
+    "best_k": 2,
+    "construction_with_k": {
+     "128": "8 points, 64 values, 9.14 for each fold",
+     "16": "5 points, 25 values, 6.25 for each fold",
+     "2": "2 points, 4 values, 4.00 for each fold",
+     "256": "9 points, 81 values, 10.12 for each fold",
+     "32": "6 points, 36 values, 7.20 for each fold",
+     "4": "3 points, 9 values, 4.50 for each fold",
+     "64": "7 points, 49 values, 8.17 for each fold",
+     "8": "4 points, 16 values, 5.33 for each fold"
+    },
+    "eta": "0.005",
+    "folds": [
+     {
+      "least_values": 8,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "1+1"
+      ]
+     },
+     {
+      "least_values": 12,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+1+1"
+      ]
+     },
+     {
+      "least_values": 16,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "2+2+2+2 points, 16 values",
+       "1+1+2": "2+2+3 points, 17 values",
+       "1+2+1": "2+3+2 points, 17 values",
+       "1+3": "2+4 points, 20 values",
+       "2+1+1": "3+2+2 points, 17 values",
+       "2+2": "3+3 points, 18 values",
+       "3+1": "4+2 points, 20 values",
+       "4": "5 points, 25 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 20,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "2+2+2+2+2 points, 20 values",
+       "1+1+1+2": "2+2+2+3 points, 21 values",
+       "1+1+2+1": "2+2+3+2 points, 21 values",
+       "1+1+3": "2+2+4 points, 24 values",
+       "1+2+1+1": "2+3+2+2 points, 21 values",
+       "1+2+2": "2+3+3 points, 22 values",
+       "1+3+1": "2+4+2 points, 24 values",
+       "1+4": "2+5 points, 29 values",
+       "2+1+1+1": "3+2+2+2 points, 21 values",
+       "2+1+2": "3+2+3 points, 22 values",
+       "2+2+1": "3+3+2 points, 22 values",
+       "2+3": "3+4 points, 25 values",
+       "3+1+1": "4+2+2 points, 24 values",
+       "3+2": "4+3 points, 25 values",
+       "4+1": "5+2 points, 29 values",
+       "5": "6 points, 36 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1+1"
+      ]
+     },
+     {
+      "least_values": 24,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "1+1+1+1+1+1"
+      ]
+     }
+    ],
+    "mca": true,
+    "points_for_k_2": 2,
+    "table": "a"
+   },
+   {
+    "best_k": 2,
+    "construction_with_k": {
+     "128": "9 points, 72 values, 10.29 for each fold",
+     "16": "6 points, 30 values, 7.50 for each fold",
+     "2": "2 points, 4 values, 4.00 for each fold",
+     "256": "10 points, 90 values, 11.25 for each fold",
+     "32": "7 points, 42 values, 8.40 for each fold",
+     "4": "4 points, 12 values, 6.00 for each fold",
+     "64": "8 points, 56 values, 9.33 for each fold",
+     "8": "5 points, 20 values, 6.67 for each fold"
+    },
+    "eta": "0.001",
+    "folds": [
+     {
+      "least_values": 8,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "1+1"
+      ]
+     },
+     {
+      "least_values": 14,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "1+1+1"
+      ]
+     },
+     {
+      "least_values": 20,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "3+3+2+2 points, 20 values",
+       "1+1+2": "3+3+4 points, 24 values",
+       "1+2+1": "3+4+2 points, 22 values",
+       "1+3": "3+5 points, 26 values",
+       "2+1+1": "4+2+2 points, 20 values",
+       "2+2": "4+4 points, 24 values",
+       "3+1": "5+2 points, 24 values",
+       "4": "6 points, 30 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1",
+       "2+1+1"
+      ]
+     },
+     {
+      "least_values": 26,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "3+3+3+2+2 points, 26 values",
+       "1+1+1+2": "3+3+3+4 points, 30 values",
+       "1+1+2+1": "3+3+4+2 points, 28 values",
+       "1+1+3": "3+3+5 points, 32 values",
+       "1+2+1+1": "3+4+2+2 points, 26 values",
+       "1+2+2": "3+4+4 points, 30 values",
+       "1+3+1": "3+5+2 points, 30 values",
+       "1+4": "3+6 points, 36 values",
+       "2+1+1+1": "4+3+2+2 points, 26 values",
+       "2+1+2": "4+3+4 points, 30 values",
+       "2+2+1": "4+4+2 points, 28 values",
+       "2+3": "4+5 points, 32 values",
+       "3+1+1": "5+2+2 points, 28 values",
+       "3+2": "5+4 points, 32 values",
+       "4+1": "6+2 points, 34 values",
+       "5": "7 points, 42 values"
+      },
+      "splits_with_the_least_values": [
+       "1+1+1+1+1",
+       "1+2+1+1",
+       "2+1+1+1"
+      ]
+     },
+     {
+      "least_values": 32,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "1+1+1+1+1+1",
+       "1+1+2+1+1",
+       "1+2+1+1+1",
+       "2+1+1+1+1",
+       "2+2+1+1"
+      ]
+     }
+    ],
+    "mca": true,
+    "points_for_k_2": 2,
+    "table": "a"
+   },
+   {
+    "best_k": 32,
+    "construction_with_k": {
+     "128": "35 points, 280 values, 40.00 for each fold",
+     "16": "32 points, 160 values, 40.00 for each fold",
+     "2": "28 points, 56 values, 56.00 for each fold",
+     "256": "36 points, 324 values, 40.50 for each fold",
+     "32": "33 points, 198 values, 39.60 for each fold",
+     "4": "29 points, 87 values, 43.50 for each fold",
+     "64": "34 points, 238 values, 39.67 for each fold",
+     "8": "31 points, 124 values, 41.33 for each fold"
+    },
+    "eta": "0.05",
+    "folds": [
+     {
+      "least_values": 87,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 124,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "3"
+      ]
+     },
+     {
+      "least_values": 160,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "28+28+28+28 points, 224 values",
+       "1+1+2": "28+28+29 points, 199 values",
+       "1+2+1": "28+29+28 points, 199 values",
+       "1+3": "28+31 points, 180 values",
+       "2+1+1": "30+28+28 points, 202 values",
+       "2+2": "30+29 points, 177 values",
+       "3+1": "31+28 points, 180 values",
+       "4": "32 points, 160 values"
+      },
+      "splits_with_the_least_values": [
+       "4"
+      ]
+     },
+     {
+      "least_values": 198,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "28+28+28+28+28 points, 280 values",
+       "1+1+1+2": "28+28+28+29 points, 255 values",
+       "1+1+2+1": "28+28+29+28 points, 255 values",
+       "1+1+3": "28+28+31 points, 236 values",
+       "1+2+1+1": "28+30+28+28 points, 258 values",
+       "1+2+2": "28+30+29 points, 233 values",
+       "1+3+1": "28+31+28 points, 236 values",
+       "1+4": "28+32 points, 216 values",
+       "2+1+1+1": "30+28+28+28 points, 258 values",
+       "2+1+2": "30+28+29 points, 233 values",
+       "2+2+1": "30+29+28 points, 233 values",
+       "2+3": "30+31 points, 214 values",
+       "3+1+1": "31+28+28 points, 236 values",
+       "3+2": "31+29 points, 211 values",
+       "4+1": "32+28 points, 216 values",
+       "5": "33 points, 198 values"
+      },
+      "splits_with_the_least_values": [
+       "5"
+      ]
+     },
+     {
+      "least_values": 238,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "6"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 28,
+    "table": "b"
+   },
+   {
+    "best_k": 32,
+    "construction_with_k": {
+     "128": "35 points, 280 values, 40.00 for each fold",
+     "16": "32 points, 160 values, 40.00 for each fold",
+     "2": "28 points, 56 values, 56.00 for each fold",
+     "256": "36 points, 324 values, 40.50 for each fold",
+     "32": "33 points, 198 values, 39.60 for each fold",
+     "4": "29 points, 87 values, 43.50 for each fold",
+     "64": "34 points, 238 values, 39.67 for each fold",
+     "8": "31 points, 124 values, 41.33 for each fold"
+    },
+    "eta": "0.02",
+    "folds": [
+     {
+      "least_values": 87,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 124,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "3"
+      ]
+     },
+     {
+      "least_values": 160,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "28+28+28+28 points, 224 values",
+       "1+1+2": "28+28+29 points, 199 values",
+       "1+2+1": "28+30+28 points, 202 values",
+       "1+3": "28+31 points, 180 values",
+       "2+1+1": "30+28+28 points, 202 values",
+       "2+2": "30+29 points, 177 values",
+       "3+1": "31+28 points, 180 values",
+       "4": "32 points, 160 values"
+      },
+      "splits_with_the_least_values": [
+       "4"
+      ]
+     },
+     {
+      "least_values": 198,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "29+28+28+28+28 points, 282 values",
+       "1+1+1+2": "29+28+28+29 points, 257 values",
+       "1+1+2+1": "29+28+30+28 points, 260 values",
+       "1+1+3": "29+28+31 points, 238 values",
+       "1+2+1+1": "29+30+28+28 points, 260 values",
+       "1+2+2": "29+30+29 points, 235 values",
+       "1+3+1": "29+31+28 points, 238 values",
+       "1+4": "29+32 points, 218 values",
+       "2+1+1+1": "30+28+28+28 points, 258 values",
+       "2+1+2": "30+28+29 points, 233 values",
+       "2+2+1": "30+30+28 points, 236 values",
+       "2+3": "30+31 points, 214 values",
+       "3+1+1": "31+28+28 points, 236 values",
+       "3+2": "31+29 points, 211 values",
+       "4+1": "32+28 points, 216 values",
+       "5": "33 points, 198 values"
+      },
+      "splits_with_the_least_values": [
+       "5"
+      ]
+     },
+     {
+      "least_values": 238,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "6"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 28,
+    "table": "b"
+   },
+   {
+    "best_k": 32,
+    "construction_with_k": {
+     "128": "35 points, 280 values, 40.00 for each fold",
+     "16": "32 points, 160 values, 40.00 for each fold",
+     "2": "28 points, 56 values, 56.00 for each fold",
+     "256": "36 points, 324 values, 40.50 for each fold",
+     "32": "33 points, 198 values, 39.60 for each fold",
+     "4": "29 points, 87 values, 43.50 for each fold",
+     "64": "34 points, 238 values, 39.67 for each fold",
+     "8": "31 points, 124 values, 41.33 for each fold"
+    },
+    "eta": "0.01",
+    "folds": [
+     {
+      "least_values": 87,
+      "rows": 4,
+      "splits_with_the_least_values": [
+       "2"
+      ]
+     },
+     {
+      "least_values": 124,
+      "rows": 8,
+      "splits_with_the_least_values": [
+       "3"
+      ]
+     },
+     {
+      "least_values": 160,
+      "rows": 16,
+      "splits": {
+       "1+1+1+1": "29+28+28+28 points, 226 values",
+       "1+1+2": "29+28+29 points, 201 values",
+       "1+2+1": "29+30+28 points, 204 values",
+       "1+3": "29+31 points, 182 values",
+       "2+1+1": "30+28+28 points, 202 values",
+       "2+2": "30+29 points, 177 values",
+       "3+1": "31+28 points, 180 values",
+       "4": "32 points, 160 values"
+      },
+      "splits_with_the_least_values": [
+       "4"
+      ]
+     },
+     {
+      "least_values": 198,
+      "rows": 32,
+      "splits": {
+       "1+1+1+1+1": "29+29+28+28+28 points, 284 values",
+       "1+1+1+2": "29+29+28+29 points, 259 values",
+       "1+1+2+1": "29+29+30+28 points, 262 values",
+       "1+1+3": "29+29+31 points, 240 values",
+       "1+2+1+1": "29+30+28+28 points, 260 values",
+       "1+2+2": "29+30+29 points, 235 values",
+       "1+3+1": "29+31+28 points, 238 values",
+       "1+4": "29+32 points, 218 values",
+       "2+1+1+1": "30+28+28+28 points, 258 values",
+       "2+1+2": "30+28+29 points, 233 values",
+       "2+2+1": "30+30+28 points, 236 values",
+       "2+3": "30+31 points, 214 values",
+       "3+1+1": "31+28+28 points, 236 values",
+       "3+2": "31+29 points, 211 values",
+       "4+1": "32+28 points, 216 values",
+       "5": "33 points, 198 values"
+      },
+      "splits_with_the_least_values": [
+       "5"
+      ]
+     },
+     {
+      "least_values": 238,
+      "rows": 64,
+      "splits_with_the_least_values": [
+       "6"
+      ]
+     }
+    ],
+    "mca": false,
+    "points_for_k_2": 28,
+    "table": "b"
+   }
+  ],
+  "introduction": {
+   "etas": [
+    "0.05",
+    "0.02",
+    "0.01",
+    "0.005",
+    "0.001"
+   ],
+   "fty26_best": {
+    "a": [
+     [
+      50,
+      15
+     ],
+     [
+      50,
+      15
+     ],
+     [
+      50,
+      15
+     ],
+     [
+      50,
+      15
+     ],
+     [
+      50,
+      25
+     ]
+    ],
+    "b": [
+     [
+      220,
+      66
+     ],
+     [
+      220,
+      66
+     ],
+     [
+      220,
+      66
+     ]
+    ]
+   },
+   "fty26_best_split_rows": [
+    [
+     4,
+     4,
+     2
+    ],
+    [
+     2,
+     2,
+     2,
+     2,
+     2
+    ]
+   ],
+   "fty26_k2": {
+    "a": [
+     [
+      50,
+      25
+     ],
+     [
+      50,
+      25
+     ],
+     [
+      50,
+      25
+     ],
+     [
+      50,
+      25
+     ],
+     [
+      50,
+      25
+     ]
+    ],
+    "b": [
+     [
+      220,
+      110
+     ],
+     [
+      220,
+      110
+     ],
+     [
+      220,
+      110
+     ]
+    ]
+   },
+   "fty26_points": [
+    5,
+    5,
+    5,
+    5,
+    6
+   ],
+   "fty26_values": [
+    160,
+    160,
+    160,
+    160,
+    192
+   ],
+   "part_b_k2_two_batches": [
+    [
+     220,
+     110
+    ],
+    [
+     220,
+     110
+    ],
+    [
+     220,
+     110
+    ]
+   ],
+   "part_b_points_best": [
+    33,
+    33,
+    33
+   ],
+   "part_b_points_k2": [
+    140,
+    141,
+    142
+   ],
+   "part_b_two_batches_any_k": [
+    [
+     172,
+     42
+    ],
+    [
+     172,
+     42
+    ],
+    [
+     172,
+     42
+    ]
+   ],
+   "part_b_values": [
+    198,
+    198,
+    198
+   ],
+   "points_best": [
+    14,
+    14,
+    14,
+    14,
+    14
+   ],
+   "points_best_mca": [
+    10,
+    10,
+    10,
+    10,
+    11
+   ],
+   "points_k2": [
+    20,
+    20,
+    20,
+    20,
+    20
+   ],
+   "points_k2_mca": [
+    10,
+    10,
+    10,
+    10,
+    13
+   ],
+   "rows": 32,
+   "values": [
+    38,
+    38,
+    38,
+    38,
+    38
+   ],
+   "values_mca": [
+    20,
+    20,
+    20,
+    20,
+    26
+   ]
+  },
+  "introduction_univariate": {
+   "best": {
+    "hyp": [
+     [
+      222,
+      37
+     ],
+     [
+      222,
+      37
+     ],
+     [
+      222,
+      37
+     ]
+    ],
+    "mca": [
+     [
+      20,
+      10
+     ],
+     [
+      20,
+      10
+     ],
+     [
+      24,
+      10
+     ],
+     [
+      28,
+      10
+     ],
+     [
+      30,
+      11
+     ]
+    ],
+    "plain": [
+     [
+      46,
+      13
+     ],
+     [
+      46,
+      13
+     ],
+     [
+      46,
+      13
+     ],
+     [
+      46,
+      13
+     ],
+     [
+      46,
+      13
+     ]
+    ]
+   },
+   "best_splits": {
+    "hyp": [
+     [
+      [
+       5
+      ]
+     ],
+     [
+      [
+       5
+      ]
+     ],
+     [
+      [
+       5
+      ]
+     ]
+    ],
+    "mca": [
+     [
+      [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     ],
+     [
+      [
+       1,
+       1,
+       1,
+       1,
+       1
+      ]
+     ],
+     [
+      [
+       2,
+       1,
+       1,
+       1
+      ]
+     ],
+     [
+      [
+       2,
+       2,
+       1
+      ]
+     ],
+     [
+      [
+       1,
+       2,
+       2
+      ],
+      [
+       2,
+       1,
+       2
+      ],
+      [
+       2,
+       2,
+       1
+      ]
+     ]
+    ],
+    "plain": [
+     [
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       2
+      ]
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       2
+      ]
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       2
+      ]
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       2
+      ]
+     ],
+     [
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       2
+      ]
+     ]
+    ]
+   },
+   "etas": [
+    "0.05",
+    "0.02",
+    "0.01",
+    "0.005",
+    "0.001"
+   ],
+   "fty26_all_at_once": {
+    "a": [
+     [
+      192,
+      6
+     ],
+     [
+      192,
+      6
+     ],
+     [
+      192,
+      6
+     ],
+     [
+      192,
+      6
+     ],
+     [
+      192,
+      6
+     ]
+    ],
+    "b": [
+     [
+      800,
+      25
+     ],
+     [
+      800,
+      25
+     ],
+     [
+      800,
+      25
+     ]
+    ]
+   },
+   "fty26_k2": {
+    "a": [
+     [
+      60,
+      30
+     ],
+     [
+      60,
+      30
+     ],
+     [
+      60,
+      30
+     ],
+     [
+      60,
+      30
+     ],
+     [
+      62,
+      31
+     ]
+    ],
+    "b": [
+     [
+      252,
+      126
+     ],
+     [
+      252,
+      126
+     ],
+     [
+      252,
+      126
+     ]
+    ]
+   },
+   "hyp_etas": [
+    "0.05",
+    "0.02",
+    "0.01"
+   ],
+   "rows": 32,
+   "two_rows_points": {
+    "hyp": [
+     32,
+     33,
+     33
+    ],
+    "mca": [
+     2,
+     2,
+     2,
+     2,
+     3
+    ],
+    "plain": [
+     5,
+     5,
+     5,
+     5,
+     5
+    ]
+   },
+   "two_rows_points_multilinear": {
+    "hyp": [
+     28,
+     28,
+     28
+    ],
+    "mca": [
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "plain": [
+     4,
+     4,
+     4,
+     4,
+     4
+    ]
+   }
+  },
+  "two_batches_remark": [
+   {
+    "eta": "0.01",
+    "list_log2": 6.129283016944966,
+    "points_first_batch": 2,
+    "points_one_batch": 4,
+    "points_second_batch": 4
+   },
+   {
+    "eta": "0.01",
+    "list_log2": 300.0,
+    "points_first_batch": 6,
+    "points_one_batch": 11,
+    "points_second_batch": 4
+   },
+   {
+    "eta": "0.01",
+    "list_log2": 1000.0,
+    "points_first_batch": 18,
+    "points_one_batch": 28,
+    "points_second_batch": 4
+   }
+  ],
+  "two_rows": [
+   {
+    "affine": {
+     "fold_bits": 127.0,
+     "list": 14,
+     "points": 5,
+     "sampling_bits": 146.57792835452443
+    },
+    "affine_mca_bits": 121.6780719047998,
+    "agreement": 1587769,
+    "delta_n": 509383,
+    "dkt_closed_form_log2": 32.67742739889172,
+    "dkt_count": 4515083264,
+    "dkt_count_log2": 32.07210544710818,
+    "dkt_m": 8,
+    "eta": "0.05",
+    "johnson_at_agreement": 3,
+    "least_threshold": {
+     "fold_bits": 109.04160588099461,
+     "points": 4,
+     "points_mca": 2
+    },
+    "list": 14,
+    "n": 2097152,
+    "original_deep_bits": 13.879410066807768,
+    "original_deep_log2_eps": -56.06029496659612,
+    "points": 4,
+    "points_mca": 2,
+    "queries": 319,
+    "sampling_bits": 158.33066647162372,
+    "sampling_bits_mca": 198.7580543505378,
+    "threshold": 1048577,
+    "threshold_mca": 1048549
+   },
+   {
+    "affine": {
+     "fold_bits": 127.0,
+     "list": 35,
+     "points": 5,
+     "sampling_bits": 142.61214406986232
+    },
+    "affine_mca_bits": 120.3561426168564,
+    "agreement": 1524854,
+    "delta_n": 572298,
+    "dkt_closed_form_log2": 36.04339897202756,
+    "dkt_count": 53714778125,
+    "dkt_count_log2": 35.64460000904958,
+    "dkt_m": 18,
+    "eta": "0.02",
+    "johnson_at_agreement": 7,
+    "least_threshold": {
+     "fold_bits": 108.8735904395505,
+     "points": 4,
+     "points_mca": 2
+    },
+    "list": 35,
+    "n": 2097152,
+    "original_deep_bits": 12.7463288426186,
+    "original_deep_log2_eps": -56.6268355786907,
+    "points": 4,
+    "points_mca": 2,
+    "queries": 279,
+    "sampling_bits": 154.18588432989162,
+    "sampling_bits_mca": 183.89553581282883,
+    "threshold": 1048577,
+    "threshold_mca": 1048507
+   },
+   {
+    "affine": {
+     "fold_bits": 127.0,
+     "list": 70,
+     "points": 5,
+     "sampling_bits": 139.61214406986232
+    },
+    "affine_mca_bits": 119.35553293445788,
+    "agreement": 1503882,
+    "delta_n": 593270,
+    "dkt_closed_form_log2": 38.98451255178075,
+    "dkt_count": 433224822248,
+    "dkt_count_log2": 38.65632495039179,
+    "dkt_m": 36,
+    "eta": "0.01",
+    "johnson_at_agreement": 15,
+    "least_threshold": {
+     "fold_bits": 108.82166826219681,
+     "points": 4,
+     "points_mca": 2
+    },
+    "list": 70,
+    "n": 2097152,
+    "original_deep_bits": 11.889185985475743,
+    "original_deep_log2_eps": -57.055407007262126,
+    "points": 4,
+    "points_mca": 2,
+    "queries": 267,
+    "sampling_bits": 151.12091689115942,
+    "sampling_bits_mca": 171.79496928704123,
+    "threshold": 1048577,
+    "threshold_mca": 1048437
+   },
+   {
+    "affine": {
+     "fold_bits": 127.0,
+     "list": 141,
+     "points": 5,
+     "sampling_bits": 136.58133906350088
+    },
+    "affine_mca_bits": 118.07300381181417,
+    "agreement": 1493397,
+    "delta_n": 603755,
+    "dkt_closed_form_log2": 41.89465288547588,
+    "dkt_count": 3386512406620,
+    "dkt_count_log2": 41.622937419784975,
+    "dkt_m": 71,
+    "eta": "0.005",
+    "johnson_at_agreement": 29,
+    "least_threshold": {
+     "fold_bits": 108.796393904344,
+     "points": 5,
+     "points_mca": 2
+    },
+    "list": 141,
+    "n": 2097152,
+    "original_deep_bits": 11.023241697943892,
+    "original_deep_log2_eps": -57.488379151028056,
+    "points": 4,
+    "points_mca": 2,
+    "queries": 262,
+    "sampling_bits": 148.05650031285552,
+    "sampling_bits_mca": 159.8298532484263,
+    "threshold": 1048577,
+    "threshold_mca": 1048295
+   },
+   {
+    "affine": {
+     "fold_bits": 127.0,
+     "list": 707,
+     "points": 5,
+     "sampling_bits": 129.60329390626904
+    },
+    "affine_mca_bits": null,
+    "agreement": 1485008,
+    "delta_n": 612144,
+    "dkt_closed_form_log2": 48.823964326859254,
+    "dkt_count": 422558744513390,
+    "dkt_count_log2": 48.586145248579626,
+    "dkt_m": 354,
+    "eta": "0.001",
+    "johnson_at_agreement": 146,
+    "least_threshold": {
+     "fold_bits": 108.77648609813014,
+     "points": 5,
+     "points_mca": 3
+    },
+    "list": 707,
+    "n": 2097152,
+    "original_deep_bits": 9.029514510163372,
+    "original_deep_log2_eps": -58.48524274491832,
+    "points": 4,
+    "points_mca": 2,
+    "queries": 258,
+    "sampling_bits": 141.05098714292342,
+    "sampling_bits_mca": 131.92783223835704,
+    "threshold": 1048577,
+    "threshold_mca": 1047163
+   }
+  ]
+ },
+ "numbers": {
+  "affine:eta-out": "$0.001$",
+  "affine:fold-bits": "$127$",
+  "affine:mca-bits-max": "$121.6$",
+  "affine:mca-bits-min": "$118.0$",
+  "affine:points": "$5$",
+  "batch:bits": "$128$",
+  "batch:list-max": "$124.1$",
+  "batch:list-min": "$118.5$",
+  "deep:bits-max": "$13.8$",
+  "ell": "$2^(20)$",
+  "eta:first": "$0.05$",
+  "eta:last": "$0.001$",
+  "field": "$2^(128)$",
+  "fold:bits": "$108$",
+  "fold:error": "$2^(-108)$",
+  "fold:pow": "$20$",
+  "fold:threshold": "$2^(20)$",
+  "guide:best": "$4$",
+  "guide:hyp:best": "$32$",
+  "guide:hyp:half": "$216$",
+  "guide:hyp:half:k": "$16$",
+  "guide:hyp:k2": "$280$--$284$",
+  "guide:hyp:once": "$198$",
+  "guide:k16": "$35$",
+  "guide:k2": "$32$",
+  "guide:k4": "$30$",
+  "guide:mca:best": "$2$",
+  "guide:mca:k16": "$25$--$30$",
+  "guide:mca:k2": "$16$--$20$",
+  "guide:rows": "$16$",
+  "hyp:batches:first": "$18$",
+  "hyp:batches:second": "$4$",
+  "hyp:each:points": "$28$--$29$",
+  "hyp:each:total": "$140$--$142$",
+  "hyp:each:values": "$280$--$284$",
+  "hyp:eta:max": "$0.05$",
+  "hyp:eta:min": "$0.01$",
+  "hyp:excluded:bits": "$2^(700000)$",
+  "hyp:excluded:eta": "$0.005$",
+  "hyp:field-bits": "$128$",
+  "hyp:folds": "$5$",
+  "hyp:fty:first": "$18$",
+  "hyp:fty:second": "$4$",
+  "hyp:fty:total": "$22$",
+  "hyp:fty:values": "$704$",
+  "hyp:k": "$32$",
+  "hyp:list": "$2^(1000)$",
+  "hyp:once:points": "$33$",
+  "hyp:once:values": "$198$",
+  "hyp:points": "$28$",
+  "hyp:sigma": "$1$",
+  "hyp:two:first": "$22$",
+  "hyp:two:points": "$42$",
+  "hyp:two:second": "$4$",
+  "hyp:two:values": "$172$",
+  "intro:best:points": "$5$",
+  "intro:best:total": "$14$",
+  "intro:best:values": "$15$",
+  "intro:fty:best:points": "$15$--$25$",
+  "intro:fty:best:split": "$4$, $4$ and $2$ or $2$, $2$, $2$, $2$ and $2$",
+  "intro:fty:best:values": "$50$",
+  "intro:fty:k2:points": "$25$",
+  "intro:fty:k2:values": "$50$",
+  "intro:fty:points": "$5$--$6$",
+  "intro:fty:values": "$160$--$192$",
+  "intro:hyp:best:total": "$33$",
+  "intro:hyp:best:values": "$198$",
+  "intro:hyp:fty:best:points": "$66$",
+  "intro:hyp:fty:best:values": "$220$",
+  "intro:hyp:fty:k2:points": "$110$",
+  "intro:hyp:fty:k2:values": "$220$",
+  "intro:hyp:k2:points": "$140$--$142$",
+  "intro:hyp:k2:values": "$280$--$284$",
+  "intro:k2:points": "$20$",
+  "intro:k2:values": "$40$",
+  "intro:list": "$14$--$707$",
+  "intro:mca:best:points": "$2$",
+  "intro:mca:best:total": "$10$--$11$",
+  "intro:mca:best:values": "$4$",
+  "intro:mca:k2:points": "$10$--$13$",
+  "intro:mca:k2:values": "$20$--$26$",
+  "intro:mca:values": "$20$--$26$",
+  "intro:rows": "$32$",
+  "intro:uni:best:total": "$13$",
+  "intro:uni:fty:k2:points": "$30$--$31$",
+  "intro:uni:fty:k2:values": "$60$--$62$",
+  "intro:uni:fty:points": "$6$",
+  "intro:uni:fty:values": "$192$",
+  "intro:uni:hyp:best:total": "$37$",
+  "intro:uni:hyp:fty:k2:points": "$126$",
+  "intro:uni:hyp:fty:k2:values": "$252$",
+  "intro:uni:hyp:fty:points": "$25$",
+  "intro:uni:hyp:fty:values": "$800$",
+  "intro:uni:hyp:values": "$222$",
+  "intro:uni:mca:best:total": "$10$--$11$",
+  "intro:uni:mca:values": "$20$--$30$",
+  "intro:uni:values": "$46$",
+  "intro:values": "$38$",
+  "lambda": "$128$",
+  "least:bits-max": "$109.0$",
+  "least:bits-min": "$108.7$",
+  "list:0.001": "$707$",
+  "list:0.005": "$141$",
+  "list:0.01": "$70$",
+  "list:0.02": "$35$",
+  "list:0.05": "$14$",
+  "mca:bits-max": "$95.9$",
+  "mca:bits-min": "$79.4$",
+  "mca:bits:0.001": "$79.4$",
+  "mca:bits:0.005": "$86.3$",
+  "mca:bits:0.01": "$89.3$",
+  "mca:bits:0.02": "$92.3$",
+  "mca:bits:0.05": "$95.9$",
+  "mca:bits:last": "$79.4$",
+  "mca:error-max": "$2^(-79.4)$",
+  "mca:error-min": "$2^(-95.9)$",
+  "n": "$2^(21)$",
+  "points": "$4$",
+  "points:mca": "$2$",
+  "pow:mca-max": "$49$",
+  "pow:mca-min": "$33$",
+  "queries:0.001": "$258$",
+  "queries:0.005": "$262$",
+  "queries:0.01": "$267$",
+  "queries:0.02": "$279$",
+  "queries:0.05": "$319$",
+  "queries:first": "$319$",
+  "queries:last": "$258$",
+  "rate": "$1\\/2$",
+  "target": "$2^(-128)$",
+  "uni:hyp:points": "$32$--$33$",
+  "uni:points": "$5$",
+  "uni:points:mca": "$2$--$3$"
+ },
+ "parameters": {
+  "etas": [
+   "0.05",
+   "0.02",
+   "0.01",
+   "0.005",
+   "0.001"
+  ],
+  "guide_log_ks": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "guide_max_log_k": 8,
+  "hyp_etas": [
+   "0.05",
+   "0.02",
+   "0.01"
+  ],
+  "hyp_log_k": 5,
+  "hyp_log_list": 1000,
+  "lambda": 128,
+  "log_ell": 20,
+  "log_inv_rate": 1,
+  "qbits": 128,
+  "sigma": 1
+ },
+ "tables": {
+  "a": {
+   "affine-fold": [
+    "$127.0$",
+    "$127.0$",
+    "$127.0$",
+    "$127.0$",
+    "$127.0$"
+   ],
+   "affine-mca": [
+    "$121.6$",
+    "$120.3$",
+    "$119.3$",
+    "$118.0$",
+    "---"
+   ],
+   "affine-points": [
+    "$5$",
+    "$5$",
+    "$5$",
+    "$5$",
+    "$5$"
+   ],
+   "affine-sampling": [
+    "$146.5$",
+    "$142.6$",
+    "$139.6$",
+    "$136.5$",
+    "$129.6$"
+   ],
+   "beep-fold": [
+    "$108.0$",
+    "$108.0$",
+    "$108.0$",
+    "$108.0$",
+    "$108.0$"
+   ],
+   "beep-points": [
+    "$4$",
+    "$4$",
+    "$4$",
+    "$4$",
+    "$4$"
+   ],
+   "beep-sampling": [
+    "$158.3$",
+    "$154.1$",
+    "$151.1$",
+    "$148.0$",
+    "$141.0$"
+   ],
+   "deep": [
+    "$13.8$",
+    "$12.7$",
+    "$11.8$",
+    "$11.0$",
+    "$9.0$"
+   ],
+   "eta": [
+    "$0.05$",
+    "$0.02$",
+    "$0.01$",
+    "$0.005$",
+    "$0.001$"
+   ],
+   "list": [
+    "$14$",
+    "$35$",
+    "$70$",
+    "$141$",
+    "$707$"
+   ],
+   "mca": [
+    "$95.9$",
+    "$92.3$",
+    "$89.3$",
+    "$86.3$",
+    "$79.4$"
+   ],
+   "mca-fold": [
+    "$108.0$",
+    "$108.0$",
+    "$108.0$",
+    "$108.0$",
+    "$108.0$"
+   ],
+   "mca-points": [
+    "$2$",
+    "$2$",
+    "$2$",
+    "$2$",
+    "$2$"
+   ],
+   "mca-sampling": [
+    "$198.7$",
+    "$183.8$",
+    "$171.7$",
+    "$159.8$",
+    "$131.9$"
+   ],
+   "queries": [
+    "$319$",
+    "$279$",
+    "$267$",
+    "$262$",
+    "$258$"
+   ]
+  },
+  "b": {
+   "batches": [
+    "$18 + 4$",
+    "$18 + 4$",
+    "$18 + 4$"
+   ],
+   "batches-k": [
+    "$22 + 5 dot 4$",
+    "$22 + 5 dot 4$",
+    "$22 + 5 dot 4$"
+   ],
+   "each": [
+    "$140$",
+    "$141$",
+    "$142$"
+   ],
+   "eta": [
+    "$0.05$",
+    "$0.02$",
+    "$0.01$"
+   ],
+   "evals-batches": [
+    "$44$",
+    "$44$",
+    "$44$"
+   ],
+   "evals-batches-k": [
+    "$172$",
+    "$172$",
+    "$172$"
+   ],
+   "evals-fty-best": [
+    "$220$",
+    "$220$",
+    "$220$"
+   ],
+   "evals-fty-k": [
+    "$704$",
+    "$704$",
+    "$704$"
+   ],
+   "evals-fty-two": [
+    "$44$",
+    "$44$",
+    "$44$"
+   ],
+   "evals-once": [
+    "$198$",
+    "$198$",
+    "$198$"
+   ],
+   "evals-points": [
+    "$56$",
+    "$56$",
+    "$56$"
+   ],
+   "fold": [
+    "$108.0$",
+    "$108.0$",
+    "$108.0$"
+   ],
+   "fty": [
+    "$18 + 4$",
+    "$18 + 4$",
+    "$18 + 4$"
+   ],
+   "fty-best-points": [
+    "$66$",
+    "$66$",
+    "$66$"
+   ],
+   "once": [
+    "$33$",
+    "$33$",
+    "$33$"
+   ],
+   "points": [
+    "$28$",
+    "$28$",
+    "$28$"
+   ],
+   "queries": [
+    "$149$",
+    "$136$",
+    "$132$"
+   ]
+  }
+ }
+}

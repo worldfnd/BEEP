@@ -12,6 +12,22 @@
 -- [AI-revised (claude-fable-5-2), 2026-11-17, later, at the author's remark: `hits` takes a pair
 -- `b = (b₁, b₂)` (see `BEEP/Affine/Defs.lean`), so the proof writes `hits z (B z)` where it had
 -- `hits B z`; `card_hits_le_maxHits` and `fold_challenge_le_proof` are stated for every `b`.]
+-- [AI-revised (claude-fable-5-2), 2026-12-16, at the author's request, which was to check that
+-- the Lean statements are those of the paper and to follow the definitions of the paper:
+-- `BEEP/Affine/Defs.lean` now has the definitions of Section 5 with the proximity parameter `δ`.
+-- The definitions with the integer agreement threshold `s` moved here without change, as forms
+-- that only the proofs use (the section `Forms`: `IsPretender'`, `MCABad'`, `DeepBad`,
+-- `ListDecodable'`, `hits`, `maxHits`; a prime marks the names that the definitions of the paper
+-- now have). The lemmas and their proofs are those of November 2026. Renamed: `affine_main_int`
+-- (it was `affine_main_proof`), `affine_main_count` (`affine_main_nat_proof`),
+-- `fold_challenge_le_int` (`fold_challenge_le_proof`), and the weights `θ₁`, `θ₂` (`lam₁`,
+-- `lam₂`), also in the comments. New, in the last section, `Paper`: the forms are the definitions
+-- of the paper for `s = ⌈(1 - δ) n⌉` (`isPretender_iff`, ..., `maxDeepBad_eq`,
+-- `listDecodable'_of_listDecodable`) and the proofs of the statements of
+-- `BEEP/Affine/Theorem.lean` (`affine_main_proof` has the tactic proof that
+-- `affine_main_delta_proof` had). Two names that Mathlib v4.36.0 deprecates are replaced by the
+-- names that it gives for the same statements: `dite_eq_left` (it was `dif_pos`) and
+-- `Set.mem_ofPred_eq` (`Set.mem_setOf_eq`).]
 
 -- A line starting with `--` is a comment, which Lean ignores. In this file each comment explains
 -- the line, or the few lines, directly below it. The reading guide after the module documentation
@@ -37,23 +53,40 @@ and `BEEP/Affine/Theorem.lean`. This file is for following the proof. It declare
 theorems only (no notation and no instance), so it cannot change how a statement of
 `BEEP/Affine/Theorem.lean` is read.
 
+## How the file is organized
+
+The definitions of `BEEP/Affine/Defs.lean` are those of the paper: an agreement set has
+`|S| ≥ (1 - δ) n` for a real number `δ`. The proofs count positions and challenges, and for this
+they work with forms of these definitions that have an integer agreement threshold `s`
+(`|S| ≥ s`): `IsPretender'`, `MCABad'`, `DeepBad`, `ListDecodable'`, `hits` and `maxHits`, in the
+section `Forms` below. (They were the definitions of `BEEP/Affine/Defs.lean` until December 16,
+2026. The name of a form ends with a prime when the definition of the paper has that name.) With
+`s`, the paper's `δ n` becomes `n - s`. The last section, `Paper`, proves that for
+`s = ⌈(1 - δ) n⌉` the forms are the definitions of the paper, and from this the statements of
+`BEEP/Affine/Theorem.lean`.
+
 ## Results of this file
 
 * `BEEP.Affine.mem_polysLT`: a polynomial lies in `polysLT F k` exactly when it has degree less
   than `k`.
 * `BEEP.Affine.Setup.affine_line_pairs` (the second case of the proof of Lemma 5.5): a
-  parameterized line `α ↦ λ₁(α) F₁ + λ₂(α) F₂` with `(F₁, F₂)` in the set `C_λ^{≡2}` contains at
+  parameterized line `α ↦ θ₁(α) F₁ + θ₂(α) F₂` with `(F₁, F₂)` in the set `C_θ^{≡2}` contains at
   most `(n - s + 2)(n - s + 1)/2` pretenders.
 * `BEEP.Affine.Setup.affine_line` (Lemma 5.5): a parameterized line with coefficients in `F(X)`
   contains at most `N = max(q, (n - s + 2)(n - s + 1)/2)` pretenders.
 * `BEEP.Affine.Setup.affine_main_gen_nat` and `BEEP.Affine.Setup.affine_main_gen`: Theorem 5.3
-  for given answers `B`, in the counting form and with a probability.
-* `BEEP.Affine.Setup.isPretender_ceil_iff`: with `s = ⌈(1 - δ) n⌉`, the pretenders of
-  `BEEP/Affine/Defs.lean` are those of Definition 5.1, with agreement sets of size at least
-  `(1 - δ) n`.
-* `BEEP.Affine.Setup.affine_main_nat_proof`, `affine_main_proof`, `fold_challenge_le_proof` and
-  `affine_main_delta_proof`: the proofs of the theorems `affine_main_nat`, `affine_main`,
-  `fold_challenge_le` and `affine_main_delta` of `BEEP/Affine/Theorem.lean`, which states them
+  for given answers `B` and the agreement threshold `s`, in the counting form and with a
+  probability.
+* `BEEP.Affine.Setup.affine_main_count`, `affine_main_int` and `fold_challenge_le_int`: Theorem
+  5.3 for the agreement threshold `s` and the maximal `A_z`, in the counting form and with a
+  probability, and the error of the fold challenge.
+* `BEEP.Affine.Setup.isPretender_iff`, `mcaBad_iff`, `deepMCABad_iff_deepBad`,
+  `deepBadChallenges_eq` and `maxDeepBad_eq`: with `s = ⌈(1 - δ) n⌉`, the forms are the
+  definitions of `BEEP/Affine/Defs.lean`. `listDecodable'_of_listDecodable`: the list
+  decodability of the paper gives the one of the forms.
+* `BEEP.Affine.Setup.affine_main_proof`, `deepMCABad_iff_proof`, `le_maxDeepBad_iff_proof` and
+  `fold_challenge_le_proof`: the proofs of the theorems `affine_main`, `deepMCABad_iff`,
+  `le_maxDeepBad_iff` and `fold_challenge_le` of `BEEP/Affine/Theorem.lean`, which states them
   again and explains them.
 
 ## Dictionary paper ↔ Lean, for the objects of the proof
@@ -62,6 +95,11 @@ The dictionary of `BEEP/Affine/Defs.lean` has the objects of the statement.
 
 | paper (Section 5 of `paper/main.typ`) | Lean |
 |---|---|
+| a set `S` with `|S| ≥ (1 - δ) n` | a set `S` with `|S| ≥ s`, where `s = ⌈(1 - δ) n⌉`; then `δ n` is `n - s` (`= ⌊δ n⌋` for `0 ≤ δ ≤ 1`) |
+| `c` is an `α`-pretender; `α` is MCA-bad (Definition 5.1) | `R.IsPretender' u₁ u₂ s α c`; `R.MCABad' u₁ u₂ s α` |
+| DEEP-MCA-bad challenge (Definition 5.2) | `R.DeepBad u₁ u₂ s z b α` |
+| `A_{z, b₁, b₂}`; `|A_z|` | `R.hits u₁ u₂ s z b`; `R.maxHits u₁ u₂ s z` |
+| `C⁺` is `(δ, L)`-list decodable | `R.ListDecodable' s L`, which counts polynomials |
 | Definition 5.4, a parameterized line `θ(α) = F_θ + α G_θ` | `D θ(α) = P + α Q`, with `F_θ = P/D`, `G_θ = Q/D` |
 | `A_θ^pret` of Lemma 5.5 | `R.lineHits u₁ u₂ s D P Q` |
 | `U((α_i, v_i)_{i ∈ [3]})` | `defect α₁ v₁ α₂ v₂ α₃ v₃` |
@@ -145,16 +183,17 @@ exactly.
 
 **Plan.** The first section has facts on the polynomials of bounded degree (`mem_polysLT` and
 three more), on the challenges (`eval_chal`, `chal_injective`, `eq_of_eval_chal_eq`), and the
-arithmetic at the end of the proof of Lemma 5.5 (`pair_count_arith`). The section `Lemma33`
-proves Lemma 5.5: `affine_line_pairs` is its second case, and `affine_line` is the lemma. The
-section `TheU` has the polynomial `U` of the proof of Theorem 5.3 (`defect`) and its first two
+arithmetic at the end of the proof of Lemma 5.5 (`pair_count_arith`). The section `Forms` has the
+forms of the definitions with an integer agreement threshold. The section `Lemma33` proves
+Lemma 5.5: `affine_line_pairs` is its second case, and `affine_line` is the lemma. The section
+`TheU` has the polynomial `U` of the proof of Theorem 5.3 (`defect`) and its first two
 properties. The section `Counting` follows the proof of Theorem 5.3: a chosen pretender for each
 DEEP-MCA-bad challenge (`pt`); the bound on `|T_z|` (`card_collinear_le`, `card_goodTriples`,
 `card_goodTriples_le`); the double count over the pretender points (`card_pretPts`,
 `sum_card_consTriples`); the theorem for given answers (`affine_main_gen_nat`,
-`affine_main_gen`); and the theorem with the maximal `A_z` (`affine_main_nat_proof`,
-`affine_main_proof`, `fold_challenge_le_proof`). The last section, `WithDelta`, proves the
-theorem with `δ` (`affine_main_delta_proof`).
+`affine_main_gen`); and the theorem with the maximal `A_z` (`affine_main_count`,
+`affine_main_int`, `fold_challenge_le_int`). The last section, `Paper`, relates the forms to the
+definitions of the paper and proves the statements of `BEEP/Affine/Theorem.lean`.
 -/
 
 -- `open Finset Polynomial` lets us write `univ`, `card_le_card`, `C`, `X`, `eval_add`, ... instead
@@ -167,8 +206,8 @@ open Finset Polynomial
 set_option linter.unusedSectionVars false
 
 -- From here to the end of the file, definitions may use non-constructive ingredients (the axiom
--- of choice in `pt`, real numbers in `affine_main_proof`), so Lean does not try to compile them
--- into executable code.
+-- of choice in `pt`, classical logic in `hits`, real numbers in `affine_main_int`), so Lean does
+-- not try to compile them into executable code.
 noncomputable section
 
 -- All names defined below get the prefix `BEEP.Affine.` (e.g. `BEEP.Affine.Setup.affine_line`),
@@ -279,8 +318,8 @@ theorem eq_of_eval_chal_eq {α β : F × F} {y₁ y₂ : F} (hy : y₁ ≠ y₂)
 
 /-- The arithmetic at the end of the proof of Lemma 5.5: if `a · r (r - 1) ≤ d (d - 1)` with
 `r = max 2 (d - e)`, then `a ≤ (e + 2)(e + 1)/2`. -/
--- In the lemma, `a` is the number of pretenders on the line, `d = |D|` and `e = n - s` (`δ n` in the
--- paper). The paper splits into `|D| ≤ δ n + 2` and `|D| > δ n + 2`, and so do we.
+-- In the lemma, `a` is the number of pretenders on the line, `d = |D|` and `e = n - s` (`δ n` in
+-- the paper). The paper splits into `|D| ≤ δ n + 2` and `|D| > δ n + 2`, and so do we.
 theorem pair_count_arith {a d e : ℕ}
     (h : a * (max 2 (d - e) * (max 2 (d - e) - 1)) ≤ d * (d - 1)) :
     a ≤ (e + 2) * (e + 1) / 2 := by
@@ -327,15 +366,78 @@ theorem pair_count_arith {a d e : ℕ}
 namespace Setup
 
 -- `R` is the data of Section 5.1. Every definition and theorem below that mentions `R` takes it as
--- its first explicit argument, written with a dot: `R.affineFold`, `R.IsPretender`, ...
+-- its first explicit argument, written with a dot: `R.affineFold`, `R.IsPretender'`, ...
 variable (R : Setup F ι)
 
--- The values of the weights at a point `y`.
-theorem eval_lam₁ (α : F × F) (y : F) : (R.lam₁ α).eval y = R.a₁ + R.d₁ * (chal α).eval y := by
-  simp only [lam₁, eval_add, eval_mul, eval_C]
+/-! ### The forms of the definitions that the proofs use -/
 
-theorem eval_lam₂ (α : F × F) (y : F) : (R.lam₂ α).eval y = R.a₂ + R.d₂ * (chal α).eval y := by
-  simp only [lam₂, eval_add, eval_mul, eval_C]
+-- The definitions of `BEEP/Affine/Defs.lean` with an integer agreement threshold `s` in place of
+-- `(1 - δ) n`: an agreement set has at least `s` elements. Since the size of a set is an integer,
+-- `|S| ≥ (1 - δ) n` says the same as `|S| ≥ s` for `s = ⌈(1 - δ) n⌉`; the section `Paper` at the
+-- end of the file proves that the forms below are then the definitions of the paper. With `s`,
+-- the paper's `δ n` becomes `n - s`.
+
+section Forms
+
+-- In this section `u₁ u₂` are the two words, and `s` is the agreement threshold (the paper's
+-- `(1 - δ) n`). Round brackets make them explicit arguments.
+variable (u₁ u₂ : ι → F) (s : ℕ)
+
+/-- `c ∈ C⁺` is an `α`-pretender, for the agreement threshold `s`: the affine fold and `c` agree
+on a set `S` of size at least `s` such that `(u₁, u₂)` does not have Correlated Agreement with
+`C_θ^{≡2}` over `S` up to one position. For `s = ⌈(1 - δ) n⌉` this is
+`R.IsPretender u₁ u₂ δ α c` (`isPretender_iff`). -/
+def IsPretender' (α : F × F) (c : F[X]) : Prop :=
+  c ∈ degreeLT F (R.ℓ + 1) ∧
+    ∃ S : Finset ι, s ≤ S.card ∧ (∀ i ∈ S, c.eval (R.x i) = R.affineFold u₁ u₂ α i) ∧
+      ¬ R.CAUpToOne u₁ u₂ S
+
+/-- The challenge `α` is MCA-bad, for the agreement threshold `s`: there exists an
+`α`-pretender. -/
+def MCABad' (α : F × F) : Prop := ∃ c, R.IsPretender' u₁ u₂ s α c
+
+/-- `α` is a DEEP-MCA-bad challenge with respect to `z, b₁, b₂` and `u₁, u₂`, for the agreement
+threshold `s`: `α` is MCA-bad and some `α`-pretender `c` is such that `(α, c)` is consistent with
+`(z, b₁, b₂)`. For `s = ⌈(1 - δ) n⌉` this is `R.DeepMCABad u₁ u₂ δ z b α`
+(`deepMCABad_iff_deepBad`). -/
+def DeepBad {m : ℕ} (z : Fin m → F) (b : (Fin m → F) × (Fin m → F)) (α : F × F) : Prop :=
+  R.MCABad' u₁ u₂ s α ∧ ∃ c, R.IsPretender' u₁ u₂ s α c ∧ R.Consistent z b α c
+
+/-- `C⁺` is list decodable with list size `L` at agreement `s`: every word `w` agrees on at least
+`s` positions with at most `L` codewords of `C⁺` (counted through their polynomials).
+`R.ListDecodable δ L` gives this for `s = ⌈(1 - δ) n⌉` when `ℓ + 1 ≤ n`
+(`listDecodable'_of_listDecodable`). -/
+def ListDecodable' (L : ℕ) : Prop :=
+  ∀ w : ι → F, ((polysLT F (R.ℓ + 1)).filter fun c =>
+    s ≤ (univ.filter fun i => c.eval (R.x i) = w i).card).card ≤ L
+
+end Forms
+
+section FormsHits
+
+-- The two words, the agreement threshold, and the number `m` of samples.
+variable (u₁ u₂ : ι → F) (s : ℕ) {m : ℕ}
+
+/-- The set `A_{z, b₁, b₂}` of Theorem 5.3, for the agreement threshold `s`: the DEEP-MCA-bad
+challenges with respect to `z` and `b = (b₁, b₂)`, two vectors of `F^m`. -/
+def hits (z : Fin m → F) (b : (Fin m → F) × (Fin m → F)) : Finset (F × F) :=
+  univ.filter fun α => R.DeepBad u₁ u₂ s z b α
+
+/-- `|A_z|` of Theorem 5.3, for the agreement threshold `s`: the largest `|A_{z, b₁, b₂}|` over
+all `(b₁, b₂)`, for a fixed `z`. For `s = ⌈(1 - δ) n⌉` this is `R.maxDeepBad u₁ u₂ δ z`
+(`maxDeepBad_eq`). -/
+-- `univ.sup f` is the largest value of `f b` over all `b` (Mathlib's `Finset.sup`).
+def maxHits (z : Fin m → F) : ℕ :=
+  univ.sup fun b : (Fin m → F) × (Fin m → F) => (R.hits u₁ u₂ s z b).card
+
+end FormsHits
+
+-- The values of the weights at a point `y`.
+theorem eval_θ₁ (α : F × F) (y : F) : (R.θ₁ α).eval y = R.a₁ + R.d₁ * (chal α).eval y := by
+  simp only [θ₁, eval_add, eval_mul, eval_C]
+
+theorem eval_θ₂ (α : F × F) (y : F) : (R.θ₂ α).eval y = R.a₂ + R.d₂ * (chal α).eval y := by
+  simp only [θ₂, eval_add, eval_mul, eval_C]
 
 /-! ### Lemma 5.5: a parameterized line contains few pretenders -/
 
@@ -345,7 +447,7 @@ section Lemma33
 variable (u₁ u₂ : ι → F) (s : ℕ)
 
 /-- The step behind "linearly dependent" in the proof of Lemma 5.5: if two challenges give fold
-equations `λ₁(α)(x) ε₁ + λ₂(α)(x) ε₂ = 0` at one position, with `(ε₁, ε₂) ≠ (0, 0)`, then the two
+equations `θ₁(α)(x) ε₁ + θ₂(α)(x) ε₂ = 0` at one position, with `(ε₁, ε₂) ≠ (0, 0)`, then the two
 challenges take the same value at `x`. Here `A = α(x)` and `B = α'(x)`, and in the lemma
 `(ε₁, ε₂) = (u₁(i) - F₁(x_i), u₂(i) - F₂(x_i))`. -/
 theorem eq_of_two_folds {A B ε₁ ε₂ : F} (hε : ¬ (ε₁ = 0 ∧ ε₂ = 0))
@@ -368,12 +470,12 @@ theorem eq_of_two_folds {A B ε₁ ε₂ : F} (hε : ¬ (ε₁ = 0 ∧ ε₂ = 0
       linear_combination (R.a₁ + R.d₁ * A) * hB - (R.a₁ + R.d₁ * B) * hA
     exact (mul_eq_zero.mp h).resolve_left hk
 
-/-- **Lemma 5.5, second case.** If `(F₁, F₂) ∈ C_λ^{≡2}`, then at most `(n - s + 2)(n - s + 1)/2`
-challenges `α` make `λ₁(α) F₁ + λ₂(α) F₂` an `α`-pretender. -/
+/-- **Lemma 5.5, second case.** If `(F₁, F₂) ∈ C_θ^{≡2}`, then at most `(n - s + 2)(n - s + 1)/2`
+challenges `α` make `θ₁(α) F₁ + θ₂(α) F₂` an `α`-pretender. -/
 -- (In the paper, `(δ n + 2)(δ n + 1)/2`.)
 theorem affine_line_pairs {F₁ F₂ : F[X]} (hF : R.Pairs F₁ F₂) :
     (univ.filter fun α : F × F =>
-        R.IsPretender u₁ u₂ s α (R.lam₁ α * F₁ + R.lam₂ α * F₂)).card ≤
+        R.IsPretender' u₁ u₂ s α (R.θ₁ α * F₁ + R.θ₂ α * F₂)).card ≤
       (Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2 := by
   -- Idea (the paper's proof): each counted `α` has an agreement set `S α`, and `T α = S α ∩ D`
   -- has at least `max 2 (|D| - (n - s))` elements, where `D` is the set of positions where
@@ -382,14 +484,14 @@ theorem affine_line_pairs {F₁ F₂ : F[X]} (hF : R.Pairs F₁ F₂) :
   -- the ordered pairs of `D`. Counting these pairs gives the bound.
   -- `A`: the challenges counted in the statement (the goal becomes `#A ≤ ...`).
   set A := univ.filter fun α : F × F =>
-    R.IsPretender u₁ u₂ s α (R.lam₁ α * F₁ + R.lam₂ α * F₂) with hA
+    R.IsPretender' u₁ u₂ s α (R.θ₁ α * F₁ + R.θ₂ α * F₂) with hA
   -- `D`: the positions `i` where `(u₁(i), u₂(i)) ≠ (F₁(x_i), F₂(x_i))`.
   set D : Finset ι := univ.filter fun i =>
     ¬ (u₁ i = F₁.eval (R.x i) ∧ u₂ i = F₂.eval (R.x i)) with hD
   -- For each `α ∈ A`, the definition of pretender gives a set `S` of size at least `s`, on which
   -- the line and the fold agree, and over which there is no CA up to one position.
   have hex : ∀ α ∈ A, ∃ S : Finset ι, s ≤ S.card ∧
-      (∀ i ∈ S, (R.lam₁ α * F₁ + R.lam₂ α * F₂).eval (R.x i) = R.affineFold u₁ u₂ α i) ∧
+      (∀ i ∈ S, (R.θ₁ α * F₁ + R.θ₂ α * F₂).eval (R.x i) = R.affineFold u₁ u₂ α i) ∧
         ¬ R.CAUpToOne u₁ u₂ S :=
     -- (`(mem_filter.mp hα).2` is the pretender property, and its `.2` is the part `∃ S, ...`.)
     fun α hα => (mem_filter.mp hα).2.2
@@ -447,8 +549,8 @@ theorem affine_line_pairs {F₁ F₂ : F[X]} (hF : R.Pairs F₁ F₂) :
     have eα := (hS α hα).2.1 i hiα.1
     have eβ := (hS β hβ).2.1 i hiβ.1
     -- ... with everything evaluated at `x_i`:
-    -- `λ₁(α)(x_i) F₁(x_i) + λ₂(α)(x_i) F₂(x_i) = λ₁(α)(x_i) u₁(i) + λ₂(α)(x_i) u₂(i)`.
-    simp only [affineFold, eval_add, eval_mul, eval_lam₁, eval_lam₂] at eα eβ
+    -- `θ₁(α)(x_i) F₁(x_i) + θ₂(α)(x_i) F₂(x_i) = θ₁(α)(x_i) u₁(i) + θ₂(α)(x_i) u₂(i)`.
+    simp only [affineFold, eval_add, eval_mul, eval_θ₁, eval_θ₂] at eα eβ
     -- These are the two equations of `eq_of_two_folds`, after moving everything to one side.
     exact R.eq_of_two_folds hε (by linear_combination -eα) (by linear_combination -eβ)
   -- (3') So two distinct challenges of `A` share at most one position of `D`: two shared
@@ -504,7 +606,7 @@ theorem affine_line_pairs {F₁ F₂ : F[X]} (hF : R.Pairs F₁ F₂) :
 -- `F_θ = P/D` and `G_θ = Q/D`. Every pair of rational functions has this form, with a common
 -- denominator `D ≠ 0`, and for `D ≠ 0` the polynomial `c` with `D c = P + α Q` is unique.
 def lineHits (D P Q : F[X]) : Finset (F × F) :=
-  univ.filter fun α => ∃ c, R.IsPretender u₁ u₂ s α c ∧ D * c = P + chal α * Q
+  univ.filter fun α => ∃ c, R.IsPretender' u₁ u₂ s α c ∧ D * c = P + chal α * Q
 
 /-- **Lemma 5.5.** A parameterized line contains at most `max(q, (n - s + 2)(n - s + 1)/2)`
 pretenders: for `D ≠ 0`, at most that many challenges `α` have an `α`-pretender `c` with
@@ -520,8 +622,8 @@ theorem affine_line {D : F[X]} (hD : D ≠ 0) (P Q : F[X]) :
     -- (`inv_mul_cancel₀`), and `C 1 = 1` (`C_1`).
     rw [show C R.a₁ * C R.d₂ - C R.a₂ * C R.d₁ = C (R.a₁ * R.d₂ - R.a₂ * R.d₁) by
       simp only [map_sub, map_mul], ← C_mul, inv_mul_cancel₀ hdet, C_1]
-  -- The paper distinguishes whether the line is `α ↦ λ₁(α) F₁ + λ₂(α) F₂` with
-  -- `(F₁, F₂) ∈ C_λ^{≡2}`. In polynomial terms: whether `P = D f` and `Q = D g` with `f ∈ C⁺` and
+  -- The paper distinguishes whether the line is `α ↦ θ₁(α) F₁ + θ₂(α) F₂` with
+  -- `(F₁, F₂) ∈ C_θ^{≡2}`. In polynomial terms: whether `P = D f` and `Q = D g` with `f ∈ C⁺` and
   -- `g ∈ C`, so that the line is `θ(α) = f + α g`.
   by_cases hpoly : ∃ f ∈ degreeLT F (R.ℓ + 1), ∃ g ∈ degreeLT F R.ℓ, P = D * f ∧ Q = D * g
   · -- Second case of the paper: the line is `θ(α) = f + α g`. Substitute `P = D f`, `Q = D g`.
@@ -532,7 +634,7 @@ theorem affine_line {D : F[X]} (hD : D ≠ 0) (P Q : F[X]) :
     -- `F₁ = det⁻¹ (d₂ f - a₂ g)` and `F₂ = det⁻¹ (a₁ g - d₁ f)`.
     set F₁ := C (R.a₁ * R.d₂ - R.a₂ * R.d₁)⁻¹ * (C R.d₂ * f - C R.a₂ * g) with hF₁
     set F₂ := C (R.a₁ * R.d₂ - R.a₂ * R.d₁)⁻¹ * (C R.a₁ * g - C R.d₁ * f) with hF₂
-    -- `(F₁, F₂) ∈ C_λ^{≡2}`.
+    -- `(F₁, F₂) ∈ C_θ^{≡2}`.
     have hpairs : R.Pairs F₁ F₂ := by
       refine ⟨?_, ?_, ?_⟩
       · -- `F₁ ∈ C⁺`: write the products by constants as scalar multiples (`smul_eq_C_mul`, from
@@ -550,11 +652,11 @@ theorem affine_line {D : F[X]} (hD : D ≠ 0) (P Q : F[X]) :
           linear_combination g * hk
         rw [hsum]
         exact hg
-    -- The line is `α ↦ λ₁(α) F₁ + λ₂(α) F₂`: `λ₁(α) F₁ + λ₂(α) F₂ = f + α g` for every `α`.
-    have hline : ∀ α : F × F, R.lam₁ α * F₁ + R.lam₂ α * F₂ = f + chal α * g := by
+    -- The line is `α ↦ θ₁(α) F₁ + θ₂(α) F₂`: `θ₁(α) F₁ + θ₂(α) F₂ = f + α g` for every `α`.
+    have hline : ∀ α : F × F, R.θ₁ α * F₁ + R.θ₂ α * F₂ = f + chal α * g := by
       intro α
       rw [hF₁, hF₂]
-      simp only [lam₁, lam₂]
+      simp only [θ₁, θ₂]
       linear_combination (f + chal α * g) * hk
     -- So the counted challenges are among those of `affine_line_pairs`, whose bound is the second
     -- term of the maximum (`le_max_of_le_right`).
@@ -564,7 +666,7 @@ theorem affine_line {D : F[X]} (hD : D ≠ 0) (P Q : F[X]) :
     obtain ⟨c, hc, hDc⟩ := (mem_filter.mp hα).2
     -- Cancelling `D ≠ 0` (`mul_left_cancel₀`): `c = f + α g`.
     have hceq : c = f + chal α * g := mul_left_cancel₀ hD (by rw [hDc]; ring)
-    -- So `c = λ₁(α) F₁ + λ₂(α) F₂`, and `α` is counted by `affine_line_pairs`.
+    -- So `c = θ₁(α) F₁ + θ₂(α) F₂`, and `α` is counted by `affine_line_pairs`.
     simp only [mem_filter, mem_univ, true_and]
     rw [hline α, ← hceq]
     exact hc
@@ -717,12 +819,12 @@ theorem eval_defect_eq_zero {m : ℕ} {z : Fin m → F} {b : (Fin m → F) × (F
     {α₁ α₂ α₃ : F × F} {v₁ v₂ v₃ : F[X]} (h₁ : R.Consistent z b α₁ v₁)
     (h₂ : R.Consistent z b α₂ v₂) (h₃ : R.Consistent z b α₃ v₃) (j : Fin m) :
     (defect α₁ v₁ α₂ v₂ α₃ v₃).eval (z j) = 0 := by
-  -- The three consistency equations at `z_j`, with the weights evaluated (`eval_lam₁`, ...):
+  -- The three consistency equations at `z_j`, with the weights evaluated (`eval_θ₁`, ...):
   -- `v_i(z_j) = (a₁ + d₁ α_i(z_j)) b₁(j) + (a₂ + d₂ α_i(z_j)) b₂(j)`.
   have e₁ := h₁ j
   have e₂ := h₂ j
   have e₃ := h₃ j
-  simp only [eval_lam₁, eval_lam₂] at e₁ e₂ e₃
+  simp only [eval_θ₁, eval_θ₂] at e₁ e₂ e₃
   -- Evaluation is multiplicative (`eval_mul`) and additive (`eval_sub`): this is the property of
   -- the zero evader that the paper uses.
   simp only [defect, eval_sub, eval_mul]
@@ -737,25 +839,25 @@ section Counting
 -- The words, the threshold, the number `m` of samples, and a choice `B` of the vectors `b₁, b₂`
 -- for every `z ∈ F^m`: `B z = (b₁, b₂)`. We call `b₁, b₂` the answers, since in a protocol they
 -- are the prover's answers to the samples `z`; here `B` is any function. Theorem 5.3 is about
--- `|A_z|`, the largest `|A_{z, b₁, b₂}|` (`maxHits` of `Defs.lean`), and it follows from the case
--- of a `B` that attains this maximum at every `z` (`exists_worst_answers` below).
+-- `|A_z|`, the largest `|A_{z, b₁, b₂}|` (`maxHits`, in the section `Forms`), and it follows from
+-- the case of a `B` that attains this maximum at every `z` (`exists_worst_answers` below).
 variable (u₁ u₂ : ι → F) (s : ℕ) {m : ℕ} (B : (Fin m → F) → (Fin m → F) × (Fin m → F))
 
 /-- A chosen consistent pretender at the challenge `α` (junk if there is none): the paper's
-`c_α` in the proof of Lemma 3.10, used in the third step of the proof of Theorem 5.3. -/
+`c_α` in the proof of Lemma 3.11, used in the third step of the proof of Theorem 5.3. -/
 def pt (z : Fin m → F) (α : F × F) : F[X] :=
   -- `if h : P then x else y` is `x` if `P` holds and `y` otherwise; in the first branch `h` is a
   -- proof of `P`. From `h : ∃ c, ...` the axiom of choice gives a witness, `h.choose`.
-  if h : ∃ c, R.IsPretender u₁ u₂ s α c ∧ R.Consistent z (B z) α c then h.choose else 0
+  if h : ∃ c, R.IsPretender' u₁ u₂ s α c ∧ R.Consistent z (B z) α c then h.choose else 0
 
 /-- At a DEEP-MCA-bad challenge, the chosen point is a consistent pretender. -/
 theorem pt_spec {z : Fin m → F} {α : F × F} (hα : α ∈ R.hits u₁ u₂ s z (B z)) :
-    R.IsPretender u₁ u₂ s α (R.pt u₁ u₂ s B z α) ∧
+    R.IsPretender' u₁ u₂ s α (R.pt u₁ u₂ s B z α) ∧
       R.Consistent z (B z) α (R.pt u₁ u₂ s B z α) := by
   -- `α ∈ hits` unfolds to `DeepBad`, whose second part is the `∃ c, ...` that we need.
-  have h : ∃ c, R.IsPretender u₁ u₂ s α c ∧ R.Consistent z (B z) α c := (mem_filter.mp hα).2.2
-  -- Unfold `pt` and take the first branch of the `if` (`dif_pos h`): the point is `h.choose`.
-  rw [pt, dif_pos h]
+  have h : ∃ c, R.IsPretender' u₁ u₂ s α c ∧ R.Consistent z (B z) α c := (mem_filter.mp hα).2.2
+  -- Unfold `pt` and take the first branch of the `if` (`dite_eq_left h`): the point is `h.choose`.
+  rw [pt, dite_eq_left h]
   -- `h.choose_spec` says that `h.choose` has the property required in `h`.
   exact h.choose_spec
 
@@ -822,7 +924,7 @@ def goodTriples (z : Fin m → F) : Finset ((F × F) × (F × F) × (F × F)) :=
 /-- **The third step of the proof of Theorem 5.3.** With `h = |A_{z,b₁,b₂}|` DEEP-MCA-bad challenges
 there are at least `h (h - 1) (h - N)` ordered triples of distinct ones whose chosen points have
 `U ≠ 0`. -/
--- (This is the paper's `|A_z| (|A_z| - 1) (|A_z| - N) ≤ |T_z|`, the analogue of Lemma 3.10; the
+-- (This is the paper's `|A_z| (|A_z| - 1) (|A_z| - N) ≤ |T_z|`, the analogue of Lemma 3.11; the
 -- triples are mapped into `T_z` by `card_goodTriples_le` below. The proof is that of Claim 3 of
 -- `Lemma1.lean`.)
 theorem card_goodTriples (z : Fin m → F) :
@@ -898,11 +1000,11 @@ theorem card_goodTriples (z : Fin m → F) :
 
 /-- The set `P` of the proof of Theorem 5.3: the pairs `(α, c)` with `c` an `α`-pretender. -/
 def pretPts : Finset ((F × F) × F[X]) :=
-  ((univ : Finset (F × F)) ×ˢ polysLT F (R.ℓ + 1)).filter fun p => R.IsPretender u₁ u₂ s p.1 p.2
+  ((univ : Finset (F × F)) ×ˢ polysLT F (R.ℓ + 1)).filter fun p => R.IsPretender' u₁ u₂ s p.1 p.2
 
 /-- `|P| ≤ q² L`: for each of the `q²` challenges, the pretenders are codewords of `C⁺` that agree
 with the affine fold on at least `s` positions, and there are at most `L` of them. -/
-theorem card_pretPts (L : ℕ) (hL : R.ListDecodable s L) :
+theorem card_pretPts (L : ℕ) (hL : R.ListDecodable' s L) :
     (R.pretPts u₁ u₂ s).card ≤ Fintype.card F ^ 2 * L := by
   -- Sort the points by their challenge `α = p.1` (`card_eq_sum_card_fiberwise`).
   rw [card_eq_sum_card_fiberwise (f := Prod.fst) (t := univ) (fun _ _ => mem_univ _)]
@@ -917,7 +1019,7 @@ theorem card_pretPts (L : ℕ) (hL : R.ListDecodable s L) :
           -- size at least `s`, so on at least `s` positions.
           intro p hp
           simp only [pretPts, coe_filter, mem_filter, mem_product, mem_univ, true_and,
-            Set.mem_setOf_eq] at hp ⊢
+            Set.mem_ofPred_eq] at hp ⊢
           obtain ⟨⟨hpoly, -, S, hS, hagree, -⟩, hα⟩ := hp
           refine ⟨hpoly, hS.trans (card_le_card fun i hi => ?_)⟩
           rw [mem_filter]
@@ -925,7 +1027,7 @@ theorem card_pretPts (L : ℕ) (hL : R.ListDecodable s L) :
         · -- It is injective: `p.2 = p'.2` and `p.1 = α = p'.1` give `p = p'`.
           intro p hp p' hp' h
           simp only [pretPts, coe_filter, mem_filter, mem_product, mem_univ, true_and,
-            Set.mem_setOf_eq] at hp hp'
+            Set.mem_ofPred_eq] at hp hp'
           exact Prod.ext (hp.2.trans hp'.2.symm) h
     -- `∑_{α ∈ F × F} L = q² L` (`Fintype.card_prod`: `#(F × F) = q · q`).
     _ = Fintype.card F ^ 2 * L := by
@@ -1011,7 +1113,7 @@ theorem card_goodTriples_le (z : Fin m → F) :
   · -- It lands in `consTriples`. Let `t = (a, b, c)` be good: `a, b, c` are DEEP-MCA-bad
     -- (`h₁ h₂ h₃`), distinct (`hne₁ hne₂ hne₃`), and `U ≠ 0` (`hdef`).
     intro t ht
-    simp only [goodTriples, coe_filter, mem_product, Set.mem_setOf_eq] at ht
+    simp only [goodTriples, coe_filter, mem_product, Set.mem_ofPred_eq] at ht
     obtain ⟨⟨h₁, h₂, h₃⟩, hne₁, hne₂, hne₃, hdef⟩ := ht
     -- The three chosen points are consistent pretenders.
     have s₁ := R.pt_spec u₁ u₂ s B h₁
@@ -1019,7 +1121,7 @@ theorem card_goodTriples_le (z : Fin m → F) :
     have s₃ := R.pt_spec u₁ u₂ s B h₃
     -- Unfold what membership in `consTriples` requires ...
     simp only [consTriples, triples, pretPts, coe_filter, mem_filter, mem_product, mem_univ,
-      true_and, Set.mem_setOf_eq]
+      true_and, Set.mem_ofPred_eq]
     -- ... and supply it: each polynomial is in `polysLT` (`mem_polysLT`, from the first part of
     -- the pretender property) and is a pretender, the challenges are distinct, `U ≠ 0`, and the
     -- points are consistent.
@@ -1041,7 +1143,7 @@ theorem cubic_mono {t h N : ℕ} (hth : t ≤ h) : t * (t - 1) * (t - N) ≤ h *
 `C⁺` is list decodable with list size `L` at agreement `s`, then for every `t` and every choice of
 answers `B`, the number `K` of `z ∈ F^m` with at least `t` DEEP-MCA-bad challenges satisfies
 `t (t - 1) (t - N) K ≤ (q² L)³ (ℓ + 1)^m`. For `t ≤ N` the left-hand side is `0`. -/
-theorem affine_main_gen_nat (L t : ℕ) (hL : R.ListDecodable s L) :
+theorem affine_main_gen_nat (L t : ℕ) (hL : R.ListDecodable' s L) :
     t * (t - 1) *
         (t - max (Fintype.card F) ((Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2)) *
         (univ.filter fun z : Fin m → F => t ≤ (R.hits u₁ u₂ s z (B z)).card).card ≤
@@ -1082,7 +1184,7 @@ theorem affine_main_gen_nat (L t : ℕ) (hL : R.ListDecodable s L) :
 `Pr[z has at least t DEEP-MCA-bad challenges] ≤ (q² L)³ ((ℓ + 1)/q)^m / (t (t - 1) (t - N))`. The
 probability is written as the number of such `z` divided by `q^m`, and the denominator
 `t (t - 1) (t - N)` is computed in `ℝ` (it is positive). -/
-theorem affine_main_gen (L t : ℕ) (hL : R.ListDecodable s L)
+theorem affine_main_gen (L t : ℕ) (hL : R.ListDecodable' s L)
     (ht : max (Fintype.card F) ((Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2) + 1 ≤
       t) :
     ((univ.filter fun z : Fin m → F => t ≤ (R.hits u₁ u₂ s z (B z)).card).card : ℝ) /
@@ -1158,9 +1260,11 @@ theorem exists_worst_answers :
   obtain ⟨b, hb⟩ := Classical.axiom_of_choice (R.exists_eq_maxHits u₁ u₂ s (m := m))
   exact ⟨b, hb⟩
 
-/-- **Proof of `affine_main_nat`** (Theorem 5.3, counting form). `BEEP/Affine/Theorem.lean` states
-this theorem again, under the name `affine_main_nat`, and explains it. -/
-theorem affine_main_nat_proof (L t : ℕ) (hL : R.ListDecodable s L) :
+/-- **Theorem 5.3, counting form, for the agreement threshold `s`.** For every `t`,
+`t (t - 1) (t - N) · #{z ∈ F^m | |A_z| ≥ t} ≤ (q² L)³ (ℓ + 1)^m`, where
+`N = max(q, (n - s + 2)(n - s + 1)/2)`. The subtractions are those of `ℕ`, so for `t ≤ N` the
+left-hand side is `0`. -/
+theorem affine_main_count (L t : ℕ) (hL : R.ListDecodable' s L) :
     t * (t - 1) *
         (t - max (Fintype.card F) ((Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2)) *
         (univ.filter fun z : Fin m → F => t ≤ R.maxHits u₁ u₂ s z).card ≤
@@ -1172,10 +1276,12 @@ theorem affine_main_nat_proof (L t : ℕ) (hL : R.ListDecodable s L) :
   -- This is `affine_main_gen_nat` for the choice `B'`.
   exact R.affine_main_gen_nat u₁ u₂ s B' L t hL
 
-/-- **Proof of `affine_main`** (Theorem 5.3 with the integer agreement threshold `s`).
-`BEEP/Affine/Theorem.lean` states this theorem again, under the name `affine_main`, and explains it.
--/
-theorem affine_main_proof (L t : ℕ) (hL : R.ListDecodable s L)
+/-- **Theorem 5.3, for the agreement threshold `s`.** Let `N = max(q, (n - s + 2)(n - s + 1)/2)`,
+and let `C⁺` be list decodable with list size `L` at agreement `s`. Then for every integer
+`t ≥ N + 1` and `z` uniform in `F^m`,
+`Pr[|A_z| ≥ t] ≤ (q² L)³ ((ℓ + 1)/q)^m / (t (t - 1) (t - N))`. `affine_main_proof` is the theorem as
+the paper states it. -/
+theorem affine_main_int (L t : ℕ) (hL : R.ListDecodable' s L)
     (ht : max (Fintype.card F) ((Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2) + 1 ≤
       t) :
     ((univ.filter fun z : Fin m → F => t ≤ R.maxHits u₁ u₂ s z).card : ℝ) /
@@ -1184,16 +1290,16 @@ theorem affine_main_proof (L t : ℕ) (hL : R.ListDecodable s L)
         ((t : ℝ) * ((t : ℝ) - 1) * ((t : ℝ) -
           ((max (Fintype.card F) ((Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2) :
             ℕ) : ℝ))) := by
-  -- A worst-case choice `B'`, as in `affine_main_nat`.
+  -- A worst-case choice `B'`, as in `affine_main_count`.
   obtain ⟨B', hB'⟩ := R.exists_worst_answers u₁ u₂ s (m := m)
   simp only [← hB']
   -- This is `affine_main_gen` for the choice `B'`.
   exact R.affine_main_gen u₁ u₂ s B' L t hL ht
 
-/-- **Proof of `fold_challenge_le`** (how Theorem 5.3 is used: the fold challenge).
-`BEEP/Affine/Theorem.lean` states this theorem again, under the name `fold_challenge_le`, and
-explains it. -/
-theorem fold_challenge_le_proof (z : Fin m → F) (b : (Fin m → F) × (Fin m → F)) (t : ℕ)
+/-- **How Theorem 5.3 is used (the fold challenge), for the agreement threshold `s`.** If
+`|A_z| < t`, then for every `b = (b₁, b₂)`, a uniform challenge is DEEP-MCA-bad with respect to
+`z, b₁, b₂` with probability at most `(t - 1)/q²`. -/
+theorem fold_challenge_le_int (z : Fin m → F) (b : (Fin m → F) × (Fin m → F)) (t : ℕ)
     (hz : R.maxHits u₁ u₂ s z < t) :
     ((univ.filter fun α : F × F => R.DeepBad u₁ u₂ s z b α).card : ℝ) /
         (Fintype.card (F × F) : ℝ) ≤ ((t : ℝ) - 1) / (Fintype.card F : ℝ) ^ 2 := by
@@ -1213,9 +1319,9 @@ theorem fold_challenge_le_proof (z : Fin m → F) (b : (Fin m → F) × (Fin m �
 
 end Counting
 
-/-! ### Theorem 5.3 with the proximity parameter `δ` -/
+/-! ### Theorem 5.3 as the paper states it -/
 
-section WithDelta
+section Paper
 
 -- In this section `u₁ u₂` are the words and `m` is the number of samples.
 variable (u₁ u₂ : ι → F) {m : ℕ}
@@ -1250,22 +1356,60 @@ theorem card_close_rsWords {k : ℕ} (hk : k ≤ Fintype.card ι) (P : (ι → F
   -- The map is injective on the filter, since it is injective on all of `polysLT F k`.
   exact Set.InjOn.mono (coe_subset.mpr (filter_subset _ _)) (R.eval_injOn hk)
 
-/-- With `s = ⌈(1 - δ) n⌉`, the pretenders of `IsPretender` are those of Definition 5.1, with
-agreement sets of size at least `(1 - δ) n`. -/
-theorem isPretender_ceil_iff (δ : ℝ) (α : F × F) (c : F[X]) :
-    R.IsPretender u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ α c ↔
-      c ∈ degreeLT F (R.ℓ + 1) ∧ ∃ S : Finset ι, (1 - δ) * Fintype.card ι ≤ S.card ∧
-        (∀ i ∈ S, c.eval (R.x i) = R.affineFold u₁ u₂ α i) ∧ ¬ R.CAUpToOne u₁ u₂ S := by
-  -- `Nat.ceil_le : ⌈y⌉₊ ≤ k ↔ y ≤ k`.
-  simp only [IsPretender, Nat.ceil_le]
+/-! #### The forms are the definitions of the paper -/
 
-/-- The list decodability of Theorem 5.3, "`C⁺` is `(δ, L)`-list decodable": if every word has at
-most `L` codewords of `C⁺` at relative Hamming distance at most `δ` (at most `δ n` positions where
-they differ), then `C⁺` is list decodable with list size `L` at agreement `⌈(1 - δ) n⌉`. -/
-theorem listDecodable_of_delta {δ : ℝ} {L : ℕ} (hn : R.ℓ + 1 ≤ Fintype.card ι)
-    (hL : ∀ w : ι → F, ((R.rsWords (R.ℓ + 1)).filter fun c =>
-      ((univ.filter fun i => c i ≠ w i).card : ℝ) ≤ δ * Fintype.card ι).card ≤ L) :
-    R.ListDecodable ⌈(1 - δ) * Fintype.card ι⌉₊ L := by
+/-- With `s = ⌈(1 - δ) n⌉`, the pretenders of the form `IsPretender'` are those of Definition 5.1
+(`IsPretender` in `BEEP/Affine/Defs.lean`), with agreement sets of size at least `(1 - δ) n`: the
+size of a set is an integer, so it is at least `(1 - δ) n` exactly when it is at least
+`⌈(1 - δ) n⌉`. -/
+theorem isPretender_iff (δ : ℝ) (α : F × F) (c : F[X]) :
+    R.IsPretender u₁ u₂ δ α c ↔ R.IsPretender' u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ α c := by
+  -- Unfold the two definitions; `Nat.ceil_le : ⌈y⌉₊ ≤ k ↔ y ≤ k`.
+  simp only [IsPretender, IsPretender', Nat.ceil_le]
+
+-- The same for the MCA-bad challenges, ...
+theorem mcaBad_iff (δ : ℝ) (α : F × F) :
+    R.MCABad u₁ u₂ δ α ↔ R.MCABad' u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ α := by
+  simp only [MCABad, MCABad', isPretender_iff]
+
+-- ... for the DEEP-MCA-bad challenges, ...
+theorem deepMCABad_iff_deepBad (δ : ℝ) (z : Fin m → F) (b : (Fin m → F) × (Fin m → F))
+    (α : F × F) :
+    R.DeepMCABad u₁ u₂ δ z b α ↔ R.DeepBad u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ z b α := by
+  simp only [DeepMCABad, DeepBad, mcaBad_iff, isPretender_iff]
+
+-- ... for the sets `A_{z, b₁, b₂}` (`filter_congr`: two filters with equivalent conditions are
+-- equal), ...
+theorem deepBadChallenges_eq (δ : ℝ) (z : Fin m → F) (b : (Fin m → F) × (Fin m → F)) :
+    R.deepBadChallenges u₁ u₂ δ z b = R.hits u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ z b :=
+  filter_congr fun α _ => R.deepMCABad_iff_deepBad u₁ u₂ δ z b α
+
+-- ... and for `|A_z|`.
+theorem maxDeepBad_eq (δ : ℝ) (z : Fin m → F) :
+    R.maxDeepBad u₁ u₂ δ z = R.maxHits u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ z := by
+  simp only [maxDeepBad, maxHits, deepBadChallenges_eq]
+
+/-- Two words that differ on at most `δ n` positions are at relative Hamming distance at most
+`δ`, for `δ ≥ 0`. -/
+theorem relDist_le_of_card_le {δ : ℝ} (hδ : 0 ≤ δ) (w w' : ι → F)
+    (h : ((univ.filter fun i => w i ≠ w' i).card : ℝ) ≤ δ * Fintype.card ι) :
+    relDist w w' ≤ δ := by
+  unfold relDist
+  -- Either there is no position, and the quotient is `0` (in Lean `x / 0 = 0`), or `n > 0`.
+  rcases Nat.eq_zero_or_pos (Fintype.card ι) with h0 | hpos
+  · rw [h0, Nat.cast_zero, div_zero]
+    exact hδ
+  · -- `div_le_iff₀ : 0 < c → (a / c ≤ b ↔ a ≤ b * c)`.
+    rw [div_le_iff₀ (Nat.cast_pos.mpr hpos)]
+    exact h
+
+/-- The list decodability of Theorem 5.3, "`C⁺` is `(δ, L)`-list decodable" (`ListDecodable` in
+`BEEP/Affine/Defs.lean`), gives the one of the forms: if every word has at most `L` codewords of
+`C⁺` at relative Hamming distance at most `δ`, then `C⁺` is list decodable with list size `L` at
+agreement `⌈(1 - δ) n⌉`. -/
+theorem listDecodable'_of_listDecodable {δ : ℝ} {L : ℕ} (hδ : 0 ≤ δ)
+    (hn : R.ℓ + 1 ≤ Fintype.card ι) (hL : R.ListDecodable δ L) :
+    R.ListDecodable' ⌈(1 - δ) * Fintype.card ι⌉₊ L := by
   intro w
   -- Count the close codewords through their polynomials (`card_close_rsWords`).
   have h := hL w
@@ -1273,8 +1417,8 @@ theorem listDecodable_of_delta {δ : ℝ} {L : ℕ} (hn : R.ℓ + 1 ≤ Fintype.
   -- A polynomial that agrees with `w` on at least `⌈(1 - δ) n⌉` positions differs from `w` on at
   -- most `δ n` positions, so the set to bound lies in the set of `h`.
   refine le_trans (card_le_card fun p hp => ?_) h
-  simp only [mem_filter, ne_eq] at hp ⊢
-  refine ⟨hp.1, ?_⟩
+  simp only [mem_filter] at hp ⊢
+  refine ⟨hp.1, relDist_le_of_card_le hδ _ _ ?_⟩
   -- The positions split into those where `p(x_i) = w(i)` and the others.
   have hsplit := card_filter_add_card_filter_not (s := (univ : Finset ι))
     (fun i => p.eval (R.x i) = w i)
@@ -1286,25 +1430,27 @@ theorem listDecodable_of_delta {δ : ℝ} {L : ℕ} (hn : R.ℓ + 1 ≤ Fintype.
       ((univ.filter fun i => ¬ p.eval (R.x i) = w i).card : ℝ) = Fintype.card ι := by
     exact_mod_cast hsplit
   -- So `#differ = n - #agree ≤ n - (1 - δ) n = δ n`.
+  simp only [ne_eq]
   linarith
 
-/-- **Proof of `affine_main_delta`** (Theorem 5.3, as stated in the paper).
-`BEEP/Affine/Theorem.lean` states this theorem again, under the name `affine_main_delta`, and
-explains it. -/
-theorem affine_main_delta_proof {δ : ℝ} (hδ : 0 ≤ δ) (L t : ℕ) (hn : R.ℓ + 1 ≤ Fintype.card ι)
-    (hL : ∀ w : ι → F, ((R.rsWords (R.ℓ + 1)).filter fun c =>
-      ((univ.filter fun i => c i ≠ w i).card : ℝ) ≤ δ * Fintype.card ι).card ≤ L)
-    (ht : max (Fintype.card F : ℝ)
-        ((δ * Fintype.card ι + 2) * (δ * Fintype.card ι + 1) / 2) + 1 ≤ t) :
-    ((univ.filter fun z : Fin m → F =>
-        t ≤ R.maxHits u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ z).card : ℝ) /
+/-! #### The statements of `BEEP/Affine/Theorem.lean` -/
+
+/-- **Proof of `affine_main`** (Theorem 5.3). `BEEP/Affine/Theorem.lean` states this theorem
+again, under the name `affine_main`, and explains it. -/
+theorem affine_main_proof {δ : ℝ} (hδ : 0 ≤ δ) (L t : ℕ) (hn : R.ℓ + 1 ≤ Fintype.card ι)
+    (hL : R.ListDecodable δ L)
+    (ht : boundN (Fintype.card F) (Fintype.card ι) δ + 1 ≤ t) :
+    ((univ.filter fun z : Fin m → F => t ≤ R.maxDeepBad u₁ u₂ δ z).card : ℝ) /
         (Fintype.card F : ℝ) ^ m ≤
       ((Fintype.card F : ℝ) ^ 2 * L) ^ 3 * (((R.ℓ : ℝ) + 1) / Fintype.card F) ^ m /
-        ((t : ℝ) * ((t : ℝ) - 1) * ((t : ℝ) - max (Fintype.card F : ℝ)
-          ((δ * Fintype.card ι + 2) * (δ * Fintype.card ι + 1) / 2))) := by
-  -- Idea: `affine_main` with `s = ⌈(1 - δ) n⌉`, whose `N` (with `n - s ≤ δ n`) is at most the `N`
-  -- of the paper; a smaller `N` gives a larger denominator, hence a smaller bound.
-  -- Abbreviations: `s`, the integer threshold `N` of `affine_main`, and the real `N` of the paper.
+        ((t : ℝ) * ((t : ℝ) - 1) * ((t : ℝ) - boundN (Fintype.card F) (Fintype.card ι) δ)) := by
+  -- The numbers `|A_z|` are those of the forms, for the agreement threshold `⌈(1 - δ) n⌉`
+  -- (`maxDeepBad_eq`), and `N` is `max(q, (δ n + 2)(δ n + 1)/2)` by definition.
+  simp only [maxDeepBad_eq]
+  unfold boundN at ht ⊢
+  -- Idea: `affine_main_int` with `s = ⌈(1 - δ) n⌉`, whose `N` (with `n - s ≤ δ n`) is at most the
+  -- `N` of the paper; a smaller `N` gives a larger denominator, hence a smaller bound.
+  -- Abbreviations: `s`, the integer `N` of `affine_main_int`, and the real `N` of the paper.
   set s := ⌈(1 - δ) * Fintype.card ι⌉₊ with hs
   set N := max (Fintype.card F) ((Fintype.card ι - s + 2) * (Fintype.card ι - s + 1) / 2)
     with hN
@@ -1332,8 +1478,9 @@ theorem affine_main_delta_proof {δ : ℝ} (hδ : 0 ≤ δ) (L t : ℕ) (hn : R.
   have htN : N + 1 ≤ t := by
     have : (N : ℝ) + 1 ≤ t := by linarith
     exact_mod_cast this
-  -- `affine_main` with `s` and `L` (list decodability by `listDecodable_of_delta`).
-  have hmain := R.affine_main_proof u₁ u₂ s (m := m) L t (R.listDecodable_of_delta hn hL) htN
+  -- `affine_main_int` with `s` and `L` (list decodability by `listDecodable'_of_listDecodable`).
+  have hmain := R.affine_main_int u₁ u₂ s (m := m) L t
+    (R.listDecodable'_of_listDecodable hδ hn hL) htN
   refine hmain.trans ?_
   -- It remains to compare the denominators: `t (t - 1) (t - Nr) ≤ t (t - 1) (t - N)`, both
   -- positive (`div_le_div_of_nonneg_left`), with the same nonnegative numerator.
@@ -1345,7 +1492,45 @@ theorem affine_main_delta_proof {δ : ℝ} (hδ : 0 ≤ δ) (L t : ℕ) (hn : R.
   -- `t - Nr ≤ t - N`, multiplied by `t (t - 1) ≥ 0`.
   exact mul_le_mul_of_nonneg_left (by linarith) (by nlinarith)
 
-end WithDelta
+/-- **Proof of `deepMCABad_iff`.** `BEEP/Affine/Theorem.lean` states this theorem again, under
+the name `deepMCABad_iff`, and explains it. -/
+theorem deepMCABad_iff_proof (δ : ℝ) (z : Fin m → F) (b : (Fin m → F) × (Fin m → F))
+    (α : F × F) :
+    R.DeepMCABad u₁ u₂ δ z b α ↔ ∃ c, R.IsPretender u₁ u₂ δ α c ∧ R.Consistent z b α c :=
+  -- Left to right: the second condition of the definition. Right to left: the pretender `c`
+  -- shows that `α` is MCA-bad.
+  ⟨fun h => h.2, fun ⟨c, hc, hcons⟩ => ⟨⟨c, hc⟩, c, hc, hcons⟩⟩
+
+/-- **Proof of `le_maxDeepBad_iff`.** `BEEP/Affine/Theorem.lean` states this theorem again, under
+the name `le_maxDeepBad_iff`, and explains it. -/
+theorem le_maxDeepBad_iff_proof (δ : ℝ) (z : Fin m → F) (t : ℕ) :
+    t ≤ R.maxDeepBad u₁ u₂ δ z ↔
+      ∃ b : (Fin m → F) × (Fin m → F), t ≤ (R.deepBadChallenges u₁ u₂ δ z b).card := by
+  -- Write `|A_z|` and the sets `A_{z, b₁, b₂}` with the forms.
+  simp only [maxDeepBad_eq, deepBadChallenges_eq]
+  constructor
+  · -- The maximum is attained at some `b` (`exists_eq_maxHits`).
+    intro h
+    obtain ⟨b, hb⟩ := R.exists_eq_maxHits u₁ u₂ ⌈(1 - δ) * Fintype.card ι⌉₊ z
+    exact ⟨b, hb ▸ h⟩
+  · -- Every `|A_{z, b₁, b₂}|` is at most the maximum (`card_hits_le_maxHits`).
+    rintro ⟨b, hb⟩
+    exact hb.trans (R.card_hits_le_maxHits u₁ u₂ _ z b)
+
+/-- **Proof of `fold_challenge_le`** (how Theorem 5.3 is used: the fold challenge).
+`BEEP/Affine/Theorem.lean` states this theorem again, under the name `fold_challenge_le`, and
+explains it. -/
+theorem fold_challenge_le_proof (δ : ℝ) (z : Fin m → F) (b : (Fin m → F) × (Fin m → F)) (t : ℕ)
+    (hz : R.maxDeepBad u₁ u₂ δ z < t) :
+    ((R.deepBadChallenges u₁ u₂ δ z b).card : ℝ) / (Fintype.card (F × F) : ℝ) ≤
+      ((t : ℝ) - 1) / (Fintype.card F : ℝ) ^ 2 := by
+  -- Write `|A_z|` and `A_{z, b₁, b₂}` with the forms; this is then `fold_challenge_le_int`
+  -- (the set `hits` is by definition the filter in its statement).
+  rw [maxDeepBad_eq] at hz
+  rw [deepBadChallenges_eq]
+  exact R.fold_challenge_le_int u₁ u₂ _ z b t hz
+
+end Paper
 
 end Setup
 

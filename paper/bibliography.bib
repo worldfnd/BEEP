@@ -1,5 +1,4 @@
-% [AI-added (claude-opus-5-5), 2026-11-17, at the author's request (citations showed as [Bun+26] instead of the initials of the authors): the field "abstract" of each entry holds its citation label, e.g. BCHKS25, which the style ieee-alpha.csl prints. Typst computes its own labels and ignores "label" and "shorthand", so the label goes in "abstract". After adding or editing an entry, run: python3 paper/scripts/bib_labels.py]
-% [AI-edited (claude-fable-5-2), 2026-11-17, at the author's request (check of all citations): the ePrint and ECCC entries are now @techreport with the archive and number in "type" (as @misc with "howpublished", Typst printed neither the archive nor the year, only the URL); publication notes added to BCFW25 (TCC 2025, ePrint page), BCGM25 (CCC 2026, ePrint page), BCHKS25 (STOC 2026, Crossref 10.1145/3798129.3800827), DG25 (CRYPTO 2026, ePrint page) and blaze (EUROCRYPT 2025, Crossref 10.1007/978-3-031-91134-7_5). Please review]
+% The field "abstract" of each entry holds its citation label, e.g. BCHKS25, which the style ieee-alpha.csl prints. Typst computes its own labels and ignores "label" and "shorthand", so the label goes in "abstract". After adding or editing an entry, run: python3 paper/scripts/bib_labels.py
 
 @techreport{BGKS19,
       abstract = {BGK+19},
@@ -63,8 +62,6 @@
       url = {https://eprint.iacr.org/2026/391}
 }
 
-% [AI-added (claude-fable-5-2), 2026-11-12, review pass at the author's request: the four entries below. BCHKS25 and Man26 are cited for the line count (the same references as in Note 2 of the repository); Gru24 and BDDT25 are cited in the sumcheck footnote of the BEEP construction. In the entry above for DEEP-FRI, the key BGKS29 was renamed BGKS19 (it is not cited yet). Please review]
-
 @techreport{BCHKS25,
   abstract = {BCH+25},
   author       = {Eli Ben-Sasson and Dan Carmon and Ulrich Haböck and Swastik Kopparty and Shubhangi Saraf},
@@ -100,8 +97,6 @@
   year         = {2025},
   url          = {https://eprint.iacr.org/2025/1117}
 }
-
-% [AI-added (claude-fable-5-2), 2026-11-13, with the Experiments section, at the author's request: the three entries below. flock and DKT26 are the entries of Note 3 of the repository (there under the keys flock and DKT); CWYZ26 is the affine-combiners paper, from the title page of its PDF dated November 11, 2026 (no ePrint number on it). Please review]
 
 @techreport{flock,
   abstract = {BRW26},
@@ -141,6 +136,15 @@
       url = {https://eprint.iacr.org/2024/1609}
 }
 
+@techreport{RR22,
+      abstract = {RR22},
+      author = {Noga Ron{-}Zewi and Ron D. Rothblum},
+      title = {Proving as Fast as Computing: Succinct Arguments with Constant Prover Overhead},
+      type         = {Cryptology {ePrint} Archive, Paper 2021/1673 (a version appears at {STOC} 2022)},
+      year = {2021},
+      url = {https://eprint.iacr.org/2021/1673}
+}
+
 
 @InProceedings{deep,
   abstract = {BGK+20},
@@ -161,7 +165,7 @@
   doi =		{10.4230/LIPIcs.ITCS.2020.5},
   annote =	{Keywords: Interactive Oracle Proofs of Proximity, STARK, Low Degree Testing}
 }
-% [AI-added (claude-fable-5-2), 2026-11-16, at the author's request: GGR11, cited for the lemma on list sizes of interleaved codes. Please review]
+
 @article{GGR11,
   abstract = {GGR11},
   author  = {Parikshit Gopalan and Venkatesan Guruswami and Prasad Raghavendra},
@@ -172,8 +176,6 @@
   pages   = {1432--1462},
   year    = {2011}
 }
-
-% [AI-added (claude-fable-5-2), 2026-11-16, at the author's request (the "cite" comments of the introduction): the 18 entries below. Each one was checked against at least one of: the title page of the local copy of the paper, its ePrint or ECCC page, and the reference lists of ABF26 (ePrint 2026/680), Man26 (ePrint 2026/2617) and DKT26 (ePrint 2026/2056). Zei26 is Khatam, which earlier papers cite under its former title "Khatam: Reducing the Communication Complexity of Code-Based SNARKs"; its ePrint page now has the title below and says it is a minor revision of a CRYPTO 2026 publication. The year of proximityprize is the one that other papers give for the announcement. Please review]
 
 @inproceedings{fri,
   abstract = {BBH+18},
@@ -341,7 +343,6 @@
   url          = {https://eprint.iacr.org/2026/1432}
 }
 
-% [AI-added (claude-fable-5-2), 2026-11-16, at the author's request (the citation comments of the new "Our contributions" text of the introduction: "basefold", "references", "polygero", "ERA, sketched, RAA, QA"): the six entries below. Each one was checked on its ePrint page on 2026-11-16 (title, authors, number, publication note); polygero also against the title page of its PDF. "sketched" is read as the sketched codes of Bolt. Please review]
 @techreport{basefold,
   abstract = {ZCF23},
   author       = {Hadas Zeilberger and Binyi Chen and Ben Fisch},
@@ -396,8 +397,6 @@
   url          = {https://eprint.iacr.org/2026/939}
 }
 
-% [AI-added (claude-opus-5-5), 2026-11-17, at the author's request ("Provide reference for STIR and Deepfold", for the sentence of the introduction on who obtains DEEP-type fold bounds): the two entries below. STIR checked on Crossref (DOI 10.1007/978-3-031-68403-6_12: authors, pages 380-413) and on the IUCC CRIS record (editors Reyzin and Stebila, LNCS 14929); DeepFold checked on its USENIX Security 2025 page (the BibTeX given there) and on its ePrint page (2024/1595, "Published elsewhere. Usenix Security 2025"). Please review]
-
 @inproceedings{stir,
   abstract     = {ACF+24},
   author       = {Gal Arnon and
@@ -435,4 +434,13 @@
   year         = {2025},
   url          = {https://www.usenix.org/conference/usenixsecurity25/presentation/guo-yanpei},
   note         = {Full version: Cryptology {ePrint} Archive, Paper 2024/1595}
+}
+
+@techreport{revisited,
+  abstract = {FTY+26},
+  author       = {Alexander Frolov and Justin Thaler and Eylon Yogev and Kai Zhe Zheng},
+  title        = {{DEEP} Revisited: Proximity Gaps up to List-Decoding Radius via Out-of-Domain Samples},
+  type         = {Cryptology {ePrint} Archive, Paper 2026/3053},
+  year         = {2026},
+  url          = {https://eprint.iacr.org/2026/3053}
 }
