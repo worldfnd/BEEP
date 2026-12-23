@@ -1,46 +1,161 @@
--- [AI-drafted (claude-fable-5-2), 2026-12-16, at the author's request, which was to formalize
--- Theorem 4.6 of `paper/main.typ`: the proofs of the statements of `BEEP/Fold/Theorem.lean`. They
--- follow the proof of Theorem 4.6 in the paper as of December 16, 2026 (branch
--- `samples-once-list-free`, commit `4d9a040`), and they use Theorem 3.4 (`BEEP/Scalar`) for each
--- of the codes `C_1, ..., C_r`. The differences from the paper's proof are listed in the module
--- documentation. Please review.]
--- [AI-revised (claude-fable-5-2), 2026-12-18, at the author's request, which was to update the
--- formalization after the changes to the main results of Section 4: the proofs of the new
--- statements, for Construction 4.3 as an IOR from `R_Ĉ` to `R_C` (`beepSwitch_*`) and for its
--- case without a new oracle (`beepBatch_*`). New: the event `G` and the bound `κ_pin`, the
--- errors of Rounds 2 and 3, the knowledge state functions and the completeness of the two
--- protocols. Changed: `good_extr` and `fold_round_le` take the vector of the link check and the
--- condition before the round as arguments, so that the three protocols share them;
--- `stateAt_full` goes through `goodPin_last_iff`; the bounds on the events `E_j` are now the
--- lemmas `prob_EvE_le` and `prob_EvE_mca_le`; the union bounds of the part on probabilities are
--- stated for any index type. The proofs follow the paper of December 18, 2026 (branch
--- `samples-once-list-free`, commit `c77ddc0`). Please review.]
+-- [AI-drafted (claude-fable-5-2), 2026-12-22, at the author's request, which was to write a
+-- version of the formalization of the BEEP IOR that uses ArkLib, as an alternative to the
+-- definitions of Section 2.4 that `BEEP/Fold/Defs.lean` formalizes itself: the proofs of the
+-- statements of `BEEP/IORArkLib/Theorem.lean`. ArkLib is the one of `lakefile.toml` (commit
+-- `1cc8962`). Please review.]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, after the author renamed the folder `BEEP/Fold` to
+-- `BEEP/IOR` (commit `452e687`): the import, the namespace that is opened (`BEEP.IOR`; it was
+-- `BEEP.Fold`) and the comments below have the new names. Nothing else changed. The entry
+-- above keeps the name of that day; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later, at the author's request, which was to make
+-- this folder self-contained, with in `Defs.lean` only what the statements of the main theorem
+-- need and the rest in `Proof.lean`. This file no longer imports `BEEP/IOR/Theorem.lean`. It now
+-- has three parts. The first has Definitions 2.9, 2.11 and 2.12 as the paper states them
+-- (`IOR.honest`, `IOR.Complete`, `KState`, `IOR.RBRErrors`, `IOR.RBRKnowledgeSound`), copied
+-- from `BEEP/IOR/Defs.lean`. The second is a copy of the proofs of `BEEP/IOR/Proof.lean`
+-- (AI-drafted 2026-12-16, AI-revised 2026-12-18), in the namespace `BEEP.IORArkLib`, without
+-- the last theorem of that file (`IOR.rbrKnowledgeSound_iff_proof`), which nothing here uses;
+-- the seven declarations that it has in the namespace `BEEP.Scalar` are now `private`, so that
+-- the two files can be imported together. The third is this file as it was. No statement and
+-- no proof changed; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later still, after the author found that the
+-- definitions and the statements of this folder were long to review: the definitions and the
+-- statements are now in two files each (`Defs.lean` and `Theorem.lean` for Theorem 4.6 for
+-- Construction 4.3 with its three first rounds, `Extra/Defs.lean` and `Extra/Theorem.lean` for
+-- the rest). This file imports `BEEP/IORArkLib/Extra/Defs.lean` as well, and fourteen comments
+-- name the file in which a definition or a statement now is; three more comments were
+-- corrected after a separate agent read the changed ones. No definition, no statement and no
+-- proof changed; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later in the evening, at the author's request,
+-- which was to name the entries of a transcript wherever one is taken apart, as was done for
+-- `claimSwitch`. In the files of definitions, seven definitions now take the transcript apart
+-- with a pattern. In this file the state functions `stateBatch` and `stateSwitch` do the same,
+-- and in `rbrBatch_core` (the round of `γ`) and `rbrSwitch_core` (the rounds of the queries
+-- and of `γ`) the transcript is taken apart at the start of the case, so that the steps name
+-- `z`, `f`, `b₀` and `x` in the place of `tr.2.2`, `tr.1.2.1` and the like. No statement
+-- changed, and no other proof needed a change; please review]
 
 -- A line starting with `--` is a comment, which Lean ignores. In this file each comment explains
 -- the line, or the few lines, directly below it. The reading guide after the module documentation
--- explains the tactics that the guide of `BEEP/Scalar/Proof.lean` does not already explain.
+-- explains what the guide of `BEEP/Scalar/Proof.lean` does not already explain.
 
--- Load the definitions of `BEEP/Fold/Defs.lean` and the theorems of Section 3
--- (`BEEP/Scalar/Theorem.lean`), and with them Mathlib, Lean's library of formalized mathematics.
-import BEEP.Fold.Defs
+-- Load the definitions that the statements of `BEEP/IORArkLib/Theorem.lean` use, and with them
+-- `BEEP/Scalar/Defs.lean`, Mathlib and ArkLib's definitions of security.
+import BEEP.IORArkLib.Defs
+-- Load the definitions of the two special cases of Construction 4.3 and of the extractors of
+-- the paper's proof, which the statements of `BEEP/IORArkLib/Theorem.lean` do not use.
+import BEEP.IORArkLib.Extra.Defs
+-- Load the theorems of Section 3 (`BEEP/Scalar/Theorem.lean`): the proof of Theorem 4.6 uses
+-- Theorem 3.4 for each of the codes `C_1, ..., C_r`.
 import BEEP.Scalar.Theorem
+-- VCVio's lemma on the probability of an event under uniform sampling from a finite type.
+import VCVio.OracleComp.Constructions.SampleableType.Measure
+-- ArkLib's theorem that round-by-round knowledge soundness gives knowledge soundness.
+import ArkLib.OracleReduction.Security.GuardedBridges
+-- ArkLib's theorems on the sequential composition of two reductions: round-by-round knowledge
+-- soundness, and completeness.
+import ArkLib.OracleReduction.Composition.Sequential.Append.GuardedRoundByRound
+import ArkLib.OracleReduction.Composition.Sequential.GuardedCompleteness
+-- ArkLib's theorems that carry completeness and round-by-round knowledge soundness from the
+-- formalization of ArkLib that this folder uses to ArkLib's other formalization, its
+-- interaction layer.
+import ArkLib.Interactive.Legacy.Security
 
 /-!
-# The BEEP IOR: the proof of Theorem 4.6
+# The BEEP IOR with ArkLib's definitions: the proofs
 
-The proof of Theorem 4.6 of the BEEP paper (`paper/main.typ`, label `t:beep_soundness`; the
-theorem is in Section 4.1 and its proof in Section 4.2): completeness and round-by-round
-knowledge soundness of Construction 4.3, with the errors of the first and of the second part of
-the theorem, for the construction (`P.beepSwitch`) and for the two special cases of the last
-paragraph of the theorem (`P.beepBatch`: no new oracle; `P.beep`: the basic form). The objects of
-the statements are defined in `BEEP/Fold/Defs.lean` and `BEEP/Scalar/Defs.lean`.
+The proofs of the statements of `BEEP/IORArkLib/Theorem.lean` and of
+`BEEP/IORArkLib/Extra/Theorem.lean`, with the definitions that only the proofs use. The file
+has three parts.
 
-There is no need to read this file to know what is proved: for that, read `BEEP/Fold/Defs.lean`
-and `BEEP/Fold/Theorem.lean`. This file is for following the proof. It declares definitions and
-theorems only (no notation and no instance), so it cannot change how a statement of
-`BEEP/Fold/Theorem.lean` is read.
+* **Part I: Section 2.4 as the paper states it.** Definitions 2.9, 2.11 and 2.12 for a protocol
+  written as a record `IOR` of `BEEP/IORArkLib/Defs.lean`: the honest transcript (`IOR.honest`),
+  perfect completeness (`IOR.Complete`), knowledge state functions (`KState`), and
+  round-by-round knowledge soundness (`IOR.RBRErrors` for a given state function and a given
+  extractor, and `IOR.RBRKnowledgeSound`, which says that some state function and some
+  extractor satisfy it).
+* **Part II: Theorem 4.6 for these definitions.** The proof of the paper (`paper/main.typ`,
+  label `t:beep_soundness`; the theorem is in Section 4.1 and its proof in Section 4.2):
+  completeness and round-by-round knowledge soundness of Construction 4.3, with the errors of
+  the first and of the second part of the theorem, for the construction (`P.beepSwitch`) and
+  for the two special cases of the last paragraph of the theorem (`P.beepBatch`: no new oracle;
+  `P.beep`: the basic form). It ends with the theorems `P.beepSwitch_complete_proof`,
+  `P.beepSwitch_rbr_proof`, `P.beepSwitch_rbr_mca_proof`,
+  `P.beepSwitch_rbr_of_isExtractor_proof` and `P.beepSwitch_rbr_mca_of_isExtractor_proof`, and
+  the same five for `beepBatch` and for `beep`.
+* **Part III: from these definitions to ArkLib's.** For every record `I`: Definition 2.9 gives
+  ArkLib's perfect completeness of `reduction oSpec I`, and Definition 2.12 gives ArkLib's
+  round-by-round knowledge soundness of `verifier oSpec I`, with the same errors, and its
+  knowledge soundness, with the sum of the errors.
 
-## How the file is organized
+A statement of Theorem 4.6, in `BEEP/IORArkLib/Theorem.lean` or in
+`BEEP/IORArkLib/Extra/Theorem.lean`, is proved by one theorem of Part III applied to one
+theorem of Part II.
+
+There is no need to read this file to know what is proved: for that, read
+`BEEP/IORArkLib/Defs.lean` and `BEEP/IORArkLib/Theorem.lean` (and the two files of
+`BEEP/IORArkLib/Extra` for the 43 other statements). This file is for following the
+proofs. It declares definitions and theorems only (no notation and no instance), so it cannot
+change how a statement of this folder is read.
+
+**Why the definitions of Section 2.4 are in this file.** No statement of this folder mentions
+them: in the statements, completeness and soundness are ArkLib's notions. The paper's
+definitions are the route of the proof. The paper proves Theorem 4.6 for its own definitions,
+and Part II follows the paper; Part III compares the two sets of definitions once, for every
+protocol. The theorems of Part III are not statements of this folder either, because their
+hypotheses are the definitions of Part I:
+
+* `perfectCompleteness_of_complete_proof`: Definition 2.9 gives ArkLib's perfect completeness;
+* `rbrKnowledgeSoundness_of_rbrKnowledgeSound_proof`: Definition 2.12 gives ArkLib's
+  round-by-round knowledge soundness, with the same errors;
+* `rbrKnowledgeSoundnessWith_of_rbrErrors_proof` and
+  `rbrKnowledgeSoundnessWith_of_forall_rbrErrors_proof`: the same for a given extractor, and for
+  every extractor with a given property;
+* `knowledgeSoundness_of_rbrKnowledgeSound_proof`, `knowledgeSoundnessWith_of_rbrErrors_proof`
+  and `knowledgeSoundnessWith_of_forall_rbrErrors_proof`: Definition 2.12 gives ArkLib's
+  knowledge soundness, with the sum of the errors of the rounds; the last two name the
+  extractor;
+* `append_perfectCompleteness_proof`: if two records are complete in the sense of
+  Definition 2.9, then ArkLib's composition of their two reductions is perfectly complete in
+  ArkLib's sense;
+* `interaction_completeness_of_complete_proof` and
+  `interaction_rbrKnowledgeSoundness_of_rbrKnowledgeSound_proof`: Definitions 2.9 and 2.12 give
+  the completeness and the round-by-round knowledge soundness of ArkLib's interaction layer.
+
+`lean/check-arklib.sh` verifies that these ten theorems, and the fifteen of Part II that are
+named above, depend on no axiom other than the three standard ones, and its examples apply
+them. `BEEP/IOR`, the other formalization of Theorem 4.6 in this repository, has the
+definitions of Part I in its `Defs.lean` and the theorems of Part II as its statements.
+
+## Part I: the definitions of Section 2.4
+
+| paper (Section 2.4 of `paper/main.typ`) | Lean |
+|---|---|
+| Definition 2.9: `Π` is perfectly complete (from `R` to `R'`) | `I.Complete Rel Rel'` |
+| Definition 2.11: a knowledge state function with relaxation `(R̃, R̃')` | `st : KState I W Rel Rel'` |
+| `State(x, y, tr, w)` for `tr` where the prover is about to move | `st.atProver j inp orc tr w` |
+| `State(x, y, tr, msg, w)` (the verifier is about to send its message) | `st.atVerifier j inp orc tr msg w` |
+| Definition 2.12: the condition on `State`, `E` and the errors `κ_1, ..., κ_k` | `I.RBRErrors st ext κ`, where `κ j` is the error of the round `j`, counted from `0` |
+| Definition 2.12: round-by-round knowledge soundness with relaxation `(R̃, R̃')` and errors `κ_1, ..., κ_k` | `I.RBRKnowledgeSound W Rel Rel' κ`: some `st` and `ext` satisfy `I.RBRErrors st ext κ` |
+
+The record `IOR` and its transcripts are defined in `BEEP/IORArkLib/Defs.lean`, and its
+extractors (`IOR.Extractor`) in `BEEP/IORArkLib/Extra/Defs.lean`. The items of the list of
+differences of `BEEP/IORArkLib/Defs.lean` that are about
+records apply to these definitions: the rounds are counted from `0` (item 1), the verifier is a
+function of the whole oracle and of the whole transcript (item 13), its messages are uniform in
+a finite nonempty type (item 15), the knowledge state witnesses are typed (item 18), the errors
+are numbers (item 19), and the extractor is any function (item 21). Two more differences from
+the paper:
+
+1. **The knowledge state function is two functions:** `atProver` on the transcripts of whole
+   rounds, where the prover is about to move, and `atVerifier` on such a transcript followed by a
+   message of the prover.
+2. **Probabilities are counted.** The verifier's messages are uniform in finite sets. So
+   `IOR.Complete` asks for the property of Definition 2.9 for all the verifier's messages, which
+   is "with probability `1`", and the probability in `IOR.RBRErrors` is the number of the
+   verifier's messages of the round that are in the event, divided by the number of all of them.
+
+## How the second part is organized
 
 1. **Rows.** A row of level `j` is a bit followed by a row of level `j + 1`, so a word or a
    message of level `j < r` is the pair of its halves: `Row.cons_head_tail`, `sum_rows`,
@@ -50,7 +165,7 @@ theorems only (no notation and no instance), so it cannot change how a statement
    Section 3 (`Scalar.Setup`), with any alphabet. In the namespace `BEEP.Scalar`: two bounds on
    distances, and the pair of messages that an extractor defined with the axiom of choice
    outputs (`extractPair`, `extractPair_mem`). Then, for the set `S_α` (`agreeSet`, defined in
-   `BEEP/Fold/Defs.lean`): the claim of the paper's proof that the system of the extractor has a
+   `Extra/Defs.lean`): the claim of the paper's proof that the system of the extractor has a
    solution (`caUpTo_of_not_deepMCABad`: if `α` is not DEEP-MCA-bad with respect to a constraint
    `ctt`, and `Enc(w)` is `δ`-close to the fold `u_α` and consistent with `ctt`, then some pair
    of the constrained code of `ctt` agrees with `(u₁, u₂)` on a subset of `S_α` that misses at
@@ -112,10 +227,12 @@ theorems only (no notation and no instance), so it cannot change how a statement
     `foldM_eq_of_caUpTo_proof` is the second line of the system of the extractor, which follows
     from the first when `δ_0 < Δ(C)`. The part ends with the same theorems for `P.beepBatch`
     and for `P.beepSwitch`, from `rbrBatch_core` and `rbrSwitch_core`.
-12. **Definition 2.12 with an extractor that is not bounded**
-    (`IOR.rbrKnowledgeSound_iff_proof`), for any IOR.
 
-The theorem `x` of `BEEP/Fold/Theorem.lean` is proved here under the name `x_proof`.
+A theorem `x_proof` of the second part proves the statement `x` of
+`BEEP/IORArkLib/Extra/Theorem.lean` when that file has one (the extractors exist; the reading
+aids).
+The fifteen theorems `P.beep..._proof` named at the top have no statement there: the statements
+of Theorem 4.6 use them through the third part.
 
 ## Differences from the paper's proof
 
@@ -164,7 +281,8 @@ The theorem `x` of `BEEP/Fold/Theorem.lean` is proved here under the name `x_pro
 
 ## Dictionary paper ↔ Lean, for the objects of the proof
 
-The dictionary of `BEEP/Fold/Defs.lean` has the objects of the statements.
+The dictionaries of `BEEP/IORArkLib/Defs.lean` and of `BEEP/IORArkLib/Extra/Defs.lean` have the
+objects of the statements.
 
 | paper (the proof of Theorem 4.6) | Lean |
 |---|---|
@@ -176,8 +294,8 @@ The dictionary of `BEEP/Fold/Defs.lean` has the objects of the statements.
 | the conditions in the parenthesis of (e:codeswitch_state) | `P.GoodPin δ s 0 c w`, for the claim `c` after `γ` |
 | the knowledge state function | `P.stateSwitch encHat Q J δ s δh T p` and `P.kstateSwitch δ s T p encHat Q J δh`; `P.stateBatch J δ s T p` and `P.kstateBatch δ s T p J`; in the basic form `P.stateAt δ s T p` and `P.kstate δ s T p hr` |
 | the vector `d` of the differences of the linear claims, and `⟨w̃, v_0⟩ - μ_0 = γ · d` | `dot_batch_sub` |
-| the constraint `ctt = (z, v_{i,1*}, v_{i,2*}, b_{i+1,1}, b_{i+1,2}, h_{i+1})` of the fold to level `i + 1` | `P.cttOf i c fm` (in `BEEP/Fold/Defs.lean`) |
-| the set `S_α` of the fold to level `i + 1` | `agreeSet (P.code (i + 1)) (foldW α c.f) w` (in `BEEP/Fold/Defs.lean`) |
+| the constraint `ctt = (z, v_{i,1*}, v_{i,2*}, b_{i+1,1}, b_{i+1,2}, h_{i+1})` of the fold to level `i + 1` | `P.cttOf i c fm` (in `BEEP/IORArkLib/Extra/Defs.lean`) |
+| the set `S_α` of the fold to level `i + 1` | `agreeSet (P.code (i + 1)) (foldW α c.f) w` (in `BEEP/IORArkLib/Extra/Defs.lean`) |
 | "the system has a solution for some `S'`" | `(P.code (i + 1)).CAUpTo (halfW false c.f) (halfW true c.f) ((P.code (i + 1)).constrainedCode (P.cttOf i c fm)) s S_α` |
 | an extractor that solves the system | `ext` with `P.IsExtractorSwitch encHat Q J δ s ext`, `P.IsExtractorBatch J δ s ext` or `P.IsExtractor δ s ext` |
 | the extractor defined with the axiom of choice; its output in a fold round | `P.extAtSwitch encHat Q J s`, `P.extAtBatch J s`, `P.extAt s`; `P.extr s i c fm α w` |
@@ -185,6 +303,73 @@ The dictionary of `BEEP/Fold/Defs.lean` has the objects of the statements.
 | the thresholds `t_j` (first part) and `t_j + 2 L_{j-1}` (second part) | `T j` |
 | the bound `ε_j^DEEP` on `Pr_z[E_j]` | `η j` |
 | what holds for the honest prover after `α_i` | `P.HonestPin i c w`; in the basic form `P.Honest i c w` |
+
+## How the third part is organized
+
+1. **Casts.** One lemma on `cast`, used throughout.
+2. **Transcripts.** What `msgOf`, `chalOf` and `transcriptOf` give on a transcript that is
+   extended by one message (`msgOf_concat_lt`, `chalOf_concat_lt`, `msgOf_concat_last`,
+   `chalOf_concat_last`, `transcriptOf_concat`).
+3. **The knowledge state function.** `ksfFun st` is ArkLib's knowledge state function made from
+   a knowledge state function `st` of Definition 2.11. The lemmas `ksf_empty_aux`,
+   `ksf_next_aux`, `ksf_full_aux` and `ksf_event_aux` are the properties of `st` in the form in
+   which they are used.
+4. **Probabilities.** `prEvent_uniformSample_le_of_card`: the probability of an event over a
+   uniform challenge is the fraction of the challenges in it, which is how the first part writes
+   Definition 2.12.
+5. **Round-by-round knowledge soundness.** `ksf` is `ksfFun` with the three properties that
+   ArkLib asks for, `rbr_bound` is the bound on the challenges, and the three theorems on
+   round-by-round knowledge soundness follow.
+6. **Completeness.** Every transcript that the honest prover of `BEEP/IORArkLib/Defs.lean` can
+   produce has the honest messages (`honest_runToRound`), so it is the transcript `I.honest` of
+   Definition 2.9 for the verifier's messages that it contains (`transcriptOf_eq_honest`). Then
+   Definition 2.9 gives ArkLib's perfect completeness.
+7. **Knowledge soundness.** The verifier of `BEEP/IORArkLib/Defs.lean` is *guarded*
+   (`guardedForm`): it accepts or rejects as a function of the statement and of the transcript.
+   This is the hypothesis of ArkLib's theorem that round-by-round knowledge soundness gives
+   knowledge soundness, with the sum of the errors, which is the sum over the rounds
+   (`sum_rbrErrors`).
+8. **Composition.** ArkLib's two theorems on the sequential composition, for two translated
+   protocols. `append_rbrKnowledgeSoundness_proof` has its hypotheses in ArkLib's form, and it
+   proves the statement `append_rbrKnowledgeSoundness` of `BEEP/IORArkLib/Extra/Theorem.lean`.
+   The hypotheses of `append_perfectCompleteness_proof` are Definition 2.9 for the two records.
+9. **ArkLib's interaction layer.** ArkLib's two theorems that carry completeness and
+   round-by-round knowledge soundness to its other formalization (see "ArkLib's two
+   formalizations" in `BEEP/IORArkLib/Defs.lean`), for a translated protocol. Their hypothesis
+   on the verifier is that it accepts or rejects in the same way from every state of the shared
+   oracle, which holds because the verifier of `BEEP/IORArkLib/Defs.lean` does not query that
+   oracle. The two theorems take the shared oracle in the form of that layer: the first takes
+   one object `world` in the place of `init` and `impl`, and the second takes `impl` alone.
+   What they mention:
+   * `Interactive.Legacy.protocol pSpec` (`Interactive/Legacy/Protocol.lean`) is the protocol of
+     the interaction layer with one step for each message of `pSpec`, in the same order.
+     `Interactive.Legacy.embedVerifier V` (`Interactive/Legacy/Verifier.lean`) is the verifier
+     for it that applies `V.verify` to the transcript of a complete run, and
+     `Interactive.Legacy.embedReduction R` is the prover of `R`, run on that protocol, with the
+     embedded verifier of `R`.
+   * The challenges are drawn by a sampler that the statement names. In the two theorems it is
+     `plainChallengeImpl challengeQueryImpl`, which draws every challenge uniformly, with the
+     samplers of item 15 of the differences in `BEEP/IORArkLib/Defs.lean`.
+   * Completeness (`Interactive/Security/Completeness.lean`): `R.completeness` with error `ε`
+     says that for every statement and witness in the input relation, with probability at least
+     `1 - ε` the verifier accepts with an output statement, the prover outputs the same
+     statement, and that statement is in the output relation with the prover's output witness.
+   * Round-by-round knowledge soundness
+     (`Interactive/Security/RoundByRound/KnowledgeSoundness.lean`):
+     `Interactive.Verifier.rbrKnowledgeSoundnessOfNodes` says that there is a knowledge state
+     function, with maps that carry a witness backwards along a transcript, such that for every
+     statement and every partial transcript after which the verifier moves, the probability over
+     the challenge that some witness makes the state true after the challenge, while the state
+     is false before it at the witness that the maps give, is at most the error of that
+     challenge. As in the legacy layer, the three conditions on the state function are
+     implications in one direction (item 17 of the same list). The maps are part of the
+     knowledge state function, which is only said to exist: this notion has no form with a named
+     extractor. For the verifiers of this folder, when the type of the input witnesses is
+     nonempty, ArkLib's `Interactive.Legacy.rbrKnowledgeSoundness_iff` makes it equivalent to
+     ArkLib's round-by-round knowledge soundness of the legacy layer, the notion of the
+     statements of this folder.
+10. **The shape of the protocol specification.** The directions and the types of the messages
+    of `pSpec I`, and the errors `rbrErrors I κ` as real numbers.
 -/
 
 /-!
@@ -219,17 +404,145 @@ following.
 * `fun x hx => ...` and `fun ⟨a, b⟩ => ...`: a proof of "for all `x`, if `hx` then ..." written as
   a function.
 
-**The option at the top of the file.** `set_option linter.unusedSectionVars false` switches off a
-warning. It has no effect on the mathematics.
+**The option, the sections and `private`.** `set_option linter.unusedSectionVars false`, at the
+start of the second part, switches off a warning. It has no effect on the mathematics. Each of
+the three parts is a `section`, which limits its `open` lines (and this option) to the part.
+`private theorem` and `private def` declare a name that is known in this file only; the seven
+declarations of the second part that are in the namespace `BEEP.Scalar` are private, and the
+text before them says why.
 
-**Plan.** The parts of the file are those of the list "How the file is organized" above, in that
-order: the rows; the fold round for a code of Section 3; the codes `C_j`; probabilities; the
-event `G` for a code of Section 3; the events; the polynomial `h_j` and a few facts on the
-numbers `δ_j`; the fold rounds, and the state function, the extractors and the condition of
-Definition 2.12 for general thresholds in the basic form; Rounds 2 and 3; the rounds before the
-folds and the two protocols with Round 3; completeness; the two parts of Theorem 4.6; and the
-statement on Definition 2.12.
+**Equality across two types.** `a = b` needs `a` and `b` in the same type. `HEq a b` is the
+equality of `a : A` and `b : B` when `A` and `B` may be two expressions for a type, for example
+`W (0 / 2)` and `W 0`. `cast_heq h a` says `HEq (cast h a) a`, `eq_of_heq` turns `HEq a b` into
+`a = b` when the two types are visibly the same, and `heq_of_eq` goes the other way.
+
+**Statements with a variable index.** Many expressions of the third part have an index such as
+`m / 2` or `(m + 1) / 2`, and two indices can be equal without Lean seeing it by itself. The
+lemmas whose names end in `_aux` or `_heq` are stated with a variable `j` for the index and a
+hypothesis such as `hj : j' = j`. Their proofs start with `subst hj`, which replaces `j'` by `j`
+everywhere; after that the statement is one about the definitions of the first part.
+
+**Possible outputs and probabilities** (VCVio). `support c` is the set of the possible outputs
+of a computation `c`. `Pr{let x ← c}[p x]` is the probability that the output `x` of `c` has the
+property `p`; it is an element of `ENNReal`, the nonnegative real numbers with `∞`. `$ᵗ X` is
+the uniform sampler of the type `X`. `simulateQ impl c` is the computation `c` with its queries
+answered by `impl`.
+
+**Executions** (ArkLib). `Pr.runToRound m stmt wit` is the execution of the prover `Pr` up to
+the message number `m`: a computation that returns the transcript of the first `m` messages and
+the prover's state. `Fin.induction` proves a statement for every `m : Fin (n + 1)` from the case
+`0` and from the step from `m.castSucc` to `m.succ`.
+
+**Plan.** The first part has the five definitions of Section 2.4. The second part follows the
+list "How the second part is organized" above, in that order: the rows; the fold round for a
+code of Section 3; the codes `C_j`; probabilities; the event `G` for a code of Section 3; the
+events; the polynomial `h_j` and a few facts on the numbers `δ_j`; the fold rounds, and the
+state function, the extractors and the condition of Definition 2.12 for general thresholds in
+the basic form; Rounds 2 and 3; the rounds before the folds and the two protocols with Round 3;
+completeness; and the two parts of Theorem 4.6. The third part follows the list "How the third
+part is organized", in the same order.
 -/
+
+-- Definitions may use non-constructive ingredients, so Lean does not compile them into code.
+noncomputable section
+
+/-! # Part I: Section 2.4 as the paper states it
+
+Definitions 2.9, 2.11 and 2.12 of the paper, for a protocol written as a record `IOR`. No
+statement of this folder mentions them: the second part proves Theorem 4.6 for them, and the
+third part shows that they give ArkLib's notions. -/
+
+-- The names below get the prefix `BEEP.IORArkLib.`, as in `BEEP/IORArkLib/Defs.lean`.
+namespace BEEP.IORArkLib
+
+-- Classical logic: every statement may be treated as decidable (true or false).
+open Classical
+
+-- A `section` limits the scope of the `open` and of the `variable` lines inside it.
+section PaperDefs
+
+-- `open Finset` lets us write `univ`, `filter`, `card`, ... instead of `Finset.univ`, ....
+open Finset
+
+-- The six types of an IOR, for the definitions of this section.
+variable {Inp Orc Wit Inp' Orc' Wit' : Type}
+
+/-- The transcript of the first `j` rounds of the interaction of the honest prover, on
+`(inp, oracle, wit)`, with the verifier's messages `c 0, c 1, ...`. -/
+def IOR.honest (I : IOR Inp Orc Wit Inp' Orc' Wit') (inp : Inp) (orc : Orc) (wit : Wit)
+    (c : (j : ℕ) → I.Chal j) : (j : ℕ) → Transcript I.Msg I.Chal j
+  | 0 => PUnit.unit
+  -- In round `j` the prover computes its message from the transcript so far, and the verifier
+  -- sends `c j`.
+  | j + 1 => (I.honest inp orc wit c j, I.prover j inp orc wit (I.honest inp orc wit c j), c j)
+
+/-- **Perfect completeness (Definition 2.9).** For every `(inp, oracle, wit)` in the relation
+`Rel` and for all the verifier's messages, the verifier outputs a pair `(inp', oracle')` which,
+with the witness `wit'` that the prover outputs, is in the relation `Rel'`. The verifier's
+messages are uniform in finite sets, so this says that the probability of Definition 2.9 is `1`. -/
+def IOR.Complete (I : IOR Inp Orc Wit Inp' Orc' Wit') (Rel : Set (Inp × Orc × Wit))
+    (Rel' : Set (Inp' × Orc' × Wit')) : Prop :=
+  -- `c` gives a message of the verifier for every `j`; only those with `j < I.rounds` are used.
+  ∀ inp orc wit, (inp, orc, wit) ∈ Rel → ∀ c : (j : ℕ) → I.Chal j,
+    ∃ out : Inp' × Orc', I.verifier inp orc (I.honest inp orc wit c I.rounds) = some out ∧
+      (out.1, out.2, I.proverOut inp orc wit (I.honest inp orc wit c I.rounds)) ∈ Rel'
+
+/-- **A knowledge state function with relaxation `(Rel, Rel')` (Definition 2.11).** `W j` is the
+type of the knowledge state witnesses of a transcript of `j` rounds. The function is given on the
+transcripts of `j` whole rounds, where the prover is about to move (`atProver`), and on such a
+transcript followed by a message of the prover (`atVerifier`). The three fields `empty`,
+`prover_moves` and `full` are the three conditions of the definition. -/
+structure KState (I : IOR Inp Orc Wit Inp' Orc' Wit') (W : ℕ → Type)
+    (Rel : Set (Inp × Orc × W 0)) (Rel' : Set (Inp' × Orc' × W I.rounds)) where
+  /-- the state on a transcript of `j` whole rounds -/
+  atProver : (j : ℕ) → Inp → Orc → Transcript I.Msg I.Chal j → W j → Prop
+  /-- the state on a transcript of `j` whole rounds and the prover's message of round `j` -/
+  atVerifier : (j : ℕ) → Inp → Orc → Transcript I.Msg I.Chal j → I.Msg j → W j → Prop
+  /-- Condition 1, the empty transcript: the state is `1` exactly when `(inp, oracle; w)` is in
+  the relation `Rel` -/
+  empty : ∀ inp orc w, atProver 0 inp orc PUnit.unit w ↔ (inp, orc, w) ∈ Rel
+  /-- Condition 2, the prover moves: if the state is `0`, it is `0` after every message of the
+  prover -/
+  prover_moves : ∀ j, j < I.rounds → ∀ inp orc tr msg w,
+    ¬ atProver j inp orc tr w → ¬ atVerifier j inp orc tr msg w
+  /-- Condition 3, the full transcript: the state is `1` exactly when the verifier outputs a pair
+  `(inp', oracle')` with `(inp', oracle'; w)` in the relation `Rel'` -/
+  full : ∀ inp orc tr w, atProver I.rounds inp orc tr w ↔
+    ∃ out : Inp' × Orc', I.verifier inp orc tr = some out ∧ (out.1, out.2, w) ∈ Rel'
+
+/-- **The condition of Definition 2.12,** for a knowledge state function `st`, an extractor `ext`
+and errors `κ`. For every `(inp, oracle)`, every round `j` and every transcript `(tr, msg)` in
+which the verifier is about to send its message `c` of round `j`: the probability over `c` that
+some witness `w` has state `1` after `c`, while the extracted witness
+`ext(inp, oracle, tr, msg, c, w)` has state `0` before `c`, is at most `κ j`. The rounds are
+counted from `0`, and `κ j` is the error of round `j`. -/
+def IOR.RBRErrors (I : IOR Inp Orc Wit Inp' Orc' Wit') {W : ℕ → Type}
+    {Rel : Set (Inp × Orc × W 0)} {Rel' : Set (Inp' × Orc' × W I.rounds)}
+    (st : KState I W Rel Rel') (ext : I.Extractor W) (κ : ℕ → ℝ) : Prop :=
+  ∀ j, j < I.rounds → ∀ (inp : Inp) (orc : Orc) (tr : Transcript I.Msg I.Chal j)
+    (msg : I.Msg j),
+    -- The probability over `c`: the number of the `c` in the event, divided by the number of
+    -- all the verifier's messages of round `j`.
+    ((univ.filter fun c : I.Chal j => ∃ w : W (j + 1),
+        ¬ st.atVerifier j inp orc tr msg (ext j inp orc tr msg c w) ∧
+          st.atProver (j + 1) inp orc (tr, msg, c) w).card : ℝ) /
+      Fintype.card (I.Chal j) ≤ κ j
+
+/-- **Round-by-round knowledge soundness with relaxation `(Rel, Rel')` and errors `κ`
+(Definition 2.12):** there are a knowledge state function and an extractor that satisfy the
+condition above. The definition does not bound the extractor: it is any function. -/
+def IOR.RBRKnowledgeSound (I : IOR Inp Orc Wit Inp' Orc' Wit') (W : ℕ → Type)
+    (Rel : Set (Inp × Orc × W 0)) (Rel' : Set (Inp' × Orc' × W I.rounds)) (κ : ℕ → ℝ) : Prop :=
+  ∃ (st : KState I W Rel Rel') (ext : I.Extractor W), I.RBRErrors st ext κ
+
+end PaperDefs
+
+end BEEP.IORArkLib
+
+/-! # Part II: Theorem 4.6 for the definitions of the first part -/
+
+-- This `section` limits the scope of the two lines below it to the second part.
+section PaperProof
 
 -- `open Finset` lets us write `univ`, `filter`, `card`, `mem_filter`, ... instead of
 -- `Finset.univ`, ..., and `open Polynomial` does the same for polynomials.
@@ -239,11 +552,8 @@ open Finset Polynomial
 -- of its section. It has no effect on the mathematics.
 set_option linter.unusedSectionVars false
 
--- Definitions may use non-constructive ingredients, so Lean does not compile them into code.
-noncomputable section
-
--- All names defined below get the prefix `BEEP.Fold.`, as in `BEEP/Fold/Defs.lean`.
-namespace BEEP.Fold
+-- All names defined below get the prefix `BEEP.IORArkLib.`, as in `BEEP/IORArkLib/Defs.lean`.
+namespace BEEP.IORArkLib
 
 -- Classical logic: every statement may be treated as decidable (true or false).
 open Classical
@@ -409,7 +719,7 @@ theorem relDist_halves [Fintype ι] (u u' : ι → Row r j → F) :
 
 end Rows
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
 /-! ### The fold round for a code of Section 3
 
@@ -417,6 +727,11 @@ The statements of this part are about a code `R` of Section 3 (`Scalar.Setup`) w
 and they are in the namespace `BEEP.Scalar`. They are stated at this generality because the sets
 of positions of Section 3 are formed with classical logic, and Lean identifies them most easily
 when the alphabet and the index sets are variables. The other parts use them for `R = P.code j`.
+
+The seven declarations of this part are `private`: they are known in this file only.
+`BEEP/IOR/Proof.lean`, the other formalization of Theorem 4.6 in this repository, declares the
+same seven names in the same namespace, and without `private` no file could import the two
+files.
 -/
 
 namespace BEEP.Scalar
@@ -434,7 +749,7 @@ variable {Z : Type*} [Fintype Z]
 
 /-- Two words that agree on a set `S'` with `|S'| + s ≥ (1 - δ) n` are at relative distance at
 most `δ + s/n`. -/
-theorem relDist_le_of_agree {B : Type*} {δ : ℝ} (hδ : 0 ≤ δ) (s : ℕ) (w w' : ι → B)
+private theorem relDist_le_of_agree {B : Type*} {δ : ℝ} (hδ : 0 ≤ δ) (s : ℕ) (w w' : ι → B)
     (S' : Finset ι) (hS' : (1 - δ) * Fintype.card ι ≤ (S'.card : ℝ) + s)
     (hag : ∀ i ∈ S', w i = w' i) : relDist w w' ≤ δ + s / Fintype.card ι := by
   unfold relDist
@@ -467,7 +782,7 @@ theorem relDist_le_of_agree {B : Type*} {δ : ℝ} (hδ : 0 ≤ δ) (s : ℕ) (w
 
 /-- If a second pair of words differs wherever a first pair differs, then the first pair is at
 most as far apart as the second. -/
-theorem relDist_le_relDist {B B' : Type*} (w w' : ι → B) (u u' : ι → B')
+private theorem relDist_le_relDist {B B' : Type*} (w w' : ι → B) (u u' : ι → B')
     (h : ∀ i, w i ≠ w' i → u i ≠ u' i) : relDist w w' ≤ relDist u u' := by
   unfold relDist
   -- The denominators are the same, and the set of positions of the first pair is contained in
@@ -479,7 +794,7 @@ theorem relDist_le_relDist {B B' : Type*} (w w' : ι → B) (u u' : ι → B')
   exact ⟨mem_univ x, h x hx.2⟩
 
 /-- The relative distance is symmetric. -/
-theorem relDist_comm {B : Type*} (w w' : ι → B) : relDist w w' = relDist w' w := by
+private theorem relDist_comm {B : Type*} (w w' : ι → B) : relDist w w' = relDist w' w := by
   unfold relDist
   -- The two words differ at the same positions, whichever of them is written first.
   simp only [ne_comm]
@@ -494,7 +809,7 @@ the pairs of messages of `R'` to the messages of `R`, and `W` a map from the pai
 `R'` to the words of `R`, such that the distance from `Enc_R(J(c₁, c₂))` to `W(w₁, w₂)` is the
 distance from the pair `(Enc_{R'}(c₁), Enc_{R'}(c₂))` to the pair `(w₁, w₂)`. Then a list-decoding
 bound for `R` bounds the lists of pairs of codewords of `R'`. -/
-theorem listDecodable₂_of_listDecodable {A' : Type*} [AddCommGroup A'] [Module F A']
+private theorem listDecodable₂_of_listDecodable {A' : Type*} [AddCommGroup A'] [Module F A']
     {κ' : Type*} [Fintype κ'] (R' : Setup F A' κ' ι Z)
     (J : (κ' → F) × (κ' → F) → (κ → F)) (hJ : Function.Injective J)
     (W : (ι → A') → (ι → A') → (ι → A))
@@ -517,7 +832,7 @@ theorem listDecodable₂_of_listDecodable {A' : Type*} [AddCommGroup A'] [Module
 `u₁, u₂` have correlated agreement with the constrained code of `ctt` over `S` up to `s`
 positions, the output is a pair of that code that agrees with `(u₁, u₂)` on a subset of `S` that
 misses at most `s` positions; otherwise it is `(0, 0)`. -/
-def extractPair (u₁ u₂ : ι → A) (s : ℕ) (ctt : R.Constraint) (S : Finset ι) :
+private def extractPair (u₁ u₂ : ι → A) (s : ℕ) (ctt : R.Constraint) (S : Finset ι) :
     (κ → F) × (κ → F) :=
   -- `h` says that there are a set `S' ⊆ S` with `|S| ≤ |S'| + s` and a pair `(c₁, c₂)` of the
   -- constrained code that agrees with `(u₁, u₂)` on `S'`. `h.choose` is such a set, and the two
@@ -529,7 +844,7 @@ def extractPair (u₁ u₂ : ι → A) (s : ℕ) (ctt : R.Constraint) (S : Finse
 /-- The pair that `extractPair` outputs is as its description says: if `u₁, u₂` have correlated
 agreement with the constrained code of `ctt` over `S` up to `s` positions, then the pair is in
 that code, and it agrees with `(u₁, u₂)` on a subset of `S` that misses at most `s` positions. -/
-theorem extractPair_mem (u₁ u₂ : ι → A) (s : ℕ) (ctt : R.Constraint) (S : Finset ι)
+private theorem extractPair_mem (u₁ u₂ : ι → A) (s : ℕ) (ctt : R.Constraint) (S : Finset ι)
     (h : R.CAUpTo u₁ u₂ (R.constrainedCode ctt) s S) :
     R.extractPair u₁ u₂ s ctt S ∈ R.constrainedCode ctt ∧
       R.CAUpTo u₁ u₂ {R.extractPair u₁ u₂ s ctt S} s S := by
@@ -547,8 +862,8 @@ theorem extractPair_mem (u₁ u₂ : ι → A) (s : ℕ) (ctt : R.Constraint) (S
 
 /-- With the weights `(1 - α, α)` of Section 4, a pair of the constrained code of `ctt` satisfies
 `⟨c₁, v₁⟩ + ⟨c₂, v₂⟩ = h(0) + h(1)`, the linear claim of the round before. -/
-theorem sum_claim_of_mem (hw : R.a₁ = 1 ∧ R.d₁ = -1 ∧ R.a₂ = 0 ∧ R.d₂ = 1) (ctt : R.Constraint)
-    {c₁ c₂ : κ → F} (hD : (c₁, c₂) ∈ R.constrainedCode ctt) :
+private theorem sum_claim_of_mem (hw : R.a₁ = 1 ∧ R.d₁ = -1 ∧ R.a₂ = 0 ∧ R.d₂ = 1)
+    (ctt : R.Constraint) {c₁ c₂ : κ → F} (hD : (c₁, c₂) ∈ R.constrainedCode ctt) :
     c₁ ⬝ᵥ ctt.v₁ + c₂ ⬝ᵥ ctt.v₂ = ctt.h.eval 0 + ctt.h.eval 1 := by
   -- The third condition of the constrained code: `h` is the polynomial of the pair,
   -- `h(X) = ⟨(1 - X) c₁ + X c₂, (1 - X) v₁ + X v₂⟩`.
@@ -561,8 +876,8 @@ end Setup
 
 end BEEP.Scalar
 
--- Back to the names with the prefix `BEEP.Fold.`.
-namespace BEEP.Fold
+-- Back to the names with the prefix `BEEP.IORArkLib.`.
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -746,9 +1061,9 @@ theorem relDist_enc_halves (i : ℕ) (u : ι → Row P.r i → F) (w : Row P.r i
 
 end Setup
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
-namespace BEEP.Fold
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -1130,9 +1445,9 @@ theorem prob_Pin_le {δ₀ : ℝ} {L₀ : ℕ} {ε₀ : ℝ} (hL₀ : (P.code 0)
 
 end Setup
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
-namespace BEEP.Fold
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -1614,9 +1929,9 @@ theorem rbr_core (hr : 1 ≤ P.r) (hδ : 0 ≤ δ) (hT : ∀ j, 1 ≤ j → j �
 
 end Setup
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
-namespace BEEP.Fold
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -1625,7 +1940,8 @@ open Classical
 The statements of this part are about a family of linear claims on a message, indexed by any
 finite type `β`, and about a code `Ĉ` given by a linear encoding map. In `prob_batch_le` the way
 of deciding whether two indices of `β` are equal is an argument (`[DecidableEq β]`), so that the
-statement applies to the verifier's messages as `BEEP/Fold/Defs.lean` forms them. -/
+statement applies to the verifier's messages as `BEEP/IORArkLib/Defs.lean` and
+`BEEP/IORArkLib/Extra/Defs.lean` form them. -/
 
 section Batching
 
@@ -1765,9 +2081,9 @@ theorem prob_query_le [Fintype ιh] [Nonempty ιh] (Q : ℕ) (g c : ιh → F) {
 
 end Batching
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
-namespace BEEP.Fold
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -1884,9 +2200,10 @@ def stateBatch (P : Setup F κ ι Z) (J : ℕ) (δ : ℝ) (s : ℕ) (T : ℕ →
       Transcript P.MsgBatch (ChalBatch F Z J) j → P.StateWitBatch j → Prop
   -- The empty transcript.
   | 0, inp, f, _, w => (inp, f, w) ∈ relJRelaxed (P.code 0).enc J (P.δAt δ s 0)
-  -- After round `0`, whose verifier's message `tr.2.2` is `z`.
-  | 1, inp, f, tr, w =>
-    P.Bad δ s T p 0 tr.2.2 f ∨ P.Pin (P.δAt δ s 0) tr.2.2 f ∨
+  -- After round `0`: the verifier sent `z`. The two `_` of the pattern are the empty transcript
+  -- and the prover's empty message.
+  | 1, inp, f, (_, _, z), w =>
+    P.Bad δ s T p 0 z f ∨ P.Pin (P.δAt δ s 0) z f ∨
       (inp, f, w) ∈ relJRelaxed (P.code 0).enc J (P.δAt δ s 0)
   -- A transcript of the rounds `0, ..., i + 1`, with its claim after `α_i` (after `γ`, for
   -- `i = 0`).
@@ -1980,23 +2297,26 @@ theorem rbrBatch_core (J : ℕ) (hδ : 0 ≤ δ) (hT : ∀ j, 1 ≤ j → j ≤ 
     cases j with
     | zero =>
       -- Round 3 of the paper, in which the prover sends `b_0` (`msg`) and the verifier sends
-      -- `γ`. The sample `z` is the verifier's message `tr.2.2` of round `0`.
+      -- `γ`. The transcript of round `0` is taken apart: `u` is the empty transcript, `m₀` the
+      -- prover's empty message and `z` the sample. From here on `tr` is the name of the triple.
+      obtain ⟨u, m₀, z⟩ := tr
+      set tr : Transcript (P.beepBatch J).Msg (P.beepBatch J).Chal 1 := (u, m₀, z)
       show prob (fun γ : Fin J → F => ∃ w : Row P.r 0 × κ → F,
         ¬ P.stateBatch J δ s T p 1 inp f tr (ext 1 inp f tr msg γ w) ∧
           P.stateBatch J δ s T p 2 inp f (tr, msg, γ) w) ≤ 1 / Fintype.card F
       -- Argue by cases: some `D_{j,0}(z)` or `G(z)` holds, or none does.
-      by_cases hbad : P.Bad δ s T p 0 tr.2.2 f ∨ P.Pin (P.δAt δ s 0) tr.2.2 f
+      by_cases hbad : P.Bad δ s T p 0 z f ∨ P.Pin (P.δAt δ s 0) z f
       · -- Then the state before the round is `1` for every witness, and the event is empty.
         refine (prob_le_of_subset ∅ fun γ hγ => ?_).trans ?_
         · obtain ⟨w, hw, -⟩ := hγ
           exact absurd (hbad.elim Or.inl fun h => Or.inr (Or.inl h)) hw
         · rw [card_empty, Nat.cast_zero, zero_div]
           positivity
-      · have hnb : ¬ P.Bad δ s T p 0 tr.2.2 f := fun h => hbad (Or.inl h)
-        have hnp : ¬ P.Pin (P.δAt δ s 0) tr.2.2 f := fun h => hbad (Or.inr h)
+      · have hnb : ¬ P.Bad δ s T p 0 z f := fun h => hbad (Or.inl h)
+        have hnp : ¬ P.Pin (P.δAt δ s 0) z f := fun h => hbad (Or.inr h)
         -- The event implies the one of `batch_round_le`, for the linear constraints of the
         -- instance.
-        refine le_trans (prob_mono ?_) (P.batch_round_le inp tr.2.2 f msg hnp)
+        refine le_trans (prob_mono ?_) (P.batch_round_le inp z f msg hnp)
         rintro γ ⟨w, hnot, hb | hg⟩
         · -- No `D_{j,0}(z)` holds.
           exact absurd hb hnb
@@ -2042,18 +2362,18 @@ def stateSwitch (P : Setup F κ ι Z) {ιh : Type} [Fintype ιh]
       Transcript P.MsgSwitch (ChalSwitch F Z ιh Q J) j → P.StateWitSwitch j → Prop
   -- The empty transcript.
   | 0, inp, gHat, _, w => (inp, gHat, w) ∈ relJRelaxed encHat J δh
-  -- After round `0`: the prover's message `tr.2.1` is `f` and the verifier's message `tr.2.2`
-  -- is `z`.
-  | 1, inp, gHat, tr, w =>
-    P.Bad δ s T p 0 tr.2.2 tr.2.1 ∨ P.Pin (P.δAt δ s 0) tr.2.2 tr.2.1 ∨
+  -- After round `0`: the prover sent the new oracle `f` and the verifier sent `z`. The `_` of
+  -- the pattern is the empty transcript.
+  | 1, inp, gHat, (_, f, z), w =>
+    P.Bad δ s T p 0 z f ∨ P.Pin (P.δAt δ s 0) z f ∨
       (inp, gHat, w) ∈ relJRelaxed encHat J δh
-  -- After round `1`: `f` is `tr.1.2.1`, `z` is `tr.1.2.2`, the prover's message `tr.2.1` is
-  -- `b_0` and the verifier's message `tr.2.2` is the tuple of the queries.
-  | 2, inp, gHat, tr, w =>
-    P.Bad δ s T p 0 tr.1.2.2 tr.1.2.1 ∨ P.Pin (P.δAt δ s 0) tr.1.2.2 tr.1.2.1 ∨
-      (Scalar.relDist tr.1.2.1 ((P.code 0).enc w) ≤ P.δAt δ s 0 ∧ P.φ 0 tr.1.2.2 w = tr.2.1 ∧
-        ∀ b, w ⬝ᵥ (switchClaims encHat inp gHat tr.2.2 b).2 =
-          (switchClaims encHat inp gHat tr.2.2 b).1)
+  -- After round `1`: `f` and `z` are those of round `0`, the prover sent `b₀` (the paper's
+  -- `b_0`) and the verifier sent the tuple `x` of the queries.
+  | 2, inp, gHat, ((_, f, z), b₀, x), w =>
+    P.Bad δ s T p 0 z f ∨ P.Pin (P.δAt δ s 0) z f ∨
+      (Scalar.relDist f ((P.code 0).enc w) ≤ P.δAt δ s 0 ∧ P.φ 0 z w = b₀ ∧
+        ∀ b, w ⬝ᵥ (switchClaims encHat inp gHat x b).2 =
+          (switchClaims encHat inp gHat x b).1)
   -- A transcript of the rounds `0, ..., i + 2`, with its claim after `α_i` (after `γ`, for
   -- `i = 0`).
   | i + 3, inp, gHat, tr, w =>
@@ -2160,23 +2480,26 @@ theorem rbrSwitch_core (hδ : 0 ≤ δ) (hδh : δh ≤ 1) (hT : ∀ j, 1 ≤ j 
     cases j with
     | zero =>
       -- Round 2 of the paper, in which the prover sends `b_0` (`msg`) and the verifier sends
-      -- the queries. The new oracle `f` is `tr.2.1` and the sample `z` is `tr.2.2`.
+      -- the queries. The transcript of round `0` is taken apart: `u` is the empty transcript,
+      -- `f` the new oracle and `z` the sample. From here on `tr` is the name of the triple.
+      obtain ⟨u, f, z⟩ := tr
+      set tr : Transcript (P.beepSwitch encHat Q J).Msg (P.beepSwitch encHat Q J).Chal 1 :=
+        (u, f, z)
       show prob (fun x : Fin Q → ιh => ∃ w : Row P.r 0 × κ → F,
         ¬ P.stateSwitch encHat Q J δ s δh T p 1 inp gHat tr (ext 1 inp gHat tr msg x w) ∧
           P.stateSwitch encHat Q J δ s δh T p 2 inp gHat (tr, msg, x) w) ≤ (1 - δh) ^ Q
       -- Argue by cases: some `D_{j,0}(z)` or `G(z)` holds, or none does.
-      by_cases hbad : P.Bad δ s T p 0 tr.2.2 tr.2.1 ∨ P.Pin (P.δAt δ s 0) tr.2.2 tr.2.1
+      by_cases hbad : P.Bad δ s T p 0 z f ∨ P.Pin (P.δAt δ s 0) z f
       · -- Then the state before the round is `1` for every witness, and the event is empty.
         refine (prob_le_of_subset ∅ fun x hx => ?_).trans ?_
         · obtain ⟨w, hw, -⟩ := hx
           exact absurd (hbad.elim Or.inl fun h => Or.inr (Or.inl h)) hw
         · rw [card_empty, Nat.cast_zero, zero_div]
           exact pow_nonneg (by linarith) Q
-      · have hnb : ¬ P.Bad δ s T p 0 tr.2.2 tr.2.1 := fun h => hbad (Or.inl h)
-        have hnp : ¬ P.Pin (P.δAt δ s 0) tr.2.2 tr.2.1 := fun h => hbad (Or.inr h)
+      · have hnb : ¬ P.Bad δ s T p 0 z f := fun h => hbad (Or.inl h)
+        have hnp : ¬ P.Pin (P.δAt δ s 0) z f := fun h => hbad (Or.inr h)
         -- The event implies the one of `query_round_le`.
-        refine le_trans (prob_mono ?_)
-          (P.query_round_le encHat Q gHat hδh tr.2.2 tr.2.1 msg hnp)
+        refine le_trans (prob_mono ?_) (P.query_round_le encHat Q gHat hδh z f msg hnp)
         rintro x ⟨w, hnot, hb | hpin | ⟨hd, hφ, hcl⟩⟩
         · exact absurd hb hnb
         · exact absurd hpin hnp
@@ -2200,26 +2523,29 @@ theorem rbrSwitch_core (hδ : 0 ≤ δ) (hδh : δh ≤ 1) (hT : ∀ j, 1 ≤ j 
       cases j with
       | zero =>
         -- Round 3 of the paper, in which the prover sends the empty message and the verifier
-        -- sends `γ`. Here `f` is `tr.1.2.1`, `z` is `tr.1.2.2`, `b_0` is `tr.2.1` and the
-        -- tuple of the queries is `tr.2.2`.
+        -- sends `γ`. The transcript of the rounds `0` and `1` is taken apart: `u` is the empty
+        -- transcript, `f` the new oracle, `z` the sample, `b₀` the paper's `b_0` and `x` the
+        -- tuple of the queries. From here on `tr` is the name of this nested tuple.
+        obtain ⟨⟨u, f, z⟩, b₀, x⟩ := tr
+        set tr : Transcript (P.beepSwitch encHat Q J).Msg (P.beepSwitch encHat Q J).Chal 2 :=
+          ((u, f, z), b₀, x)
         show prob (fun γ : Fin J ⊕ Fin Q → F => ∃ w : Row P.r 0 × κ → F,
           ¬ P.stateSwitch encHat Q J δ s δh T p 2 inp gHat tr (ext 2 inp gHat tr msg γ w) ∧
             P.stateSwitch encHat Q J δ s δh T p 3 inp gHat (tr, msg, γ) w) ≤
           1 / Fintype.card F
         -- Argue by cases: some `D_{j,0}(z)` or `G(z)` holds, or none does.
-        by_cases hbad : P.Bad δ s T p 0 tr.1.2.2 tr.1.2.1 ∨
-            P.Pin (P.δAt δ s 0) tr.1.2.2 tr.1.2.1
+        by_cases hbad : P.Bad δ s T p 0 z f ∨ P.Pin (P.δAt δ s 0) z f
         · -- Then the state before the round is `1` for every witness, and the event is empty.
           refine (prob_le_of_subset ∅ fun γ hγ => ?_).trans ?_
           · obtain ⟨w, hw, -⟩ := hγ
             exact absurd (hbad.elim Or.inl fun h => Or.inr (Or.inl h)) hw
           · rw [card_empty, Nat.cast_zero, zero_div]
             positivity
-        · have hnb : ¬ P.Bad δ s T p 0 tr.1.2.2 tr.1.2.1 := fun h => hbad (Or.inl h)
-          have hnp : ¬ P.Pin (P.δAt δ s 0) tr.1.2.2 tr.1.2.1 := fun h => hbad (Or.inr h)
+        · have hnb : ¬ P.Bad δ s T p 0 z f := fun h => hbad (Or.inl h)
+          have hnp : ¬ P.Pin (P.δAt δ s 0) z f := fun h => hbad (Or.inr h)
           -- The event implies the one of `batch_round_le`, for the claims of Round 2.
           refine le_trans (prob_mono ?_)
-            (P.batch_round_le (switchClaims encHat inp gHat tr.2.2) tr.1.2.2 tr.1.2.1 tr.2.1 hnp)
+            (P.batch_round_le (switchClaims encHat inp gHat x) z f b₀ hnp)
           rintro γ ⟨w, hnot, hb | hg⟩
           · -- No `D_{j,0}(z)` holds.
             exact absurd hb hnb
@@ -2250,9 +2576,9 @@ end FormSwitch
 
 end Setup
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
-namespace BEEP.Fold
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -2518,9 +2844,9 @@ theorem beepSwitch_complete_proof {ιh : Type} [Fintype ιh] [Nonempty ιh]
 
 end Setup
 
-end BEEP.Fold
+end BEEP.IORArkLib
 
-namespace BEEP.Fold
+namespace BEEP.IORArkLib
 
 open Classical
 
@@ -2993,52 +3319,881 @@ end FormSwitchParts
 
 end Setup
 
-/-! ### Definition 2.12 with an extractor that is not bounded -/
+end BEEP.IORArkLib
 
-/-- **Definition 2.12 with an extractor that is any function.** When every type of knowledge
-state witnesses is nonempty, round-by-round knowledge soundness says that, for some knowledge
-state function, in every round the probability that some witness has state `1` after the
-verifier's message while no witness has state `1` before it is at most the error of the round. -/
-theorem IOR.rbrKnowledgeSound_iff_proof {Inp Orc Wit Inp' Orc' Wit' : Type}
-    (I : IOR Inp Orc Wit Inp' Orc' Wit') (W : ℕ → Type) [∀ j, Nonempty (W j)]
-    (Rel : Set (Inp × Orc × W 0)) (Rel' : Set (Inp' × Orc' × W I.rounds)) (κ : ℕ → ℝ) :
-    I.RBRKnowledgeSound W Rel Rel' κ ↔
-      ∃ st : KState I W Rel Rel', ∀ j, j < I.rounds → ∀ (inp : Inp) (orc : Orc)
-        (tr : Transcript I.Msg I.Chal j) (msg : I.Msg j),
-        ((univ.filter fun c : I.Chal j =>
-            (∃ w : W (j + 1), st.atProver (j + 1) inp orc (tr, msg, c) w) ∧
-              ∀ w' : W j, ¬ st.atVerifier j inp orc tr msg w').card : ℝ) /
-          Fintype.card (I.Chal j) ≤ κ j := by
-  constructor
-  · -- Let `st` and `ext` satisfy the condition of Definition 2.12 (`h`). We keep `st`, and bound
-    -- the probability of the statement by the one of the definition.
-    rintro ⟨st, ext, h⟩
-    refine ⟨st, fun j hj inp orc tr msg => le_trans ?_ (h j hj inp orc tr msg)⟩
-    -- The two probabilities have the same denominator, so it is enough that the event of the
-    -- statement is contained in the event of the definition.
-    refine div_le_div_of_nonneg_right (Nat.cast_le.mpr (card_le_card fun c hc => ?_))
-      (Nat.cast_nonneg _)
-    rw [mem_filter] at hc ⊢
-    -- Let `c` be in the first event: `w` has state `1` after `c`, and no witness has state `1`
-    -- before `c` (`hall`). In particular the witness extracted from `w` has state `0`.
-    obtain ⟨-, ⟨w, hw⟩, hall⟩ := hc
-    exact ⟨mem_univ c, w, hall _, hw⟩
-  · -- Conversely, let `st` satisfy the condition of the statement (`h`). Take the extractor that
-    -- outputs a witness with state `1` before the verifier's message whenever there is one
-    -- (`Classical.epsilon`, the axiom of choice); it does not use `c` or `w`.
-    rintro ⟨st, h⟩
-    refine ⟨st, fun j inp orc tr msg _ _ =>
-      Classical.epsilon fun w' : W j => st.atVerifier j inp orc tr msg w',
-      fun j hj inp orc tr msg => le_trans ?_ (h j hj inp orc tr msg)⟩
-    -- Again it is enough that the event of the definition is contained in the event of the
-    -- statement.
-    refine div_le_div_of_nonneg_right (Nat.cast_le.mpr (card_le_card fun c hc => ?_))
-      (Nat.cast_nonneg _)
-    rw [mem_filter] at hc ⊢
-    -- Let `c` be in the event of the definition: `w` has state `1` after `c`, and the extracted
-    -- witness has state `0` (`hnot`). Then no witness `w'` has state `1` before `c`: otherwise
-    -- the extracted witness would have state `1` (`Classical.epsilon_spec`).
-    obtain ⟨-, w, hnot, hw⟩ := hc
-    exact ⟨mem_univ c, ⟨w, hw⟩, fun w' hw' => hnot (Classical.epsilon_spec ⟨w', hw'⟩)⟩
+end PaperProof
 
-end BEEP.Fold
+/-! # Part III: from the definitions of the first part to ArkLib's -/
+
+-- This `section` limits the scope of the two `open` lines below it to the third part.
+section ToArkLib
+
+-- The names of VCVio and of ArkLib without their prefixes, and the notation `ℝ≥0`.
+open OracleComp OracleSpec ProtocolSpec
+open scoped NNReal
+
+namespace BEEP.IORArkLib
+
+-- Classical logic: every statement is taken to be decidable.
+open Classical
+
+-- The types of a protocol (a record `IOR`), and the shared oracle of ArkLib, as in
+-- `BEEP/IORArkLib/Defs.lean`.
+variable {Inp Orc Wit Inp' Orc' Wit' : Type}
+
+variable {ιₒ : Type} (oSpec : OracleSpec.{0, 0} ιₒ)
+
+/-! ## 1. Casts -/
+
+/-- Two casts into the same type are equal when the elements that are cast are equal (`HEq`,
+since they are in two types). -/
+theorem cast_eq_cast_of_heq {α β γ : Type} (e₁ : α = γ) (e₂ : β = γ) (a : α) (b : β)
+    (h : HEq a b) : cast e₁ a = cast e₂ b := by
+  -- Replace `γ` by `α`, and then `α` by `β`: the two casts become the identity.
+  subst e₁
+  subst e₂
+  exact eq_of_heq h
+
+/-! ## 2. Transcripts that are extended by one message -/
+
+section Concat
+
+-- A transcript `T` of the messages before the message number `m`, and one more message `x`.
+variable (I : IOR Inp Orc Wit Inp' Orc' Wit') {m : Fin (2 * I.rounds)}
+  (T : (pSpec I).Transcript m.castSucc) (x : (pSpec I).«Type» m)
+
+/-- A prover's message of `T` is the same message of `T.concat x`. -/
+theorem msgOf_concat_lt (j : ℕ) (h : 2 * j < m.val) (h' : 2 * j < m.succ.val) :
+    msgOf I j h' (T.concat x) = msgOf I j h T :=
+  -- `msgOf` is a cast of an entry of the transcript, and ArkLib's `Transcript.concat_apply_lt`
+  -- says that the entries of `T.concat x` before the last one are those of `T`.
+  cast_eq_cast_of_heq _ _ _ _ (Transcript.concat_apply_lt T x (2 * j) h h')
+
+/-- A verifier's message of `T` is the same message of `T.concat x`. -/
+theorem chalOf_concat_lt (j : ℕ) (h : 2 * j + 1 < m.val) (h' : 2 * j + 1 < m.succ.val) :
+    chalOf I j h' (T.concat x) = chalOf I j h T :=
+  cast_eq_cast_of_heq _ _ _ _ (Transcript.concat_apply_lt T x (2 * j + 1) h h')
+
+/-- If the new message `x` is the prover's message of the round `j`, then `msgOf` gives it. -/
+theorem msgOf_concat_last (j : ℕ) (h : 2 * j = m.val) (h' : 2 * j < m.succ.val) :
+    HEq (msgOf I j h' (T.concat x)) x :=
+  -- ArkLib's `Transcript.concat_apply_last`: the last entry of `T.concat x` is `x`.
+  (cast_heq _ _).trans (Transcript.concat_apply_last T x (2 * j) h h')
+
+/-- If the new message `x` is the verifier's message of the round `j`, then `chalOf` gives
+it. -/
+theorem chalOf_concat_last (j : ℕ) (h : 2 * j + 1 = m.val) (h' : 2 * j + 1 < m.succ.val) :
+    HEq (chalOf I j h' (T.concat x)) x :=
+  (cast_heq _ _).trans (Transcript.concat_apply_last T x (2 * j + 1) h h')
+
+/-- The first `j` rounds of `T` are the first `j` rounds of `T.concat x`. -/
+theorem transcriptOf_concat (j : ℕ) (h : 2 * j ≤ m.val) (h' : 2 * j ≤ m.succ.val) :
+    transcriptOf I j h' (T.concat x) = transcriptOf I j h T := by
+  -- By induction on `j`: the transcript of `j + 1` rounds is the transcript of `j` rounds and
+  -- the two messages of the round `j`, and each of the three is unchanged.
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    simp only [transcriptOf]
+    rw [ih (by omega) (by omega), msgOf_concat_lt I T x j (by omega),
+      chalOf_concat_lt I T x j (by omega)]
+
+end Concat
+
+/-- The transcript of the first `j` rounds does not depend on how the number `j` is written. -/
+theorem transcriptOf_heq (I : IOR Inp Orc Wit Inp' Orc' Wit') {j j' : ℕ} (hj : j' = j)
+    {m : Fin (2 * I.rounds + 1)} (h : 2 * j ≤ m.val) (h' : 2 * j' ≤ m.val)
+    (T : (pSpec I).Transcript m) : HEq (transcriptOf I j' h' T) (transcriptOf I j h T) := by
+  subst hj
+  rfl
+
+/-! ## 3. The knowledge state function -/
+
+section KState
+
+-- A protocol, the types of its knowledge state witnesses, and the two relaxed relations.
+variable {I : IOR Inp Orc Wit Inp' Orc' Wit'} {W : ℕ → Type} {Rel : Set (Inp × Orc × W 0)}
+  {Rel' : Set (Inp' × Orc' × W I.rounds)}
+
+/-- ArkLib's knowledge state function made from a knowledge state function `st` of Definition
+2.11. On a transcript of `2 * j` messages it is `st.atProver` on the transcript of the first `j`
+rounds. On a transcript of `2 * j + 1` messages it is `st.atVerifier` on the transcript of the
+first `j` rounds and the prover's message of the round `j`. -/
+def ksfFun (st : KState I W Rel Rel') (m : Fin (2 * I.rounds + 1)) (stmt : Inp × Orc)
+    (T : (pSpec I).Transcript m) (w : W (m.val / 2)) : Prop :=
+  if h : m.val % 2 = 0 then
+    st.atProver (m.val / 2) stmt.1 stmt.2 (transcriptOf I (m.val / 2) (by omega) T) w
+  else
+    st.atVerifier (m.val / 2) stmt.1 stmt.2 (transcriptOf I (m.val / 2) (by omega) T)
+      (msgOf I (m.val / 2) (by omega) T) w
+
+/-- `ksfFun` on a transcript with an even number of messages. -/
+theorem ksfFun_even (st : KState I W Rel Rel') (m : Fin (2 * I.rounds + 1)) (hm : m.val % 2 = 0)
+    (stmt : Inp × Orc) (T : (pSpec I).Transcript m) (w : W (m.val / 2)) :
+    ksfFun st m stmt T w =
+      st.atProver (m.val / 2) stmt.1 stmt.2 (transcriptOf I (m.val / 2) (by omega) T) w :=
+  -- The first branch of the `if` of the definition.
+  dite_eq_left hm
+
+/-- `ksfFun` on a transcript with an odd number of messages. -/
+theorem ksfFun_odd (st : KState I W Rel Rel') (m : Fin (2 * I.rounds + 1)) (hm : ¬ m.val % 2 = 0)
+    (stmt : Inp × Orc) (T : (pSpec I).Transcript m) (w : W (m.val / 2)) :
+    ksfFun st m stmt T w =
+      st.atVerifier (m.val / 2) stmt.1 stmt.2 (transcriptOf I (m.val / 2) (by omega) T)
+        (msgOf I (m.val / 2) (by omega) T) w :=
+  dite_eq_right hm
+
+/-- The empty transcript (`KState.empty`): if the state holds for the witness `w`, then `w` is in
+the relation. Here the number `j` of rounds is a variable that is equal to `0`. -/
+theorem ksf_empty_aux (st : KState I W Rel Rel') (inp : Inp) (orc : Orc) (j : ℕ) (hj : j = 0)
+    (tr : Transcript I.Msg I.Chal j) (w : W j) (h : st.atProver j inp orc tr w) :
+    (inp, orc, cast (congrArg W hj) w) ∈ Rel := by
+  subst hj
+  exact (st.empty inp orc w).mp h
+
+/-- A prover's message (`KState.prover_moves`): if the state holds after the message, then it
+holds before it, for the same witness. -/
+theorem ksf_next_aux (st : KState I W Rel Rel') (inp : Inp) (orc : Orc) (j j' : ℕ)
+    (hj : j' = j) (hlt : j < I.rounds) (tr : Transcript I.Msg I.Chal j)
+    (tr' : Transcript I.Msg I.Chal j') (htr : HEq tr' tr) (msg : I.Msg j') (w : W j')
+    (h : st.atVerifier j' inp orc tr' msg w) :
+    st.atProver j inp orc tr (cast (congrArg W hj) w) := by
+  subst hj
+  obtain rfl := eq_of_heq htr
+  -- `prover_moves` says: false before the message implies false after it. This is the same
+  -- statement, read the other way.
+  exact not_not.mp fun hn => st.prover_moves j' hlt inp orc tr' msg w hn h
+
+/-- The full transcript (`KState.full`): if the verifier accepts with an output that is in the
+relation with `w`, then the state holds for `w`. -/
+theorem ksf_full_aux (st : KState I W Rel Rel') (inp : Inp) (orc : Orc) (j : ℕ)
+    (hj : I.rounds = j) (tr : Transcript I.Msg I.Chal I.rounds) (tr' : Transcript I.Msg I.Chal j)
+    (htr : HEq tr' tr) (w : W I.rounds) (out : Inp' × Orc')
+    (hv : I.verifier inp orc tr = some out) (hrel : (out.1, out.2, w) ∈ Rel') :
+    st.atProver j inp orc tr' (cast (congrArg W hj) w) := by
+  subst hj
+  obtain rfl := eq_of_heq htr
+  exact (st.full inp orc tr' w).mpr ⟨out, hv, hrel⟩
+
+/-- The event of ArkLib's bound, for a verifier's message `c` of the round `j`, is contained in
+the event of Definition 2.12 (`IOR.RBRErrors`): some witness `w'` has the state true after `c`
+and false before `c` for the witness that the extractor outputs. -/
+theorem ksf_event_aux (st : KState I W Rel Rel') (ext : I.Extractor W) (inp : Inp) (orc : Orc)
+    (j q : ℕ) (hq : q = j + 1) (tr : Transcript I.Msg I.Chal j) (msg : I.Msg j) (c : I.Chal j)
+    (trq : Transcript I.Msg I.Chal q)
+    (htr : HEq trq ((tr, msg, c) : Transcript I.Msg I.Chal (j + 1))) (w : W q)
+    (h1 : ¬ st.atVerifier j inp orc tr msg (ext j inp orc tr msg c (cast (congrArg W hq) w)))
+    (h2 : st.atProver q inp orc trq w) :
+    ∃ w' : W (j + 1), ¬ st.atVerifier j inp orc tr msg (ext j inp orc tr msg c w') ∧
+      st.atProver (j + 1) inp orc (tr, msg, c) w' := by
+  subst hq
+  obtain rfl := eq_of_heq htr
+  exact ⟨w, h1, h2⟩
+
+end KState
+
+/-! ## 4. The probability of an event over a uniform challenge -/
+
+/-- The probability that a uniform element of `α` has the property `p` is at most `κ`, when `α`
+is the type `β`, `p` implies the property `q` of `β`, and the fraction of the elements of `β`
+with the property `q` is at most `κ`. -/
+theorem prEvent_uniformSample_le_of_card {α β : Type} [SampleableType α] [Fintype β] (e : α = β)
+    (p : α → Prop) (q : β → Prop) (hpq : ∀ a, p a → q (cast e a)) (κ : ℝ)
+    (hκ : ((Finset.univ.filter q).card : ℝ) / Fintype.card β ≤ κ) :
+    Pr{let a ← $ᵗ α}[p a] ≤ ((κ.toNNReal : ℝ≥0) : ENNReal) := by
+  subst e
+  -- The probability of `p` is at most that of `q`, which is the fraction of the elements with
+  -- the property `q` (VCVio's `prEvent_uniformSample_eq_ofReal`), which is at most `κ`.
+  calc Pr{let a ← $ᵗ α}[p a] ≤ Pr{let a ← $ᵗ α}[q a] := prEvent_mono _ _ _ hpq
+    _ = ENNReal.ofReal ((Finset.univ.filter q).card / Fintype.card α : ℝ) :=
+        SampleableType.prEvent_uniformSample_eq_ofReal q
+    _ ≤ ENNReal.ofReal κ := ENNReal.ofReal_le_ofReal hκ
+
+/-! ## 5. Definition 2.12 gives ArkLib's round-by-round knowledge soundness -/
+
+section RBR
+
+variable (I : IOR Inp Orc Wit Inp' Orc' Wit') {W : ℕ → Type} {Rel : Set (Inp × Orc × W 0)}
+  {Rel' : Set (Inp' × Orc' × W I.rounds)}
+
+/-- The extractor of `BEEP/IORArkLib/Extra/Defs.lean` at a prover's message: the identity. -/
+theorem extractMid_even (ext : I.Extractor W) (m : Fin (2 * I.rounds)) (hm : m.val % 2 = 0)
+    (stmt : Inp × Orc) (T : (pSpec I).Transcript m.succ) (w : W ((m.val + 1) / 2)) :
+    (extractor oSpec I ext).extractMid m stmt T w =
+      cast (congrArg W (show (m.val + 1) / 2 = m.val / 2 by omega)) w :=
+  dite_eq_left hm
+
+/-- The extractor of `BEEP/IORArkLib/Extra/Defs.lean` at a verifier's message: the extractor
+`ext` of the round. -/
+theorem extractMid_odd (ext : I.Extractor W) (m : Fin (2 * I.rounds)) (hm : ¬ m.val % 2 = 0)
+    (stmt : Inp × Orc) (T : (pSpec I).Transcript m.succ) (w : W ((m.val + 1) / 2)) :
+    (extractor oSpec I ext).extractMid m stmt T w =
+      ext (m.val / 2) stmt.1 stmt.2
+        (transcriptOf I (m.val / 2) (show 2 * (m.val / 2) ≤ m.val + 1 by omega) T)
+        (msgOf I (m.val / 2) (show 2 * (m.val / 2) < m.val + 1 by omega) T)
+        (chalOf I (m.val / 2) (show 2 * (m.val / 2) + 1 < m.val + 1 by omega) T)
+        (cast (congrArg W (show (m.val + 1) / 2 = m.val / 2 + 1 by omega)) w) :=
+  dite_eq_right hm
+
+/-- The number of a prover's message of `pSpec I` is even. -/
+theorem even_of_dir (m : Fin (2 * I.rounds)) (h : (pSpec I).dir m = .P_to_V) :
+    m.val % 2 = 0 := by
+  -- Otherwise its direction would be `.V_to_P`, and the two directions are distinct.
+  by_contra hm
+  simp only [pSpec, dirAt, ite_eq_right hm] at h
+  exact Direction.noConfusion h
+
+/-- The number of a verifier's message of `pSpec I` is odd. -/
+theorem odd_of_dir (m : Fin (2 * I.rounds)) (h : (pSpec I).dir m = .V_to_P) :
+    ¬ m.val % 2 = 0 := by
+  intro hm
+  simp only [pSpec, dirAt, ite_eq_left hm] at h
+  exact Direction.noConfusion h
+
+-- The shared oracle of ArkLib: the type `σ` of its states, the computation `init` that draws
+-- the first state, and `impl`, which answers the queries.
+variable {σ : Type} (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp))
+
+/-- If `out` is a possible output of the verifier of `BEEP/IORArkLib/Defs.lean`, then it is the
+output of the verifier of `I` on the same transcript. -/
+theorem verifier_output (stmt : Inp × Orc) (T : (pSpec I).FullTranscript) (out : Inp' × Orc')
+    (h : some out ∈ support (do (simulateQ impl ((verifier oSpec I).run stmt T)).run' (← init))) :
+    I.verifier stmt.1 stmt.2 (fullTranscriptOf I T) = some out := by
+  -- A possible output of the computation is a possible output for some first state `s`.
+  simp only [support_bind, Set.mem_iUnion] at h
+  obtain ⟨s, _, h⟩ := h
+  -- The verifier is the computation `pure (I.verifier ...)`, by its definition.
+  rw [show (verifier oSpec I).run stmt T =
+      ((pure (I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)) :
+        OracleComp oSpec (Option (Inp' × Orc'))) : _) from rfl] at h
+  -- It makes no query, so answering its queries with `impl` changes nothing, and its only
+  -- possible output is `I.verifier ...`.
+  rw [simulateQ_pure] at h
+  change some out ∈ MonadAttach.support
+    (Prod.fst <$> (pure (I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)) :
+      StateT σ ProbComp _).run s) at h
+  rw [StateT.run_pure] at h
+  simp [map_pure] at h
+  exact h.symm
+
+/-- ArkLib's knowledge state function made from a knowledge state function `st` of Definition
+2.11 and an extractor `ext` of Definition 2.12: the function `ksfFun st`, with the three
+properties that ArkLib asks for. -/
+def ksf (st : KState I W Rel Rel') (ext : I.Extractor W) :
+    (verifier oSpec I).KnowledgeStateFunction init impl (assocRel Rel) (assocRel Rel')
+      (extractor oSpec I ext) where
+  toFun := ksfFun st
+  -- The empty transcript: a true state gives a witness in the relation.
+  toFun_empty := by
+    intro stmt w h
+    rw [ksfFun_even st 0 (by simp)] at h
+    exact ksf_empty_aux st stmt.1 stmt.2 _ (Nat.zero_div 2) _ w h
+  -- A prover's message, with the number `m`: a true state after it gives a true state before it.
+  toFun_next := by
+    intro m hDir stmt tr msg w h
+    -- `m` is even; let `j = m / 2` be its round.
+    have hm : m.val % 2 = 0 := even_of_dir I m hDir
+    have hlt : m.val / 2 < I.rounds := by
+      have := m.isLt
+      omega
+    -- After the message there are `m + 1` messages, an odd number: `ksfFun` is `st.atVerifier`.
+    rw [ksfFun_odd st m.succ (by rw [Fin.val_succ]; omega)] at h
+    -- Before it there are `m` messages, an even number: `ksfFun` is `st.atProver`, and the
+    -- extractor is the identity.
+    rw [ksfFun_even st m.castSucc hm, extractMid_even oSpec I ext m hm]
+    have hj : m.succ.val / 2 = m.val / 2 := by
+      rw [Fin.val_succ]
+      omega
+    -- Apply `ksf_next_aux`; what is left is that the first `j` rounds of the two transcripts
+    -- are the same.
+    refine ksf_next_aux st stmt.1 stmt.2 (m.val / 2) (m.succ.val / 2) hj hlt _ _ ?_ _ w h
+    exact (heq_of_eq (transcriptOf_concat I tr msg (m.succ.val / 2) (by omega) _)).trans
+      (transcriptOf_heq I hj _ _ tr)
+  -- The full transcript: if the verifier accepts with an output that is in the relation with
+  -- the witness, then the state is true.
+  toFun_full := by
+    intro stmt tr witOut h
+    -- A positive probability gives a possible output `out` of the verifier that is in the
+    -- relation with `witOut`.
+    rw [gt_iff_lt, OptionT.prEvent_mk_pos_iff] at h
+    obtain ⟨out, hout, hrel⟩ := h
+    -- It is the output of the verifier of `I`.
+    have hv := verifier_output oSpec I init impl stmt tr out hout
+    -- The full transcript has `2 * I.rounds` messages, an even number.
+    rw [ksfFun_even st (Fin.last (2 * I.rounds)) (by rw [Fin.val_last]; omega)]
+    exact ksf_full_aux st stmt.1 stmt.2 (2 * I.rounds / 2) (by omega) (fullTranscriptOf I tr) _
+      (transcriptOf_heq I (by omega) _ _ tr) witOut out hv hrel
+
+/-- The condition of Definition 2.12 for `st`, `ext` and the errors `κ` gives the condition of
+ArkLib for the knowledge state function `ksf` and the extractor `extractor oSpec I ext`, with the
+errors `rbrErrors I κ`. -/
+theorem rbr_bound (st : KState I W Rel Rel') (ext : I.Extractor W) {κ : ℕ → ℝ}
+    (h : I.RBRErrors st ext κ) :
+    (verifier oSpec I).rbrKnowledgeSoundnessWith init impl (assocRel Rel) (assocRel Rel')
+      (witMid I W) (extractor oSpec I ext) (ksf oSpec I init impl st ext) (rbrErrors I κ) := by
+  -- A statement, the number `i` of a challenge, and a transcript `T` of the messages before it.
+  intro stmt i T
+  -- `i` is odd; let `j = i / 2` be its round.
+  have hi : ¬ i.1.val % 2 = 0 := odd_of_dir I i.1 i.2
+  have hlt : i.1.val / 2 < I.rounds := by
+    have := i.1.isLt
+    omega
+  have hq : i.1.succ.val / 2 = i.1.val / 2 + 1 := by
+    rw [Fin.val_succ]
+    omega
+  -- The bound of Definition 2.12 for the round `j`, for the transcript of the first `j` rounds
+  -- of `T` and the prover's message of the round `j` in `T`. It remains to see that ArkLib's
+  -- event for a challenge `c` is contained in the event of Definition 2.12 for `c`.
+  refine prEvent_uniformSample_le_of_card (challenge_eq I i) _ _ ?_ (κ (i.1.val / 2))
+    (h (i.1.val / 2) hlt stmt.1 stmt.2
+      (transcriptOf I (i.1.val / 2) (show 2 * (i.1.val / 2) ≤ i.1.val by omega) T)
+      (msgOf I (i.1.val / 2) (show 2 * (i.1.val / 2) < i.1.val by omega) T))
+  -- ArkLib's event: a witness `w` with the state false before `c` (`h1`) and true after (`h2`).
+  rintro c ⟨w, h1, h2⟩
+  have h1' : ¬ ksfFun st i.1.castSucc stmt T
+      ((extractor oSpec I ext).extractMid i.1 stmt (T.concat c) w) := h1
+  have h2' : ksfFun st i.1.succ stmt (T.concat c) w := h2
+  -- The entries of the transcript `T.concat c` that the two states use: its first `j` rounds
+  -- and its prover's message of the round `j` are those of `T`, and its verifier's message of
+  -- the round `j` is `c`.
+  have e1 : transcriptOf I (i.1.val / 2) (show 2 * (i.1.val / 2) ≤ i.1.val + 1 by omega)
+      (T.concat c) = transcriptOf I (i.1.val / 2) (show 2 * (i.1.val / 2) ≤ i.1.val by omega) T :=
+    transcriptOf_concat I T c (i.1.val / 2) (by omega) _
+  have e2 : msgOf I (i.1.val / 2) (show 2 * (i.1.val / 2) < i.1.val + 1 by omega) (T.concat c) =
+      msgOf I (i.1.val / 2) (show 2 * (i.1.val / 2) < i.1.val by omega) T :=
+    msgOf_concat_lt I T c (i.1.val / 2) (by omega) _
+  have e3 : chalOf I (i.1.val / 2) (show 2 * (i.1.val / 2) + 1 < i.1.val + 1 by omega)
+      (T.concat c) = cast (challenge_eq I i) c :=
+    eq_of_heq ((chalOf_concat_last I T c (i.1.val / 2) (by omega) _).trans (cast_heq _ _).symm)
+  -- Before `c` there are `i` messages, an odd number: `ksfFun` is `st.atVerifier`, and the
+  -- extractor is `ext`. After `c` there are `i + 1` messages: `ksfFun` is `st.atProver`.
+  rw [ksfFun_odd st i.1.castSucc hi, extractMid_odd oSpec I ext i.1 hi, e1, e2, e3] at h1'
+  rw [ksfFun_even st i.1.succ (by rw [Fin.val_succ]; omega)] at h2'
+  -- Apply `ksf_event_aux`; what is left is that the first `j + 1` rounds of `T.concat c` are
+  -- the first `j` rounds of `T` followed by the two messages of the round `j`.
+  refine ksf_event_aux st ext stmt.1 stmt.2 (i.1.val / 2) (i.1.succ.val / 2) hq _ _
+    (cast (challenge_eq I i) c) _ ?_ w h1' h2'
+  refine (transcriptOf_heq I hq (show 2 * (i.1.val / 2 + 1) ≤ i.1.val + 1 by omega) _
+    (T.concat c)).trans (heq_of_eq ?_)
+  show (transcriptOf I (i.1.val / 2) _ (T.concat c), msgOf I (i.1.val / 2) _ (T.concat c),
+    chalOf I (i.1.val / 2) _ (T.concat c)) = _
+  rw [e1, e2, e3]
+
+/-- **Transfer, for a given state function and a given extractor.** If a knowledge state
+function `st` and an extractor `ext` satisfy the condition of Definition 2.12 with the errors
+`κ`, then ArkLib's bound holds for the extractor `extractor oSpec I ext`, the types `witMid I W`
+of the witnesses, and some knowledge state function of ArkLib. -/
+theorem rbrKnowledgeSoundnessWith_of_rbrErrors_proof (st : KState I W Rel Rel')
+    (ext : I.Extractor W) {κ : ℕ → ℝ} (h : I.RBRErrors st ext κ) :
+    ∃ kSF : (verifier oSpec I).KnowledgeStateFunction init impl (assocRel Rel) (assocRel Rel')
+        (extractor oSpec I ext),
+      (verifier oSpec I).rbrKnowledgeSoundnessWith init impl (assocRel Rel) (assocRel Rel')
+        (witMid I W) (extractor oSpec I ext) kSF (rbrErrors I κ) :=
+  ⟨ksf oSpec I init impl st ext, rbr_bound oSpec I init impl st ext h⟩
+
+/-- **Transfer, for one state function and every extractor with a property `good`.** If one
+knowledge state function satisfies the condition of Definition 2.12 with every extractor that
+has the property `good`, then for every such `ext`, ArkLib's bound holds for
+`extractor oSpec I ext` and some knowledge state function of ArkLib. The hypothesis has the form
+of the theorems `..._rbr_of_isExtractor_proof` of the second part. The proof gives the same
+knowledge state function of ArkLib, `ksf` of `st`, for every extractor; the statement does not
+say so. -/
+theorem rbrKnowledgeSoundnessWith_of_forall_rbrErrors_proof {κ : ℕ → ℝ}
+    {good : I.Extractor W → Prop}
+    (h : ∃ st : KState I W Rel Rel', ∀ ext, good ext → I.RBRErrors st ext κ) :
+    ∀ ext, good ext →
+      ∃ kSF : (verifier oSpec I).KnowledgeStateFunction init impl (assocRel Rel) (assocRel Rel')
+          (extractor oSpec I ext),
+        (verifier oSpec I).rbrKnowledgeSoundnessWith init impl (assocRel Rel) (assocRel Rel')
+          (witMid I W) (extractor oSpec I ext) kSF (rbrErrors I κ) := by
+  obtain ⟨st, h⟩ := h
+  exact fun ext hext =>
+    ⟨ksf oSpec I init impl st ext, rbr_bound oSpec I init impl st ext (h ext hext)⟩
+
+/-- **Transfer: Definition 2.12 gives ArkLib's round-by-round knowledge soundness.** If the
+protocol `I` has round-by-round knowledge soundness with relaxation `(Rel, Rel')` and errors `κ`
+in the sense of the first part, then the verifier `verifier oSpec I` has ArkLib's round-by-round
+knowledge soundness for the same relations, and the error of the verifier's message of the
+round `j` is `κ j` (`0` if `κ j` is negative: `rbrErrors`). -/
+theorem rbrKnowledgeSoundness_of_rbrKnowledgeSound_proof {κ : ℕ → ℝ}
+    (h : I.RBRKnowledgeSound W Rel Rel' κ) :
+    (verifier oSpec I).rbrKnowledgeSoundness init impl (assocRel Rel) (assocRel Rel')
+      (rbrErrors I κ) := by
+  -- Definition 2.12 gives a state function `st` and an extractor `ext`; ArkLib's notion asks
+  -- for the types of the witnesses, an extractor, a state function, and the bound.
+  obtain ⟨st, ext, h⟩ := h
+  exact ⟨witMid I W, extractor oSpec I ext, ksf oSpec I init impl st ext,
+    rbr_bound oSpec I init impl st ext h⟩
+
+end RBR
+
+/-! ## 6. Definition 2.9 gives ArkLib's perfect completeness -/
+
+section Completeness
+
+variable (I : IOR Inp Orc Wit Inp' Orc' Wit')
+
+/-- The prover's messages of the transcript `T` are those of the honest prover of `I`: the
+message of each round is `I.prover` on the rounds before. -/
+def Honest (inp : Inp) (orc : Orc) (wit : Wit) (m : Fin (2 * I.rounds + 1))
+    (T : (pSpec I).Transcript m) : Prop :=
+  ∀ j (h : 2 * j < m.val),
+    msgOf I j h T = I.prover j inp orc wit (transcriptOf I j (le_of_lt h) T)
+
+/-- A transcript with the honest messages still has them after one more message `x`, if `x` is
+the honest message when it is a prover's message (`hx`). -/
+theorem honest_concat (inp : Inp) (orc : Orc) (wit : Wit) {m : Fin (2 * I.rounds)}
+    (T : (pSpec I).Transcript m.castSucc) (x : (pSpec I).«Type» m)
+    (hT : Honest I inp orc wit m.castSucc T)
+    (hx : ∀ j (h : 2 * j = m.val),
+      HEq x (I.prover j inp orc wit (transcriptOf I j (le_of_eq h) T))) :
+    Honest I inp orc wit m.succ (T.concat x) := by
+  -- The prover's message of a round `j` of `T.concat x`.
+  intro j h
+  have h' : 2 * j < m.val + 1 := h
+  -- The rounds before `j` are those of `T`.
+  rw [transcriptOf_concat I T x j (by omega)]
+  by_cases hj : 2 * j < m.val
+  -- Either the message is one of `T`, which has the honest messages,
+  · rw [msgOf_concat_lt I T x j hj]
+    exact hT j hj
+  -- or it is the new message `x`.
+  · have hj' : 2 * j = m.val := by omega
+    exact eq_of_heq ((msgOf_concat_last I T x j hj' _).trans (hx j hj'))
+
+/-- The honest message of a round does not depend on how the number of the round is written. -/
+theorem prover_heq (inp : Inp) (orc : Orc) (wit : Wit) {j j' : ℕ} (hj : j' = j)
+    {m : Fin (2 * I.rounds + 1)} (h : 2 * j ≤ m.val) (h' : 2 * j' ≤ m.val)
+    (T : (pSpec I).Transcript m) :
+    HEq (I.prover j' inp orc wit (transcriptOf I j' h' T))
+      (I.prover j inp orc wit (transcriptOf I j h T)) := by
+  subst hj
+  rfl
+
+/-- The only possible output of the computation `pure x` is `x`. -/
+theorem eq_of_mem_support_pure {ι : Type} {spec : OracleSpec.{0, 0} ι} {α : Type} {x y : α}
+    (h : y ∈ support (pure x : OracleComp spec α)) : y = x := by
+  rw [support_pure, Set.mem_singleton_iff] at h
+  exact h
+
+/-- A full transcript with the honest messages is the transcript `I.honest` of Definition 2.9,
+for verifier's messages `c` that are those of the transcript. -/
+theorem transcriptOf_eq_honest (inp : Inp) (orc : Orc) (wit : Wit)
+    (T : (pSpec I).Transcript (Fin.last (2 * I.rounds)))
+    (hT : Honest I inp orc wit (Fin.last (2 * I.rounds)) T) (c : (j : ℕ) → I.Chal j)
+    (hc : ∀ j (h : 2 * j + 1 < 2 * I.rounds), c j = chalOf I j h T) :
+    ∀ j (h : 2 * j ≤ 2 * I.rounds), transcriptOf I j h T = I.honest inp orc wit c j
+  -- By induction on the number `j` of rounds (the statement for `j` is used for `j + 1`).
+  | 0, _ => rfl
+  | j + 1, h => by
+    -- Both sides are a transcript of `j` rounds followed by the two messages of the round `j`.
+    show (transcriptOf I j _ T, msgOf I j _ T, chalOf I j _ T) =
+      (I.honest inp orc wit c j, I.prover j inp orc wit (I.honest inp orc wit c j), c j)
+    rw [hT j (show 2 * j < 2 * I.rounds by omega),
+      transcriptOf_eq_honest inp orc wit T hT c hc j (by omega), hc j (by omega)]
+
+-- The honest prover of `BEEP/IORArkLib/Defs.lean` needs the two types of its output statement
+-- to be nonempty.
+variable [Nonempty Inp'] [Nonempty Orc']
+
+/-- Every possible output of the execution of the honest prover up to the message number `m` is
+a transcript `x.1` with the honest messages, and a state `x.2` that is the statement, the
+witness and this transcript. -/
+theorem honest_runToRound (stmt : Inp × Orc) (wit : Wit) (m : Fin (2 * I.rounds + 1)) :
+    ∀ x ∈ support ((prover oSpec I).runToRound m stmt wit),
+      x.2 = (stmt, wit, x.1) ∧ Honest I stmt.1 stmt.2 wit m x.1 := by
+  induction m using Fin.induction with
+  | zero =>
+    -- No message: the execution returns the empty transcript and the first state.
+    intro x hx
+    rw [Prover.runToRound_zero_of_prover_first] at hx
+    simp only [support_pure, Set.mem_singleton_iff] at hx
+    subst hx
+    exact ⟨rfl, fun j h => absurd h (by simp)⟩
+  | succ m ih =>
+    -- One more message, with the number `m`: the execution up to `m`, then this message.
+    intro x hx
+    rw [Prover.runToRound_succ] at hx
+    by_cases hm : m.val % 2 = 0
+    -- `m` is even: a prover's message.
+    · have hDir : (pSpec I).dir m = .P_to_V := by
+        simp only [pSpec, dirAt, ite_eq_left hm]
+      -- A possible output `x` comes from a possible output `(T, st)` of the execution up to
+      -- `m` and from a possible output `z` of `sendMessage`.
+      rw [Prover.processRound_of_dir_eq_P_to_V m hDir] at hx
+      simp only [support_bind, Set.mem_iUnion, support_pure, Set.mem_singleton_iff,
+        exists_prop] at hx
+      obtain ⟨⟨T, st⟩, hy, z, hz, rfl⟩ := hx
+      -- By induction `T` has the honest messages and `st = (stmt, wit, T)`.
+      obtain ⟨hst, hH⟩ := ih (T, st) hy
+      have hst' : st = (stmt, wit, T) := hst
+      subst hst'
+      -- `sendMessage` is `pure` of the honest message and of the new state.
+      have hz' : z = (honestMessage I ⟨m, hDir⟩ stmt wit T,
+          ((stmt, wit, T.concat (honestMessage I ⟨m, hDir⟩ stmt wit T)) :
+            (prover oSpec I).PrvState m.succ)) :=
+        eq_of_mem_support_pure (spec := oSpec + [(pSpec I).Challenge]ₒ) hz
+      subst hz'
+      -- So the new transcript has the honest messages: the new message is the honest one.
+      refine ⟨rfl, honest_concat I stmt.1 stmt.2 wit T _ hH fun j h => ?_⟩
+      exact (cast_heq _ _).trans
+        (prover_heq I stmt.1 stmt.2 wit (show m.val / 2 = j by omega) _ _ T)
+    -- `m` is odd: a verifier's message `c`, which `receiveChallenge` adds to the transcript.
+    · have hDir : (pSpec I).dir m = .V_to_P := by
+        simp only [pSpec, dirAt, ite_eq_right hm]
+      rw [Prover.processRound_of_dir_eq_V_to_P m hDir] at hx
+      simp only [support_bind, Set.mem_iUnion, support_pure, Set.mem_singleton_iff,
+        exists_prop] at hx
+      obtain ⟨⟨T, st⟩, hy, c, -, f, hf, rfl⟩ := hx
+      obtain ⟨hst, hH⟩ := ih (T, st) hy
+      have hst' : st = (stmt, wit, T) := hst
+      subst hst'
+      have hf' : f = fun c => ((stmt, wit, T.concat c) : (prover oSpec I).PrvState m.succ) :=
+        eq_of_mem_support_pure (spec := oSpec + [(pSpec I).Challenge]ₒ) hf
+      subst hf'
+      -- The new message is not a prover's message, so there is nothing to check for it.
+      exact ⟨rfl, honest_concat I stmt.1 stmt.2 wit T _ hH fun j h => absurd h (by omega)⟩
+
+variable {σ : Type} (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp))
+
+/-- **Transfer: Definition 2.9 gives ArkLib's perfect completeness.** If the protocol `I` is
+perfectly complete from `Rel` to `Rel'` in the sense of the first part, then the reduction
+`reduction oSpec I` is perfectly complete in ArkLib's sense: for every `((inp, orc), wit)` in
+the relation, with probability `1` the verifier accepts, its output is in the relation with the
+prover's output witness, and the prover's output statement is the verifier's. The two types of
+the output statement are assumed nonempty (item 16 of the differences in
+`BEEP/IORArkLib/Defs.lean`). -/
+theorem perfectCompleteness_of_complete_proof {Rel : Set (Inp × Orc × Wit)}
+    {Rel' : Set (Inp' × Orc' × Wit')} (h : I.Complete Rel Rel') :
+    (reduction oSpec I).perfectCompleteness init impl (assocRel Rel) (assocRel Rel') := by
+  -- ArkLib's `perfectCompleteness_of_run_support`: it is enough that every possible output `x`
+  -- of the execution, from a statement and a witness in the relation, is an accepting one with
+  -- the output in the relation and with the same output statement for the prover and the
+  -- verifier.
+  apply Reduction.perfectCompleteness_of_run_support
+  intro stmt wit hrel x hx
+  -- The execution is: the prover's execution, which gives the transcript `T`, the state `st`
+  -- and the prover's output `o`; then the verifier on `T`, which gives `v`.
+  rw [Reduction.run_run_eq_bind] at hx
+  simp only [Prover.run, support_bind, Set.mem_iUnion, support_pure, Set.mem_singleton_iff,
+    exists_prop] at hx
+  obtain ⟨pr, ⟨⟨T, st⟩, hy, o, ho, rfl⟩, v, hv, rfl⟩ := hx
+  -- `T` has the honest messages, and `st = (stmt, wit, T)`.
+  obtain ⟨hst, hH⟩ := honest_runToRound oSpec I stmt wit (Fin.last (2 * I.rounds)) (T, st) hy
+  have hst' : st = (stmt, wit, T) := hst
+  subst hst'
+  -- The prover's output and the verifier's output, by their definitions.
+  have ho' : o = ((I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)).getD
+      (Classical.arbitrary _), I.proverOut stmt.1 stmt.2 wit (fullTranscriptOf I T)) :=
+    eq_of_mem_support_pure (spec := oSpec + [(pSpec I).Challenge]ₒ) ho
+  subst ho'
+  have hv' : v = I.verifier stmt.1 stmt.2 (fullTranscriptOf I T) :=
+    eq_of_mem_support_pure (spec := oSpec + [(pSpec I).Challenge]ₒ) hv
+  subst hv'
+  -- The transcript is the honest one of Definition 2.9, for the verifier's messages `c` of `T`.
+  let c : (j : ℕ) → I.Chal j := fun j =>
+    if h : 2 * j + 1 < 2 * I.rounds then chalOf I j h T else Classical.arbitrary _
+  have hc : ∀ j (h : 2 * j + 1 < 2 * I.rounds), c j = chalOf I j h T :=
+    fun j h => dite_eq_left h
+  have hT : fullTranscriptOf I T = I.honest stmt.1 stmt.2 wit c I.rounds :=
+    transcriptOf_eq_honest I stmt.1 stmt.2 wit T hH c hc I.rounds (le_refl _)
+  -- Definition 2.9 for these verifier's messages: the verifier accepts with an output `out`
+  -- that is in the relation with the prover's output witness.
+  obtain ⟨out, hout, hmem⟩ := h stmt.1 stmt.2 wit hrel c
+  rw [hT, hout]
+  exact ⟨_, rfl, hmem, rfl⟩
+
+end Completeness
+
+/-! ## 7. Knowledge soundness -/
+
+section Guarded
+
+variable (I : IOR Inp Orc Wit Inp' Orc' Wit')
+
+/-- The verifier of `BEEP/IORArkLib/Defs.lean` is guarded, in ArkLib's sense: a check of the
+statement and of the transcript decides whether it accepts, and a function of them gives its
+output when it does. The check is that the verifier of `I` accepts. -/
+def guardedForm [Nonempty Inp'] [Nonempty Orc'] : (verifier oSpec I).GuardedForm where
+  check := fun stmt T => (I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)).isSome
+  out := fun stmt T =>
+    (I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)).getD (Classical.arbitrary _)
+  verify_eq := fun stmt T => by
+    -- The statement to prove, with the definitions of `verifier`, `check` and `out` unfolded.
+    show OptionT.mk (pure (I.verifier stmt.1 stmt.2 (fullTranscriptOf I T))) =
+      if (I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)).isSome = true then
+        pure ((I.verifier stmt.1 stmt.2 (fullTranscriptOf I T)).getD (Classical.arbitrary _))
+      else failure
+    -- The two cases, the verifier of `I` rejects or accepts, hold by definition.
+    cases I.verifier stmt.1 stmt.2 (fullTranscriptOf I T) with
+    | none => rfl
+    | some out => rfl
+
+/-- The challenges of `pSpec I` correspond to the rounds of `I`: the challenge number `i` to the
+round `i / 2`, and the round `j` to the challenge number `2 * j + 1`. -/
+def chalEquiv : (pSpec I).ChallengeIdx ≃ Fin I.rounds where
+  toFun := fun i => ⟨i.1.val / 2, by have := i.1.isLt; omega⟩
+  invFun := fun j => ⟨⟨2 * j.val + 1, by have := j.isLt; omega⟩, by
+    simp only [pSpec, dirAt, ite_eq_right (show ¬ (2 * j.val + 1) % 2 = 0 by omega)]⟩
+  -- The two maps are inverse to each other, because the number of a challenge is odd.
+  left_inv := fun i => by
+    have h := odd_of_dir I i.1 i.2
+    apply Subtype.ext
+    apply Fin.ext
+    show 2 * (i.1.val / 2) + 1 = i.1.val
+    omega
+  right_inv := fun j => by
+    apply Fin.ext
+    show (2 * j.val + 1) / 2 = j.val
+    omega
+
+/-- The sum of the errors over the challenges of `pSpec I` is the sum of the errors over the
+rounds of `I`. -/
+theorem sum_rbrErrors (κ : ℕ → ℝ) :
+    ∑ i, rbrErrors I κ i = ∑ j ∈ Finset.range I.rounds, (κ j).toNNReal := by
+  -- The sum over `j < I.rounds` is a sum over `Fin I.rounds`, and `chalEquiv` matches its terms
+  -- with those of the sum over the challenges.
+  rw [← Fin.sum_univ_eq_sum_range (fun j => (κ j).toNNReal) I.rounds]
+  exact Fintype.sum_equiv (chalEquiv I) _ _ (fun _ => rfl)
+
+variable {W : ℕ → Type} {Rel : Set (Inp × Orc × W 0)} {Rel' : Set (Inp' × Orc' × W I.rounds)}
+variable {σ : Type} (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp))
+variable [Nonempty Inp'] [Nonempty Orc']
+
+/-- **Knowledge soundness, for a given state function and a given extractor.** If `st` and
+`ext` satisfy the condition of Definition 2.12 with the errors `κ`, then ArkLib's bound on
+knowledge soundness holds, with the sum of the errors of the rounds, for ArkLib's
+`foldExtractor` of `extractor oSpec I ext`: it applies the round-by-round extractor to the
+prover's output witness along the transcript, from the last message to the first. -/
+theorem knowledgeSoundnessWith_of_rbrErrors_proof (st : KState I W Rel Rel')
+    (ext : I.Extractor W) {κ : ℕ → ℝ} (h : I.RBRErrors st ext κ) :
+    (verifier oSpec I).knowledgeSoundnessWith init impl (assocRel Rel) (assocRel Rel')
+      (extractor oSpec I ext).foldExtractor (∑ j ∈ Finset.range I.rounds, (κ j).toNNReal) := by
+  rw [← sum_rbrErrors I κ]
+  -- ArkLib's theorem for a guarded verifier, applied to the state function and to the bound of
+  -- part 5.
+  exact (guardedForm oSpec I).knowledgeSoundnessWith_of_rbrKnowledgeSoundnessWith
+    (ksf oSpec I init impl st ext) (rbr_bound oSpec I init impl st ext h)
+
+/-- **Knowledge soundness, for one state function and every extractor with a property `good`.**
+If one knowledge state function satisfies the condition of Definition 2.12 with every extractor
+that has the property `good`, then for every such `ext`, ArkLib's bound on knowledge soundness
+holds for the extractor `(extractor oSpec I ext).foldExtractor`, with the sum of the errors.
+The hypothesis has the form of the theorems `..._rbr_of_isExtractor_proof` of the second part;
+that the knowledge state function is the same for all these extractors is not needed for this
+conclusion. -/
+theorem knowledgeSoundnessWith_of_forall_rbrErrors_proof {κ : ℕ → ℝ}
+    {good : I.Extractor W → Prop}
+    (h : ∃ st : KState I W Rel Rel', ∀ ext, good ext → I.RBRErrors st ext κ) :
+    ∀ ext, good ext →
+      (verifier oSpec I).knowledgeSoundnessWith init impl (assocRel Rel) (assocRel Rel')
+        (extractor oSpec I ext).foldExtractor
+        (∑ j ∈ Finset.range I.rounds, (κ j).toNNReal) := by
+  obtain ⟨st, h⟩ := h
+  exact fun ext hext =>
+    knowledgeSoundnessWith_of_rbrErrors_proof oSpec I init impl st ext (h ext hext)
+
+/-- **Definition 2.12 gives knowledge soundness.** If the protocol `I` has round-by-round
+knowledge soundness with relaxation `(Rel, Rel')` and errors `κ`, then the verifier
+`verifier oSpec I` has ArkLib's knowledge soundness with the error `∑_{j < I.rounds} κ_j` (each
+`κ_j` as a nonnegative real number: `0` if it is negative): there is an extractor such that,
+for every prover and every `(inp, orc)`, the probability that the verifier accepts with an
+output that is in `Rel'` with the prover's output witness, while the extractor does not give a
+witness that is in `Rel` with `(inp, orc)`, is at most that sum. This is ArkLib's theorem that,
+for a guarded verifier, round-by-round knowledge soundness gives knowledge soundness
+(`Verifier.GuardedForm.knowledgeSoundnessWith_of_rbrKnowledgeSoundnessWith`). Here the extractor
+is any function; the two theorems above name it. In the three, the two types of the output
+statement are assumed nonempty: the verifier is then guarded. -/
+theorem knowledgeSoundness_of_rbrKnowledgeSound_proof {κ : ℕ → ℝ}
+    (h : I.RBRKnowledgeSound W Rel Rel' κ) :
+    (verifier oSpec I).knowledgeSoundness init impl (assocRel Rel) (assocRel Rel')
+      (∑ j ∈ Finset.range I.rounds, (κ j).toNNReal) := by
+  obtain ⟨st, ext, h⟩ := h
+  exact ⟨_, knowledgeSoundnessWith_of_rbrErrors_proof oSpec I init impl st ext h⟩
+
+end Guarded
+
+/-! ## 8. Composition -/
+
+section Append
+
+-- Two protocols: the output types of the first are the input types of the second.
+variable {Inp₂ Orc₂ Wit₂ Inp₃ Orc₃ Wit₃ : Type}
+variable (I₁ : IOR Inp Orc Wit Inp₂ Orc₂ Wit₂) (I₂ : IOR Inp₂ Orc₂ Wit₂ Inp₃ Orc₃ Wit₃)
+variable {σ : Type} (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp))
+variable [Nonempty Inp₂] [Nonempty Orc₂]
+
+/-- **Composition, round-by-round knowledge soundness (as in Lemma 2.13)**, for two translated
+verifiers: ArkLib's theorem `Verifier.append_rbrKnowledgeSoundness_of_guarded_first`, whose
+hypothesis on the first verifier is `guardedForm`. -/
+theorem append_rbrKnowledgeSoundness_proof {WitA WitB WitC : Type}
+    {rel₁ : Set ((Inp × Orc) × WitA)} {rel₂ : Set ((Inp₂ × Orc₂) × WitB)}
+    {rel₃ : Set ((Inp₃ × Orc₃) × WitC)} {ε₁ : (pSpec I₁).ChallengeIdx → ℝ≥0}
+    {ε₂ : (pSpec I₂).ChallengeIdx → ℝ≥0}
+    (h₁ : (verifier oSpec I₁).rbrKnowledgeSoundness init impl rel₁ rel₂ ε₁)
+    (h₂ : (verifier oSpec I₂).rbrKnowledgeSoundness init impl rel₂ rel₃ ε₂) :
+    ((verifier oSpec I₁).append (verifier oSpec I₂)).rbrKnowledgeSoundness init impl rel₁ rel₃
+      (Sum.elim ε₁ ε₂ ∘ ChallengeIdx.sumEquiv.symm) :=
+  Verifier.append_rbrKnowledgeSoundness_of_guarded_first _ _ (guardedForm oSpec I₁) h₁ h₂
+
+/-- **Composition, completeness (as in Lemma 2.13).** If `I₁` is perfectly complete from `Rel₁`
+to `Rel₂` and `I₂` is perfectly complete from `Rel₂` to `Rel₃` (Definition 2.9), then the
+reduction that runs `reduction oSpec I₁` and then `reduction oSpec I₂` on its output (ArkLib's
+`Reduction.append`) is perfectly complete from `Rel₁` to `Rel₃`, in ArkLib's sense. Its protocol
+specification is that of `I₁` followed by that of `I₂`, so it has `I₁.rounds + I₂.rounds`
+rounds. This is ArkLib's theorem on the composition of two reductions with guarded verifiers
+(`Reduction.append_perfectCompleteness_of_guarded_verifiers`). That theorem also asks that the
+second reduction is perfectly complete from every state of the shared oracle, and a condition
+at the seam between the two protocols, which holds when the first message of the second
+protocol, if it has one, is the prover's; the proof below gives both. The types of the output
+statements of the two protocols are assumed nonempty: the two verifiers are then guarded. -/
+theorem append_perfectCompleteness_proof [Nonempty Inp₃] [Nonempty Orc₃]
+    {Rel₁ : Set (Inp × Orc × Wit)} {Rel₂ : Set (Inp₂ × Orc₂ × Wit₂)}
+    {Rel₃ : Set (Inp₃ × Orc₃ × Wit₃)} (h₁ : I₁.Complete Rel₁ Rel₂) (h₂ : I₂.Complete Rel₂ Rel₃) :
+    ((reduction oSpec I₁).append (reduction oSpec I₂)).perfectCompleteness init impl
+      (assocRel Rel₁) (assocRel Rel₃) :=
+  -- ArkLib's hypotheses: the two verifiers are guarded; the second protocol, if it has a
+  -- message, starts with a prover's message (its message number `0`); the first reduction is
+  -- perfectly complete; and the second is, from every state `s` of the shared oracle.
+  Reduction.append_perfectCompleteness_of_guarded_verifiers _ _ (guardedForm oSpec I₁)
+    (guardedForm oSpec I₂)
+    (fun hn => Or.inr (by simp only [pSpec, dirAt]; rfl))
+    (perfectCompleteness_of_complete_proof oSpec I₁ init impl h₁)
+    (fun s => perfectCompleteness_of_complete_proof oSpec I₂ (pure s) impl h₂)
+
+end Append
+
+/-! ## 9. ArkLib's interaction layer -/
+
+section Interaction
+
+variable (I : IOR Inp Orc Wit Inp' Orc' Wit')
+
+/-- **Definition 2.9 gives completeness in ArkLib's interaction layer.** If the protocol `I` is
+perfectly complete from `Rel` to `Rel'`, then ArkLib's embedding of the reduction
+`reduction oSpec I` into its interaction layer, `Interactive.Legacy.embedReduction`, is complete
+with error `0` in the sense of that layer (`Interactive.Reduction.completeness`): for every
+`((inp, orc), wit)` in the relation, with probability `1` the verifier accepts, the prover's
+output statement is the verifier's, and it is in the relation with the prover's output witness.
+
+In this theorem the shared oracle is one object, `world`, as in the definition of completeness
+of the interaction layer. It holds the type of its states, the computation `world.init` that
+draws the first state, and `world.impl`, which answers the queries. The other arguments of the
+conclusion are, in order: the oracle of the execution, which is `world` together with challenges
+that are drawn uniformly (`challengeQueryImpl` samples each challenge of `pSpec I` uniformly,
+and `plainChallengeImpl` gives these samples to the challenges of the embedded protocol); the
+two relations, in the form of the interaction layer (`legacyRel`; `.const _` says that the
+output relation is the same for every run); how to read the prover's output statement and the
+prover's output witness, which are the two components of the prover's output; how the prover
+receives its witness (as it is); and the error `0`.
+
+This is ArkLib's theorem `Interactive.Legacy.completeness_iff`, applied to the perfect
+completeness of part 6 (`perfectCompleteness_of_complete_proof`). -/
+theorem interaction_completeness_of_complete_proof [Nonempty Inp'] [Nonempty Orc']
+    {Rel : Set (Inp × Orc × Wit)} {Rel' : Set (Inp' × Orc' × Wit')}
+    (world : StatefulOracle unifSpec oSpec) (h : I.Complete Rel Rel') :
+    (Interactive.Legacy.embedReduction (reduction oSpec I)).completeness
+      (world.prod (.ofStateless
+        (Interactive.Legacy.plainChallengeImpl
+          (ProtocolSpec.challengeQueryImpl (pSpec := pSpec I)))))
+      (Interactive.Legacy.legacyRel (assocRel Rel))
+      ((Interactive.Legacy.legacyRel (assocRel Rel')).const _)
+      (fun _ o => some o.1) Interactive.Extractor.OutputReader.ofPair (fun _ w => w) 0 :=
+  -- ArkLib's theorem is an equivalence between the completeness of the embedded reduction and
+  -- that of the reduction; `.mpr` is its direction from the second to the first. The shared
+  -- oracle `world` draws its first state by `world.init` and answers by `world.impl`.
+  (Interactive.Legacy.completeness_iff world (reduction oSpec I) _ _ 0).mpr
+    (perfectCompleteness_of_complete_proof oSpec I world.init world.impl h)
+
+/-- **Definition 2.12 gives round-by-round knowledge soundness in ArkLib's interaction layer.**
+If the protocol `I` has round-by-round knowledge soundness with relaxation `(Rel, Rel')` and
+errors `κ`, then ArkLib's embedding of the verifier `verifier oSpec I` into its interaction
+layer, `Interactive.Legacy.embedVerifier`, has the round-by-round knowledge soundness of that
+layer (`Interactive.Verifier.rbrKnowledgeSoundnessOfNodes`), for the same relations, for
+challenges that are drawn uniformly, and with the error `κ j` at the verifier's message of the
+round `j` (`0` if `κ j` is negative). That notion says that a knowledge state function exists,
+and the functions that extract are part of that object: the theorem names no extractor.
+
+The embedded verifier is a verifier for the protocol `Interactive.Legacy.protocol (pSpec I)` of
+the interaction layer, which has one step for each message of `pSpec I`, in the same order; on a
+complete run it applies `verifier oSpec I` to the transcript of the run. The arguments of the
+conclusion are, in order: the embedded verifier; `impl`, which answers the queries to the shared
+oracle; the input relation, as a property of a statement and of a witness; the output relation,
+as a property of the input statement, of the transcript, of the output statement and of the
+output witness, which here depends on the last two only; how the challenges are drawn
+(uniformly, as in the theorem above); and the errors, where `challengeRound` gives the number in
+`pSpec I` of the challenge of a step of the embedded protocol at which the verifier sends a
+message, so that the error of that step is the one that `rbrErrors I κ` gives to that challenge.
+ArkLib's definition asks that the type `σ` of the states of the shared oracle is nonempty.
+
+This is ArkLib's theorem `Interactive.Legacy.embedVerifier_rbrKnowledgeSoundness`, applied to
+the round-by-round knowledge soundness of part 5
+(`rbrKnowledgeSoundness_of_rbrKnowledgeSound_proof`), which is used with some fixed first state
+of the shared oracle, since the conclusion has no `init`. ArkLib's theorem has one more
+hypothesis, on every knowledge state function of the verifier (a *terminal certificate*); the
+proof below gives it from the fact that the verifier does not query the shared oracle. -/
+theorem interaction_rbrKnowledgeSoundness_of_rbrKnowledgeSound_proof {σ : Type} [Nonempty σ]
+    (impl : QueryImpl oSpec (StateT σ ProbComp)) {W : ℕ → Type} {Rel : Set (Inp × Orc × W 0)}
+    {Rel' : Set (Inp' × Orc' × W I.rounds)} {κ : ℕ → ℝ}
+    (h : I.RBRKnowledgeSound W Rel Rel' κ) :
+    Interactive.Verifier.rbrKnowledgeSoundnessOfNodes
+      (Interactive.Legacy.embedVerifier (verifier oSpec I)) impl
+      (fun stmt w => (stmt, w) ∈ assocRel Rel)
+      (fun _ _ stmtOut w => (stmtOut, w) ∈ assocRel Rel')
+      (Interactive.Legacy.plainChallengeImpl
+        (ProtocolSpec.challengeQueryImpl (pSpec := pSpec I)))
+      (fun c => rbrErrors I κ
+        (Interactive.Legacy.challengeRound 0 (2 * I.rounds) (Nat.zero_add _) c)) :=
+  -- The conclusion does not mention how the first state of the shared oracle is drawn, so the
+  -- theorem of part 5 is used with a first state that is some fixed element of `σ`.
+  Interactive.Legacy.embedVerifier_rbrKnowledgeSoundness (pure (Classical.arbitrary σ)) impl
+    (verifier oSpec I) _ _ _
+    -- ArkLib's hypothesis on the knowledge state functions of the verifier. It holds when the
+    -- verifier accepts or rejects in the same way from every state of the shared oracle; here
+    -- this is true by definition (`rfl`), since `verifier oSpec I` does not query that oracle.
+    (fun _ _ K => Interactive.Legacy.KnowledgeTerminalCertificate.of_stateIndependent
+      (fun _ _ _ _ => rfl) K)
+    (rbrKnowledgeSoundness_of_rbrKnowledgeSound_proof oSpec I _ impl h)
+
+end Interaction
+
+/-! ## 10. The shape of the protocol specification -/
+
+section Shape
+
+variable (I : IOR Inp Orc Wit Inp' Orc' Wit')
+
+/-- The message number `2 * j` of `pSpec I` is a prover's message. -/
+theorem pSpec_dir_even_proof (j : ℕ) (h : 2 * j < 2 * I.rounds) :
+    (pSpec I).dir ⟨2 * j, h⟩ = Direction.P_to_V := by
+  -- By the definition of `dirAt`, an `if` whose condition `2 * j % 2 = 0` holds.
+  show (if 2 * j % 2 = 0 then Direction.P_to_V else Direction.V_to_P) = Direction.P_to_V
+  exact ite_eq_left (by omega)
+
+/-- The message number `2 * j + 1` of `pSpec I` is a verifier's message. -/
+theorem pSpec_dir_odd_proof (j : ℕ) (h : 2 * j + 1 < 2 * I.rounds) :
+    (pSpec I).dir ⟨2 * j + 1, h⟩ = Direction.V_to_P := by
+  show (if (2 * j + 1) % 2 = 0 then Direction.P_to_V else Direction.V_to_P) = Direction.V_to_P
+  exact ite_eq_right (by omega)
+
+/-- The message number `2 * j` of `pSpec I` has the type `I.Msg j`. -/
+theorem pSpec_type_even_proof (j : ℕ) (h : 2 * j < 2 * I.rounds) :
+    (pSpec I).«Type» ⟨2 * j, h⟩ = I.Msg j :=
+  typeAt_even I j
+
+/-- The message number `2 * j + 1` of `pSpec I` has the type `I.Chal j`. -/
+theorem pSpec_type_odd_proof (j : ℕ) (h : 2 * j + 1 < 2 * I.rounds) :
+    (pSpec I).«Type» ⟨2 * j + 1, h⟩ = I.Chal j :=
+  typeAt_odd I j
+
+/-- The error of the challenge number `i`, as a real number: `κ (i / 2)`, or `0` if it is
+negative. -/
+theorem coe_rbrErrors_proof (κ : ℕ → ℝ) (i : (pSpec I).ChallengeIdx) :
+    ((rbrErrors I κ i : ℝ≥0) : ℝ) = max (κ (i.1.val / 2)) 0 :=
+  Real.coe_toNNReal' _
+
+end Shape
+
+end BEEP.IORArkLib
+
+end ToArkLib

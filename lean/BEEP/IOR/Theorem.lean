@@ -12,29 +12,34 @@
 -- `relJRelaxed_iff`. The statements `beep_*`, now the basic form of the last paragraph, are
 -- unchanged. The paper is the one of December 18, 2026 (branch `samples-once-list-free`, commit
 -- `c77ddc0`). Please review the new statements against the paper.]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, after the author renamed this folder from
+-- `BEEP/Fold` to `BEEP/IOR` (commit `452e687`): the namespace is now `BEEP.IOR` (it was
+-- `BEEP.Fold`), the import and the comments below have the new names, and a line switches off
+-- Mathlib's warning on the repeated `IOR` of `BEEP.IOR.IOR.rbrKnowledgeSound_iff`. No statement
+-- changed. The entries above keep the names of their day; please review]
 
 -- A line starting with `--` is a comment, which Lean ignores. The reading guides of
--- `BEEP/Scalar/Defs.lean` and `BEEP/Fold/Defs.lean` explain the notation.
+-- `BEEP/Scalar/Defs.lean` and `BEEP/IOR/Defs.lean` explain the notation.
 
--- Load the proofs. `BEEP/Fold/Proof.lean` loads `BEEP/Fold/Defs.lean` (the definitions) and the
+-- Load the proofs. `BEEP/IOR/Proof.lean` loads `BEEP/IOR/Defs.lean` (the definitions) and the
 -- files of `BEEP/Scalar` (Section 3), which load Mathlib.
-import BEEP.Fold.Proof
+import BEEP.IOR.Proof
 
 /-!
 # The BEEP IOR: Theorem 4.6
 
 The statement of Theorem 4.6 of the BEEP paper (`paper/main.typ`, Section 4.1, label
 `t:beep_soundness`, "Completeness and round-by-round knowledge soundness of Construction 4.3"),
-about the objects defined in `BEEP/Fold/Defs.lean` and `BEEP/Scalar/Defs.lean`. Read those files
-first: the module documentation of `BEEP/Fold/Defs.lean` has the setting, the dictionary between
+about the objects defined in `BEEP/IOR/Defs.lean` and `BEEP/Scalar/Defs.lean`. Read those files
+first: the module documentation of `BEEP/IOR/Defs.lean` has the setting, the dictionary between
 the paper and Lean, and the differences between the Lean definitions and the paper's.
 
-Every proof in this file is one line: it calls the theorem of `BEEP/Fold/Proof.lean` that has the
+Every proof in this file is one line: it calls the theorem of `BEEP/IOR/Proof.lean` that has the
 same name followed by `_proof` (or, for `foldW_eq_fold`, the theorem `foldW_eq`). Lean checks
 these proofs when it compiles this file, and `lean/check.sh` verifies that no statement below
-mentions a definition of `BEEP/Fold/Proof.lean` or of `BEEP/Scalar/Proof.lean`, and that none
+mentions a definition of `BEEP/IOR/Proof.lean` or of `BEEP/Scalar/Proof.lean`, and that none
 depends on `sorry` or on an axiom other than the three standard ones. So the statements below are
-proved, and to know what they say it is enough to read this file, `BEEP/Fold/Defs.lean` and
+proved, and to know what they say it is enough to read this file, `BEEP/IOR/Defs.lean` and
 `BEEP/Scalar/Defs.lean`.
 
 The numbers of theorems and definitions are those of the PDF compiled from `paper/main.typ` on
@@ -43,7 +48,7 @@ December 18, 2026 (branch `samples-once-list-free`, commit `c77ddc0`).
 ## The statements
 
 All the names below except `relJ_iff`, `relJRelaxed_iff`, `card_row` and
-`IOR.rbrKnowledgeSound_iff` are in the namespace `BEEP.Fold.Setup`. `P` is the data that
+`IOR.rbrKnowledgeSound_iff` are in the namespace `BEEP.IOR.Setup`. `P` is the data that
 Section 4.1 fixes (the code `C`, the number `r = log k` of folds, a chain of zero evaders). The
 theorem is stated for Construction 4.3 and for the two special cases of its last paragraph:
 
@@ -105,7 +110,7 @@ for.
   state function with which the condition of Definition 2.12 holds, with the errors of the first
   part and of the second part, for **every** extractor that is the identity in Rounds 1 to 3 and
   that solves the system of the paper's proof, without its second line, in each fold
-  (`IsExtractorSwitch`, defined in `BEEP/Fold/Defs.lean`).
+  (`IsExtractorSwitch`, defined in `BEEP/IOR/Defs.lean`).
 * `beepBatch_rbr_of_isExtractor`, `beepBatch_rbr_mca_of_isExtractor` and
   `beep_rbr_of_isExtractor`, `beep_rbr_mca_of_isExtractor`: the same for the two special cases
   (`IsExtractorBatch`, `IsExtractor`).
@@ -191,11 +196,11 @@ for.
 1. **`k ≥ 2` in the basic form only.** The statements on the completeness and on the
    soundness of `P.beep` assume `1 ≤ P.r`: with
    `k = 1` there is no fold round, and `P.beep` is not the protocol of the paper (see
-   `BEEP/Fold/Defs.lean`). The statements for `P.beepSwitch` and `P.beepBatch` hold for every
+   `BEEP/IOR/Defs.lean`). The statements for `P.beepSwitch` and `P.beepBatch` hold for every
    `r ≥ 0`.
 2. **The first part does not assume `δ_0 < Δ(C)`.** The paper assumes it for the whole theorem,
    and its proof uses it only for one line of the system that the extractor solves; the proof
-   here does not need that line (see `BEEP/Fold/Proof.lean`). The second part assumes it, because
+   here does not need that line (see `BEEP/IOR/Proof.lean`). The second part assumes it, because
    the second part of Theorem 3.4 does.
 3. **Weaker hypotheses on the parameters:** `δ ≥ 0` instead of `δ ∈ (0, 1)`, `δ̂ ≤ 1` instead of
    `δ̂ ∈ (0, 1)`, and `p_j > 0` instead of `p_j ∈ [1/|F|, 1]`. The number `p_1` plays no role: it
@@ -238,7 +243,7 @@ for.
      Without `δ_0 < Δ(C)` the procedure of the paper, which asks for the second line too, may
      find no solution where the system here has one, and then it is not such an extractor. The
      two other differences from the paper's description are in item 13 of the list of
-     `BEEP/Fold/Defs.lean`;
+     `BEEP/IOR/Defs.lean`;
    * that the paper's procedure, as an algorithm, meets `IsExtractor` is argued in words (the
      procedure itself is not written in Lean);
    * the extractors that the proofs of the statements `*_rbr`, `*_rbr_mca` and `exists_*` use
@@ -250,15 +255,15 @@ for.
    proof length and query complexity of Construction 4.3.
 10. **Knowledge state witnesses are typed** by round (`P.StateWitSwitch`, `P.StateWitBatch`,
     `P.StateWit`), and the errors do not depend on the instance. See the list of differences in
-    `BEEP/Fold/Defs.lean`.
+    `BEEP/IOR/Defs.lean`.
 -/
 
 -- `open Finset` lets us write `univ`, `Icc`, ... instead of `Finset.univ`, ..., and
 -- `open Polynomial` does the same for polynomials.
 open Finset Polynomial
 
--- All names defined below get the prefix `BEEP.Fold.`.
-namespace BEEP.Fold
+-- All names defined below get the prefix `BEEP.IOR.`.
+namespace BEEP.IOR
 
 -- Classical logic, as in the other files.
 open Classical
@@ -648,6 +653,11 @@ of `C_r` has one row. -/
 theorem card_row (r j : ℕ) : Fintype.card (Row r j) = 2 ^ (r - j) :=
   card_row_proof r j
 
+-- The full name of the next theorem is `BEEP.IOR.IOR.rbrKnowledgeSound_iff`: the first `IOR` is
+-- the namespace of this folder and the second is the structure `IOR`. Mathlib warns when a
+-- part of a name is repeated like this, and the next line switches that warning off for this
+-- theorem. It has no effect on the statement.
+set_option linter.dupNamespace false in
 /-- **Definition 2.12 with an extractor that is any function.** Let every type `W j` of knowledge
 state witnesses be nonempty. Then an IOR has round-by-round knowledge soundness with relaxation
 `(Rel, Rel')` and errors `κ` if and only if there is a knowledge state function such that, in
@@ -666,4 +676,4 @@ theorem IOR.rbrKnowledgeSound_iff {Inp Orc Wit Inp' Orc' Wit' : Type}
           Fintype.card (I.Chal j) ≤ κ j :=
   I.rbrKnowledgeSound_iff_proof W Rel Rel' κ
 
-end BEEP.Fold
+end BEEP.IOR

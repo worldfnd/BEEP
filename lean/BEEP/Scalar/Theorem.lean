@@ -28,6 +28,9 @@
 -- [AI-revised (claude-fable-5-2), 2026-12-18: one sentence of the module documentation, on
 -- `fold_challenge_le`, says again that Theorem 4.6 is formalized in `BEEP/Fold` (a merge had
 -- brought back its older text). Nothing else changed.]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, after the author renamed the folder `BEEP/Fold`
+-- (Theorem 4.6) to `BEEP/IOR`: three sentences of the module documentation have the new name.
+-- Nothing else changed.]
 
 -- A line starting with `--` is a comment, which Lean ignores. The reading guide of
 -- `BEEP/Scalar/Defs.lean` explains the notation.
@@ -122,7 +125,7 @@ sets `P` and `T_z`), which `BEEP/Scalar/Proof.lean` defines. They are proved the
 
 * `fold_challenge_le`: if `|A_z| < t`, then for every constraint whose first entry is `z` a
   uniform challenge is DEEP-MCA-bad with probability at most `(t - 1)/|F|`. This is the term
-  `(t_j - 1)/|F|` of the errors of Theorem 4.6, which is formalized in `BEEP/Fold`.
+  `(t_j - 1)/|F|` of the errors of Theorem 4.6, which is formalized in `BEEP/IOR`.
 
 ## How the statements are written
 
@@ -135,7 +138,7 @@ sets `P` and `T_z`), which `BEEP/Scalar/Proof.lean` defines. They are proved the
   maximal size and lets `A_z = A_{ctt*}`; the theorem only mentions its size.
 * The alphabet `A` of the code (an `F`-vector space) and the finite set `κ` that indexes a
   message are arguments of every statement: a word is `u : ι → A` and a message is `c : κ → F`.
-  Section 3 of the paper has `A = F` and `κ = {1, ..., ℓ}`; `BEEP/Fold` uses the statements for
+  Section 3 of the paper has `A = F` and `κ = {1, ..., ℓ}`; `BEEP/IOR` uses the statements for
   the interleaved codes of Section 4.1, whose symbols are columns.
 * A codeword is given by its message: the pretender `c`, the pairs of a set `D` and the pairs of
   a list are elements of `F^ℓ`, and the codeword is `R.enc c`. The encoding map is injective.
@@ -183,7 +186,7 @@ them. In Theorem 1.2 the weights are `(1, α)`, and here they are the weights of
 ## What is not formalized, and what is not assumed
 
 Not formalized: Remark 3.5 beyond `fold_challenge_le`, Remark 3.13 (two batches of samples),
-Remark 3.14, and Section 4 except for Theorem 4.6, which is formalized in `BEEP/Fold`. Also
+Remark 3.14, and Section 4 except for Theorem 4.6, which is formalized in `BEEP/IOR`. Also
 not stated here: the bound that the paper gives after
 Theorem 1.2 for a uniform pair `(z, α)` (a union bound from Theorem 1.2); and the errors of the
 zero evaders of Section 2.3 and the list sizes of the codes, which the statements take as the

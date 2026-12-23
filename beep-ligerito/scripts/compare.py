@@ -3,6 +3,8 @@
 
 [AI-drafted (claude-fable-5-2), 2026-11-17, at the author's request ("I want to compare the original Ligerito
 from Flock and ours. How can I do that?"); please review]
+[AI-revised (claude-fable-5-2), 2026-11-24, at the author's request: a note on `beep-<slack>` since the BEEP
+ladder runs the pinned order; nothing else]
 
     python3 scripts/compare.py                    the runs that the paper quotes (nothing is measured)
     python3 scripts/compare.py <run folder> ...   other runs; a later folder replaces the rows of an earlier one
@@ -18,6 +20,9 @@ The two columns.
   * "ours" is `beep-0.001` unless `--ours` says otherwise: BEEP-Ligerito at the slack 0.001, every challenge in
     GF(2^128). Other variants of ours that a run may have: `beep-0.02` (BEEP-Ligerito at Flock's slack), and
     `dkt-<slack>`, `mcanf-0.02` (our Ligerito over GF(2^128) with no samples, at 100 bits).
+    Since November 24, 2026 the bench runs `beep-<slack>` in the pinned order (README, "The pinned order"): a
+    run measured from that day on has that ladder, and the runs that the paper quotes have the ladder of
+    before, which a new run has as `beepunpinned-<slack>` if its cells ask for it (scripts/cells_pinned.txt).
 
 In the bench both open the same commitment, and every proof is checked by its verifier. "prove" is the paper's
 convention: the median time without proofs of work plus the expected time of the proofs of work (`collect.py`).

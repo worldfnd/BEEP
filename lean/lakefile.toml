@@ -10,5 +10,10 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
+[[require]]
+name = "Arklib"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "1cc8962133752687fc711f1fd6baeb8831127bf8"
+
 [[lean_lib]]
 name = "BEEP"

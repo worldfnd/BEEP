@@ -11,17 +11,47 @@
 -- [AI-revised (claude-fable-5-2), 2026-12-18, at the author's request: `BEEP/Fold` now follows
 -- Construction 4.3 and Theorem 4.6 of the paper as of that day (the IOR from `R_Ĉ` to `R_C`); the
 -- lines on `BEEP/Fold` below; please review]
--- [AI-revised (claude-opus-5-5), 2026-12-21, at the author's request, which was to move this
--- folder without `BEEP/IOP` into this repository: the import of `BEEP.IOP` is gone; please
--- review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, at the author's request, which was to write a
+-- version of the formalization of the BEEP IOR that uses ArkLib: the folder `BEEP/IORArkLib`,
+-- the lines on it below, and its import; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later, after the author renamed the folder
+-- `BEEP/Fold` to `BEEP/IOR` (commit `452e687`): the import of `BEEP.IOR.Theorem` (it was
+-- `BEEP.Fold.Theorem`) and the new names in the lines below; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later still, at the author's request, which was to
+-- make the folder `BEEP/IORArkLib` self-contained: the lines on it below; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later still, after the author found that the
+-- definitions and the statements of `BEEP/IORArkLib` were long to review: they are now in two
+-- files each; the lines on the folder below, and the import of its second file of statements;
+-- please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-23, at the author's request, which was to update this
+-- repository from the branch `samples-once-list-free` of recmo/BEEP without `BEEP/IOP`: this
+-- file is the one of that branch (commit `edd4cae`) without its import of `BEEP.IOP`, as in
+-- this repository since December 21, 2026; please review]
 -- The Lean formalizations of three theorems of the BEEP paper (`paper/main.typ`).
 --
 --   `BEEP/Scalar`: Theorem 3.4 (`t:main_thm`), folding challenges in `F`, any linear code.
---   `BEEP/Fold`:   Theorem 4.6 (`t:beep_soundness`), completeness and round-by-round knowledge
+--   `BEEP/IOR`:    Theorem 4.6 (`t:beep_soundness`), completeness and round-by-round knowledge
 --                  soundness of Construction 4.3, the BEEP IOR, and of the two special cases of
---                  the theorem's last paragraph (no new oracle; the basic form).
+--                  the theorem's last paragraph (no new oracle; the basic form). Until
+--                  December 22, 2026 this folder was `BEEP/Fold`.
 --   `BEEP/Affine`: Theorem 5.3 (`t:affine_main_0`), folding challenges `σ + τ X`, Reed-Solomon
 --                  codes.
+--
+-- A fourth folder states Theorem 4.6 a second time:
+--
+--   `BEEP/IORArkLib`: Theorem 4.6 with the definitions of ArkLib (its reductions, its perfect
+--                  completeness and its round-by-round knowledge soundness) in the place of the
+--                  definitions of Section 2.4 that `BEEP/IOR` formalizes itself. It is
+--                  self-contained: it has its own copy of the protocols and of the proof of
+--                  Theorem 4.6, and it imports nothing of `BEEP/IOR`. Its `Theorem.lean` has
+--                  three statements, Theorem 4.6 for Construction 4.3 with its three first
+--                  rounds, and its `Defs.lean` has only what these three need, among which
+--                  four lemmas on types. The other statements (the two special cases, the
+--                  extractors of the paper's proof, knowledge soundness, the composition, the
+--                  reading aids) and the definitions that only they need are in
+--                  `Extra/Theorem.lean` and `Extra/Defs.lean`. The definitions of Section 2.4
+--                  in the paper's form are in its `Proof.lean`, and every proof in its two
+--                  files of statements is one term, on one or two lines.
 --
 -- Each folder has the same three files:
 --   `Defs.lean`:    the definitions that the statement of the theorem uses;
@@ -29,11 +59,15 @@
 --                   that only need these definitions and a few reading aids; every proof is one
 --                   line;
 --   `Proof.lean`:   the lemmas, the definitions that only the proof uses, and the proofs.
--- To know what is proved, read `Defs.lean` and then `Theorem.lean`.
+-- To know what is proved, read `Defs.lean` and then `Theorem.lean`. (`BEEP/IORArkLib` has the
+-- two files of `Extra` besides; they are not needed for that.)
 --
--- `BEEP/Fold` builds on `BEEP/Scalar`: its definitions use those of `BEEP/Scalar/Defs.lean`, and
--- its proof uses Theorem 3.4. `BEEP/Affine` depends on neither. The names are in the namespaces
--- `BEEP.Scalar`, `BEEP.Fold` and `BEEP.Affine`.
+-- `BEEP/IOR` builds on `BEEP/Scalar`: its definitions use those of `BEEP/Scalar/Defs.lean`, and
+-- its proof uses Theorem 3.4. `BEEP/Affine` depends on neither. `BEEP/IORArkLib` builds on
+-- `BEEP/Scalar`, as `BEEP/IOR` does, and on ArkLib; the other three folders need Mathlib only.
+-- The names are in the namespaces `BEEP.Scalar`, `BEEP.IOR`, `BEEP.Affine` and `BEEP.IORArkLib`.
 import BEEP.Scalar.Theorem
-import BEEP.Fold.Theorem
+import BEEP.IOR.Theorem
 import BEEP.Affine.Theorem
+import BEEP.IORArkLib.Theorem
+import BEEP.IORArkLib.Extra.Theorem

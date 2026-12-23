@@ -43,6 +43,11 @@
 // bound in place of Flock's (`beep::mca_dkt_ladder_no_first_sample_at`); and, for a size for which Flock ships no
 // configuration (2^14 words), the split configuration is Flock's derivation of the profile (`split_derived`), where
 // the bench stopped before. The other variants are unchanged]
+// [AI-revised (claude-fable-5-2), 2026-11-24, at the author's request: `beep-<eta>` is the BEEP ladder in the pinned
+// order (`beep::beep_ladder_at`), and `beepref-<eta>`, `beepbits-<eta>` follow it; `beepunpinned-<eta>` is what
+// `beep-<eta>` was until November 23, 2026 (`beep::beep_ladder_unpinned_at` with no binding sample on the first
+// commitment), and `beepb`, `beepold`, `control` and `beepaff` are derived from that ladder as before; every BEEP
+// configuration prints `pinned`. The variants `split`, `affine*`, `mca*` and `dkt` are unchanged]
 
 //! Three openings of the same Ligerito commitment, on the plain native path
 //! of `benches/affine_vs_f256.rs` (flock-prover): the same witness, dense eq
@@ -56,9 +61,10 @@
 //!   per level (`affine_eta=`), which must come with the fold grinding of a
 //!   certificate at that slack (`affine_fold=`);
 //! * `beep-<eta>`: the BEEP ladder (`pcs::ligerito::beep`) at slack `eta`,
-//!   with no binding sample on the first commitment
-//!   (`BeepConfig::without_first_binding`) and with proofs of work against a
-//!   threshold (`BeepConfig::with_exact_grinding`).
+//!   in the pinned order (`beep::beep_ladder_at`: the coefficients that
+//!   batch the claims of a fold round are drawn after the answers of the
+//!   next round, and no commitment has a binding sample of its own), with
+//!   proofs of work against a threshold (`BeepConfig::with_exact_grinding`).
 //!
 //! Runs are interleaved; each prover gets its own clones outside the timer,
 //! and each repetition its own transcript domain, so that the proof-of-work
@@ -85,12 +91,13 @@
 //!   `affine_fold=8,8,7,5`  its fold grinding per level (from
 //!                       `7-beep-ligerito/scripts/beep_params.py --affine-ladder`)
 //!   `variants=split,affine,beep`  (add `affine-small`, and `control` for the scalar fold
-//!                       alone: each BEEP ladder with no points per fold
-//!                       round, a timing control and not a sound
-//!                       configuration)
+//!                       alone: each BEEP ladder of the earlier runs with no
+//!                       points per fold round, a timing control and not a
+//!                       sound configuration)
 //!   `beepaff=0.02:7,7,7,7/0.001:12,13,15,13`  with `variants=..,beepaff`:
-//!                       for each BEEP ladder, the same ladder with these
-//!                       fold grinding bits per level (`beepaff-<eta>`).
+//!                       for each BEEP ladder of the earlier runs, the same
+//!                       ladder with these fold grinding bits per level
+//!                       (`beepaff-<eta>`).
 //!                       An accounting experiment: the fold challenge is
 //!                       charged the error of the affine fold where that
 //!                       has a certificate (`beep_params.py
@@ -112,17 +119,23 @@
 //!                       `dkt_eta=`, default 0.02;
 //!                       `beep::mca_dkt_ladder_no_first_sample_at`). Every
 //!                       round of a level has the same proof of work
-//!   `variants=..,beepb`  each BEEP ladder with the binding sample that
+//!   `variants=..,beepunpinned`  each BEEP ladder in the order of the runs
+//!                       until November 23, 2026 (`beepunpinned-<eta>`,
+//!                       `beep::beep_ladder_unpinned_at` with no binding
+//!                       sample on the first commitment): what `beep-<eta>`
+//!                       was until then. The variants `beepb`, `beepold`,
+//!                       `control` and `beepaff` are derived from this ladder
+//!   `variants=..,beepb`  that ladder with the binding sample that
 //!                       Flock's ladders draw on the first commitment
-//!                       (`beepb-<eta>`): what `beep-<eta>` was before
+//!                       (`beepb-<eta>`)
 //!   `variants=..,beepref`  each `beep-<eta>` with the reference prover
 //!                       (`prove_beep_reference_timed`: three passes per fold
 //!                       round, claims added to the dense weight). The same
 //!                       proofs, more slowly
-//!   `variants=..,beepold`  each BEEP ladder as it was before these changes
-//!                       (`beepold-<eta>`): the binding sample on the first
-//!                       commitment, the reference prover, and proofs of
-//!                       work in bits
+//!   `variants=..,beepold`  the ladder of the earlier runs as it was in the
+//!                       runs 20261113b and 20261113c (`beepold-<eta>`): the
+//!                       binding sample on the first commitment, the
+//!                       reference prover, and proofs of work in bits
 //!   `variants=..,beepbits`  each `beep-<eta>` with proofs of work in bits
 //!                       (`beepbits-<eta>`), as before the thresholds
 //!   `variants=..,afast,afast-small`  the ladders of `affine` and of
@@ -159,7 +172,8 @@ use flock_core::{
         beep::{
             BeepConfig, Grind, Ladder, LevelBytes, PowGrinds, ProveTimings, SizeBreakdown,
             TARGET_BITS, affine_ladder_target, affine_level_bytes, affine_size_breakdown, beep_ladder_at,
-            mca_dkt_ladder_no_first_sample_at, mca_ladder_at, mca_ladder_no_first_sample_at, pow_searches,
+            beep_ladder_unpinned_at, mca_dkt_ladder_no_first_sample_at, mca_ladder_at,
+            mca_ladder_no_first_sample_at, pow_searches,
             prove_beep_reference_timed,
             prove_beep_timed, split_level_bytes,
             split_size_breakdown, verify_beep, verify_split_eq_point,
@@ -444,40 +458,59 @@ fn main() {
             affine_family.push((name, ladder.expect("ladder of the variant"), etas, fast));
         }
     }
-    // The BEEP ladders as `beep_ladder` builds them, with Flock's binding
-    // sample on the first commitment (`beepb-<eta>`), and without it
+    // The BEEP ladders in the pinned order (`beep::beep_ladder_at`), with
+    // proofs of work in bits (`beepbits-<eta>`) and against thresholds
     // (`beep-<eta>`, the variant of the comparison).
-    let with_binding: Vec<(f64, BeepConfig)> = if want("beep") {
+    let in_bits: Vec<(f64, BeepConfig)> = if want("beep") {
         etas.iter()
             .map(|&eta| {
                 let cfg = beep_ladder_at(&split, log_n, &rates, &vec![eta; rates.len()], target_bits)
                     .unwrap_or_else(|e| panic!("BEEP ladder at eta = {eta}: {e}"));
+                assert!(cfg.pinned);
                 (eta, cfg)
             })
             .collect()
     } else {
         Vec::new()
     };
-    // Without the binding sample, with proofs of work in bits (`beepbits-<eta>`)
-    // and against thresholds (`beep-<eta>`, the variant of the comparison).
-    let in_bits: Vec<(f64, BeepConfig)> = with_binding
-        .iter()
-        .map(|(eta, cfg)| {
-            let c = cfg
-                .without_first_binding()
-                .unwrap_or_else(|e| panic!("BEEP ladder at eta = {eta}: {e}"));
-            (*eta, c)
-        })
-        .collect();
     let beeps: Vec<(f64, BeepConfig)> = in_bits
         .iter()
         .map(|(eta, cfg)| (*eta, cfg.with_exact_grinding()))
         .collect();
+    // The BEEP ladders in the order of the runs until November 23, 2026
+    // (`beep::beep_ladder_unpinned_at`): with Flock's binding sample on the
+    // first commitment (`beepb-<eta>`, `beepold-<eta>`), and without it and
+    // against thresholds (`beepunpinned-<eta>`: what `beep-<eta>` was until
+    // then). The timing control and the accounting experiment are derived
+    // from the latter, as before.
+    let with_binding: Vec<(f64, BeepConfig)> =
+        if any(&["beepunpinned", "beepb", "beepold", "control", "beepaff"]) {
+            etas.iter()
+                .map(|&eta| {
+                    let cfg =
+                        beep_ladder_unpinned_at(&split, log_n, &rates, &vec![eta; rates.len()], target_bits)
+                            .unwrap_or_else(|e| panic!("BEEP ladder of the earlier runs at eta = {eta}: {e}"));
+                    assert!(!cfg.pinned);
+                    (eta, cfg)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+    let unpinned: Vec<(f64, BeepConfig)> = with_binding
+        .iter()
+        .map(|(eta, cfg)| {
+            let c = cfg
+                .without_first_binding()
+                .unwrap_or_else(|e| panic!("BEEP ladder of the earlier runs at eta = {eta}: {e}"));
+            (*eta, c.with_exact_grinding())
+        })
+        .collect();
 
-    // Timing controls: each BEEP ladder with no points per fold round, i.e.
-    // the scalar fold alone. Not a sound configuration.
+    // Timing controls: each BEEP ladder of the earlier runs with no points
+    // per fold round, i.e. the scalar fold alone. Not a sound configuration.
     let controls: Vec<(f64, BeepConfig)> = if want("control") {
-        beeps
+        unpinned
             .iter()
             .map(|(eta, cfg)| {
                 let mut c = cfg.clone();
@@ -539,7 +572,8 @@ fn main() {
         Vec::new()
     };
 
-    // Each BEEP ladder with the fold grinding of `beepaff=` (module docs).
+    // Each BEEP ladder of the earlier runs with the fold grinding of
+    // `beepaff=` (module docs).
     let beepaff_bits: Vec<(f64, Vec<usize>)> = arg("beepaff=")
         .map(|v| {
             v.split('/')
@@ -554,7 +588,7 @@ fn main() {
         })
         .unwrap_or_default();
     let hybrids: Vec<(f64, BeepConfig)> = if want("beepaff") {
-        beeps
+        unpinned
             .iter()
             .map(|(eta, cfg)| {
                 let bits = &beepaff_bits
@@ -576,6 +610,7 @@ fn main() {
     let reference = want("beepref");
     let old = want("beepold");
     let bits_only = want("beepbits");
+    let earlier = want("beepunpinned");
     // `beepb-<eta>`: the binding sample, and thresholds as `beep-<eta>`.
     let bound: Vec<(f64, BeepConfig)> = with_binding
         .iter()
@@ -594,6 +629,7 @@ fn main() {
     let beep_json = |b: &BeepConfig| -> Value {
         let mut c = config_json(&b.prover);
         c["samples"] = json!(b.samples);
+        c["pinned"] = json!(b.pinned);
         c["levels"] = serde_json::to_value(&b.levels).expect("levels");
         c["min_bits"] = json!(b.min_bits());
         c["grinds"] = beep_grinds_json(b);
@@ -642,6 +678,11 @@ fn main() {
     if bits_only {
         for (eta, b) in &in_bits {
             configs[format!("beepbits-{eta}")] = beep_json(b);
+        }
+    }
+    if earlier {
+        for (eta, b) in &unpinned {
+            configs[format!("beepunpinned-{eta}")] = beep_json(b);
         }
     }
     // The target of every ladder: that of the affine and BEEP ladders, and
@@ -893,6 +934,11 @@ fn main() {
             names.push(format!("beepold-{eta}"));
         }
     }
+    if earlier {
+        for (eta, _) in &unpinned {
+            names.push(format!("beepunpinned-{eta}"));
+        }
+    }
     let ladder = |name: &str| -> &BeepConfig {
         beeps
             .iter()
@@ -906,6 +952,7 @@ fn main() {
             .chain(in_bits.iter().map(|(eta, cfg)| (format!("beepbits-{eta}"), cfg)))
             .chain(beeps.iter().map(|(eta, cfg)| (format!("beepref-{eta}"), cfg)))
             .chain(with_binding.iter().map(|(eta, cfg)| (format!("beepold-{eta}"), cfg)))
+            .chain(unpinned.iter().map(|(eta, cfg)| (format!("beepunpinned-{eta}"), cfg)))
             .find(|(n, _)| n == name)
             .expect("variant")
             .1

@@ -17,6 +17,12 @@ variant `beepaff-<eta>` of the bench), its recheck in `--check`, and a cache of 
 [AI-revised (claude-fable-5-2), 2026-11-14, at the author's request ("experiments for 100 bits of security"):
 the target of a ladder is read from its configuration (`target_bits`; 128 if absent), and `lam=100` on the
 command line gives the fold grinding of an affine ladder for 100 bits]
+[AI-revised (claude-fable-5-2), 2026-11-24, at the author's request: the recheck of the BEEP ladders in the
+pinned order (`pinned` in their configuration, printed by the bench since that day): the points with the term
+of the pairs of list messages, the fold squeeze (t + 1 + P)/q, the squeeze of a code switch, and no proof of
+work on the coefficients that batch claims (`check_level`, `check_grinds`, `select_fold_pinned`). The rows of
+the earlier runs, and the variants in the order of those runs (`beepunpinned`, `beepb`, `beepold`), are
+rechecked as before]
 
     python3 scripts/beep_params.py --check bench_results/three-way-<label>/results.json
     python3 scripts/beep_params.py --print
@@ -47,11 +53,25 @@ threshold t >= N + 1:
     batching kappa_3    = L / q
 
 (Theorem "t:beep_soundness" of the paper for a general threshold; Corollary cor:rbr of Note 2, which is
-checked in Lean.) The implementation draws the fold challenge and the batching coefficients in one squeeze,
-followed by the points of the next round, and grinds this squeeze for (t + 3 L) / q. At a code switch it
-draws the p binding points of the new commitment in one squeeze (two list codewords agree on all of them
+checked in Lean.) In the order of the runs until November 23, 2026 (beep.rs,
+`beep_ladder_unpinned_at`) the implementation draws the fold challenge and the batching coefficients in one
+squeeze, followed by the points of the next round, and grinds this squeeze for (t + 3 L) / q. At a code switch
+it draws the p binding points of the new commitment in one squeeze (two list codewords agree on all of them
 with probability at most C(L', 2) (mu/q)^p), and it grinds the coefficients that batch the Q queries of the
 level for L' ceil(log2 Q) / q, with the list bound L' of the next level.
+
+The pinned order (beep.rs, `beep_ladder_at`, since November 24, 2026). The coefficients that batch the claims
+of a round are drawn after the answers to the points of the next round, and the points of the first round of
+a level right after its commitment (no other out-of-domain sample). With pairs = C(L, 2) + C(L_prev, 2), the
+list L_prev of the previous level (none at the first level), and a threshold t >= N + 1:
+
+    points          [(q L)^3 / (t (t - 1) (t - N)) + pairs] (mu/q)^m     at most 2^-p, no proof of work
+    fold squeeze    (t + 1 + P) / q, P = 2^(qbits - p)                   (at most t - 1 exceptional challenges,
+                                                                          2 roots, the points of the next round)
+    coefficients    1 / q                                                no proof of work
+    code switch     (ceil(log2 Q) + 1) / q                               (the batch of the queries and the glue)
+
+where p = lam at lam = qbits and p = lam + 1 below (so that a fold squeeze has room for the points).
 
 The other analyses (bits = -log2 of the error of the fold challenge over the same field):
   UDR      Flock App. C.3 Thm ca-udr = BCHKS25 Cor. 1.4: (gamma n + 1)/q at gamma = delta/2 - 3/(delta n)
@@ -160,6 +180,61 @@ def select_fold(N, L, mu, lam=128, qbits=128):
         if g <= MAX_FOLD_GRINDING and (best is None or g < best[2]):
             best = (m, t, g)
     return best
+
+
+# ------------------------------------------------------------------ the pinned order
+def points_target(lam, qbits):
+    """The bits that the points of the pinned order are kept at: lam over a field of 2^lam elements, and
+    lam + 1 when the field leaves a bit unused (a fold squeeze also draws the points of the next round)."""
+    return lam + 1 if qbits - lam >= 1 else lam
+
+
+def points_reach_pinned(t, N, L, pairs, mu, m, pt, qbits):
+    """[(q L)^3 / (t (t - 1) (t - N)) + pairs] (mu/q)^m <= 2^-pt, exactly."""
+    den = t * (t - 1) * (t - N)
+    return (L ** 3 * 2 ** (3 * qbits) + pairs * den) * mu ** m * 2 ** pt <= den * 2 ** (m * qbits)
+
+
+def points_bits_pinned(t, N, L, pairs, mu, m, qbits):
+    den = Fraction(t * (t - 1) * (t - N))
+    bracket = Fraction(L ** 3 * 2 ** (3 * qbits)) / den + pairs
+    return m * (qbits - log2(mu)) - log2_fraction(bracket)
+
+
+def least_threshold_pinned(N, L, pairs, mu, m, pt, qbits):
+    lo, hi = N + 1, 2 ** 100
+    if not points_reach_pinned(hi, N, L, pairs, mu, m, pt, qbits):
+        return None
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if points_reach_pinned(mid, N, L, pairs, mu, m, pt, qbits):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def select_fold_pinned(N, L, pairs, mu, lam=128, qbits=128):
+    """The rule of beep.rs for the pinned order: per m the least threshold whose points reach their target
+    and its fold grinding for (t + 1 + P)/q; the least grinding, then the fewest points. Returns (m, t, g)
+    or None."""
+    pt = points_target(lam, qbits)
+    P = 2 ** (qbits - pt)
+    best = None
+    for m in range(1, MAX_SAMPLES + 1):
+        t = least_threshold_pinned(N, L, pairs, mu, m, pt, qbits)
+        if t is None:
+            continue
+        g = strict_bits(t + 1 + P, lam, qbits)
+        if g <= MAX_FOLD_GRINDING and (best is None or g < best[2]):
+            best = (m, t, g)
+    return best
+
+
+def is_pinned_level(lv):
+    """Whether a `BeepLevel` printed by the bench is one of a pinned ladder: it has the pairs of its points,
+    and no squeeze that batches claims is ground (in the other order that numerator is L + 2)."""
+    return lv.get("pairs") is not None and lv.get("claim_numerator") == 0
 
 
 def queries(log_inv_rate, eta, grinding, lam=128):
@@ -700,10 +775,106 @@ def print_beep_affine_charge(etas, ladders):
 
 
 # ------------------------------------------------------------------ the exact recheck of a run
-def check_level(lv, lam=128, qbits=128, level_index=None, next_level=None, last=None):
+def check_level_pinned(lv, lam=128, qbits=128, level_index=None, prev_level=None, next_level=None, last=None):
+    """Exact recheck of one `BeepLevel` of a ladder in the pinned order. Returns a list of failures. With
+    `level_index` (and `prev_level` after the first level; `next_level`, or `last=True` at the last level) it
+    also rechecks the pairs that the points must tell apart and the squeeze of the level's code switch."""
+    bad = []
+    rate, c, k_folds = lv["log_inv_rate"], lv["log_msg_cols"], lv["folds"]
+    n = 1 << (c + rate)
+    dim = 1 << c
+    eta = frac(repr(lv["eta"]))
+    s = agreement(n, rate, eta)
+    if lv["agreement"] != s:
+        bad.append(f"agreement {lv['agreement']}, exact {s}")
+    s = lv["agreement"]
+    N, L, m, t, pairs = lv["line_bound"], lv["list_size"], lv["samples"], lv["threshold"], lv["pairs"]
+    if N != max(n - s + 1, 2):
+        bad.append(f"line bound {N}")
+    exact = johnson_list_exact(n, dim, s)
+    if exact is None or L < exact:
+        bad.append(f"list size {L} below the Johnson bound {exact}")
+    if L != johnson_list_simple(rate, eta):
+        bad.append(f"list size {L}, floor(1/(2 eta sqrt(rho))) = {johnson_list_simple(rate, eta)}")
+    mu = lv["max_variables"]
+    if mu != k_folds + c - 1:
+        bad.append(f"variables {mu}")
+    # the pairs: the list of the table and, at the first round of the level, the list of the folded word of
+    # the previous level, which the same points pin
+    if level_index is not None:
+        if level_index > 0 and prev_level is None:
+            bad.append("the previous level is needed for the pairs")
+        else:
+            want = comb(L, 2) + (comb(prev_level["list_size"], 2) if level_index > 0 else 0)
+            if pairs != want:
+                bad.append(f"pairs {pairs}, exact {want}")
+    elif pairs < comb(L, 2):
+        bad.append(f"pairs {pairs} below C(L, 2) = {comb(L, 2)}")
+    pt = points_target(lam, qbits)
+    P = 2 ** (qbits - pt)
+    if lv["points_numerator"] != P:
+        bad.append(f"points numerator {lv['points_numerator']}, exact {P}")
+    if m < 1:
+        bad.append("a pinned level needs points")
+    if not (t >= N + 1 and points_reach_pinned(t, N, L, pairs, mu, m, pt, qbits)):
+        bad.append("the points do not reach their target at the threshold")
+    if t > N + 1 and points_reach_pinned(t - 1, N, L, pairs, mu, m, pt, qbits):
+        # the Rust selection has a float margin of 1e-9 bits: report how far above the least it is
+        least = least_threshold_pinned(N, L, pairs, mu, m, pt, qbits)
+        if t - least > max(1, t >> 30):
+            bad.append(f"threshold {t} is not the least one ({least})")
+    # the points of the first round also bind the commitment: two messages of a list with the same answers
+    if not pairs * mu ** m * 2 ** lam <= 2 ** (qbits * m):
+        bad.append(f"the {m} points of the first fold round do not bind the commitment")
+    if lv["ood_samples"] != 0:
+        bad.append(f"{lv['ood_samples']} binding samples on a pinned level")
+    # the fold squeeze: at most t - 1 exceptional challenges, 2 roots, and the points of the next round
+    g = lv["fold_grinding_bits"]
+    numerator = t + 1 + P
+    if lv["fold_numerator"] != numerator:
+        bad.append(f"fold numerator {lv['fold_numerator']}, exact {numerator}")
+    if not (numerator < 2 ** (qbits - lam + g)):
+        bad.append(f"fold grinding {g} does not cover (t + 1 + P)/q")
+    if g > 0 and numerator < 2 ** (qbits - lam + g - 1):
+        bad.append(f"fold grinding {g} is not the least")
+    sel = select_fold_pinned(N, L, pairs, mu, lam, qbits)
+    if sel is None or (sel[0], sel[2]) != (m, g) or abs(sel[1] - t) > max(1, t >> 30):
+        bad.append(f"the rule selects {sel}, the bench has (m, t, g) = ({m}, {t}, {g})")
+    Q, qg = lv["queries"], lv["query_grinding_bits"]
+    least = queries_are_least(Q, rate, eta, qg, lam)
+    if least is not True:
+        bad.append(f"queries {Q}: " + ("not the least count that reaches the target" if least is False
+                                         else "undecided at this precision"))
+    # no squeeze that batches claims is ground: its coefficients have error 1/q
+    if lv["claim_numerator"] != 0 or lv["claim_batch_grinding_bits"] != 0:
+        bad.append("a proof of work on the coefficients that batch claims")
+    if not 1 <= 2 ** (qbits - lam):
+        bad.append("1/q is above the target")
+    if level_index is not None:
+        # the squeeze of the code switch: the batch of the Q queried positions and the glue, about the one
+        # message that the points pin
+        g = lv["consistency_batch_grinding_bits"]
+        if next_level is not None:
+            num = max((Q - 1).bit_length(), 1) + 1
+            if lv["consistency_numerator"] != num:
+                bad.append(f"consistency numerator {lv['consistency_numerator']}, exact {num}")
+            if not num < 2 ** (qbits - lam + g):
+                bad.append(f"consistency grinding {g} does not cover ceil(log2 Q) + 1 = {num}")
+            if g > 0 and num < 2 ** (qbits - lam + g - 1):
+                bad.append(f"consistency grinding {g} is not the least")
+        elif last and (g != 0 or lv["consistency_numerator"] != 0):
+            bad.append(f"consistency grinding {g} at the last level, which batches nothing")
+    return bad
+
+
+def check_level(lv, lam=128, qbits=128, level_index=None, next_level=None, last=None, prev_level=None):
     """Exact recheck of one `BeepLevel` printed by the bench. Returns a list of failures. With `level_index`
     (and `next_level`, or `last=True` at the last level) it also rechecks the binding samples of the level's
-    commitment and the grinding of the coefficients that batch its queries."""
+    commitment and the grinding of the coefficients that batch its queries. A level of a ladder in the pinned
+    order (`is_pinned_level`) goes to `check_level_pinned`, which also takes `prev_level`."""
+    if is_pinned_level(lv):
+        return check_level_pinned(lv, lam=lam, qbits=qbits, level_index=level_index, prev_level=prev_level,
+                                  next_level=next_level, last=last)
     bad = []
     rate, c, k_folds = lv["log_inv_rate"], lv["log_msg_cols"], lv["folds"]
     n = 1 << (c + rate)
@@ -785,15 +956,28 @@ def check_grinds(cfg, lam=128, qbits=128):
     if grinds is None:
         return bad
     shift = 64 + qbits - lam
+    pinned = bool(cfg.get("pinned"))
     for li, lv in enumerate(levels):
         t, L = lv["threshold"], lv["list_size"]
         nxt = levels[li + 1] if li + 1 < len(levels) else None
-        want = {"fold": t + 3 * L, "claim": L + 2,
-                "consistency": (nxt["list_size"] * max((lv["queries"] - 1).bit_length(), 1)) if nxt else 0}
+        if pinned != is_pinned_level(lv):
+            bad.append(f"level {li}: its fields are not those of a ladder with pinned = {pinned}")
+            continue
+        if pinned:
+            degree = max((lv["queries"] - 1).bit_length(), 1)
+            want = {"fold": t + 1 + 2 ** (qbits - points_target(lam, qbits)), "claim": 0,
+                    "consistency": (degree + 1) if nxt else 0}
+        else:
+            want = {"fold": t + 3 * L, "claim": L + 2,
+                    "consistency": (nxt["list_size"] * max((lv["queries"] - 1).bit_length(), 1)) if nxt else 0}
         for kind, numerator in want.items():
             if lv[kind + "_numerator"] != numerator:
                 bad.append(f"level {li}: {kind} numerator {lv[kind + '_numerator']}, exact {numerator}")
             g = grinds[kind][li]
+            if pinned and kind == "claim":
+                if g.get("bits") != 0:
+                    bad.append(f"level {li}: a pinned ladder grinds no squeeze that batches claims, and has {g}")
+                continue
             if kind == "consistency" and nxt is None:
                 if g.get("bits") != 0:
                     bad.append(f"level {li}: the last level batches no queries, and grinds {g}")
@@ -829,18 +1013,28 @@ def check_results(path):
     for row in data["rows"]:
         # the BEEP ladder of the comparison, and the same ladder with the binding sample of the first
         # commitment (`beepb`, `beepold`); `beepref` has the configuration of `beep`
-        if not row["variant"].startswith(("beep-", "beepb-", "beepold-", "beepbits-")):
+        # (`beepunpinned` is the ladder of the earlier runs; a ladder in the pinned order says so in its
+        # configuration, and its levels are rechecked under the accounting of that order)
+        if not row["variant"].startswith(("beep-", "beepb-", "beepold-", "beepbits-", "beepunpinned-")):
             continue
         levels = row["config"]["levels"]
+        pinned = bool(row["config"].get("pinned"))
+        if pinned != row["variant"].startswith(("beep-", "beepbits-")) and "pinned" in row["config"]:
+            failures += 1
+            print(f"FAIL {row['cell']} {row['variant']}: pinned = {pinned}")
         for li, lv in enumerate(levels):
             nxt = levels[li + 1] if li + 1 < len(levels) else None
-            key = json.dumps([li, lv, nxt and nxt["list_size"], row["config"].get("grinds") if li == 0 else None],
-                             sort_keys=True)
+            prev = levels[li - 1] if li > 0 else None
+            key = json.dumps([li, lv, nxt and nxt["list_size"], pinned and prev and prev["list_size"],
+                              row["config"].get("grinds") if li == 0 else None], sort_keys=True)
             if key in seen:
                 continue
             seen.add(key)
             lam = target_of(row)
-            bad = check_level(lv, lam=lam, level_index=li, next_level=nxt, last=nxt is None)
+            if pinned != is_pinned_level(lv):
+                bad = [f"its fields are not those of a ladder with pinned = {pinned}"]
+            else:
+                bad = check_level(lv, lam=lam, level_index=li, next_level=nxt, last=nxt is None, prev_level=prev)
             if li == 0:
                 bad += check_grinds(row["config"], lam=lam)
             tag = f"{row['cell']} {row['variant']} level {li}"
@@ -851,7 +1045,8 @@ def check_results(path):
                 print(f"ok   {tag}: n = 2^{lv['log_msg_cols'] + lv['log_inv_rate']}, eta = {lv['eta']}, "
                       f"s = {lv['agreement']}, N = {lv['line_bound']}, L = {lv['list_size']}, "
                       f"m = {lv['samples']}, t = N + {lv['threshold'] - lv['line_bound']}, "
-                      f"fold grinding {lv['fold_grinding_bits']}" + ("" if lam == 128 else f", {lam} bits"))
+                      f"fold grinding {lv['fold_grinding_bits']}" + (", pinned" if pinned else "")
+                      + ("" if lam == 128 else f", {lam} bits"))
     print(f"{len(seen)} distinct levels checked, {failures} failures")
     # The accounting variant `beepaff-<eta>`: its fold grinding per level is the one that
     # `beep_affine_charge_level` gives for the level, recomputed here (certificates rechecked).
@@ -860,8 +1055,12 @@ def check_results(path):
         if not row["variant"].startswith("beepaff-"):
             continue
         cfg = row["config"]
+        # the ladder that the variant is derived from: `beep-<eta>` in the runs until November 23, 2026, and
+        # `beepunpinned-<eta>` since `beep-<eta>` is the pinned ladder
+        eta_of = row["variant"][len("beepaff-"):]
         beep = next((r for r in data["rows"] if r["cell"] == row["cell"]
-                     and r["variant"] == "beep-" + row["variant"][len("beepaff-"):]), None)
+                     and r["variant"] in ("beepunpinned-" + eta_of, "beep-" + eta_of)
+                     and not r["config"].get("pinned")), None)
         for li, lv in enumerate(cfg["levels"]):
             got = cfg["fold_grinding_bits"][li]
             key = json.dumps([lv["log_msg_cols"], lv["log_inv_rate"], lv["folds"], lv["eta"], got])

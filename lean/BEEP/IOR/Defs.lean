@@ -14,6 +14,37 @@
 -- unchanged; `beep` is now the basic form of the construction. The paper is the one of
 -- December 18, 2026 (branch `samples-once-list-free`, commit `c77ddc0`). Please review the new
 -- definitions against the paper.]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, after the author renamed this folder from
+-- `BEEP/Fold` to `BEEP/IOR` (commit `452e687`): the namespace is now `BEEP.IOR` (it was
+-- `BEEP.Fold`), the comments below have the new names, and a line switches off Mathlib's warning
+-- on the repeated `IOR` of `BEEP.IOR.IOR`, the full name of the structure `IOR`. No definition
+-- changed. The entries above keep the names of their day; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, in the evening, after the author found
+-- `claimSwitch` hard to read and asked for a more readable form. Its two cases now take the
+-- transcript apart with a pattern, which gives the messages the names of the paper (`f`, `z`,
+-- `b₀`, `x`, `γ`, and `tr`, `fm`, `α` in a fold round), in the place of projections such as
+-- `tr.1.1.2.2`, and `let` names the pair `(μ_0, v_0)` and the claim of the level before. The
+-- function is the same: a Lean proof, which is not kept in the repository, shows that it
+-- equals the definition of before on every level and every transcript, and no proof of this
+-- folder changed. The reading guide says what such a pattern and `let` are. The same change
+-- was made to the copy of the definition in `BEEP/IORArkLib/Defs.lean`; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, later in the evening, at the author's request,
+-- which was to name the entries of a transcript wherever one is taken apart, as was done for
+-- `claimSwitch`: `claim`, `witAt`, `claimBatch`, `witAtBatch`, `proverBatch`, `witAtSwitch`
+-- and `proverSwitch` now take the transcript apart with a pattern, in the place of
+-- projections such as `tr.2.2`, and `let` names the claim of the level before. The functions
+-- are the same: a Lean proof, which is not kept in the repository, shows for each of them
+-- that it equals the definition of before on all its arguments. The same was done in
+-- `BEEP/IORArkLib`, and to the state functions and three cases of the proofs in
+-- `Proof.lean`; please review]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, late in the evening, at the author's request,
+-- which was to give the relations the treatment of the transcripts: `rel`, `relRelaxed`,
+-- `relJ`, `relJRelaxed`, `relIn` and `relInRelaxed` are now written as sets of named triples,
+-- `{(inp, f, w) | ...}`, in the place of `{x | ...}` with `x.1`, `x.2.1` and `x.2.2`. The
+-- sets are the same: a Lean proof, which is not kept in the repository, shows for each of
+-- them that it equals the definition of before. The reading guide says what the notation is.
+-- The same was done in `BEEP/IORArkLib`, also to the state of its ArkLib prover; please
+-- review]
 
 -- A line starting with `--` is a comment, which Lean ignores. In this file each comment explains
 -- the line, or the few lines, directly below it. The reading guide after the module documentation
@@ -31,7 +62,7 @@ Theorem 4.6 of the BEEP paper (`paper/main.typ`, Section 4.1, label `t:beep_soun
 "Completeness and round-by-round knowledge soundness of Construction 4.3") is formalized in three
 files.
 
-* `BEEP/Fold/Defs.lean` (this file): the definitions that the statements use. They are those of
+* `BEEP/IOR/Defs.lean` (this file): the definitions that the statements use. They are those of
   Section 2.4 (interactive oracle reductions, completeness, knowledge state functions,
   round-by-round knowledge soundness) and of Section 4 (the relation `R_{C'}`, at the start of
   the section, and in Section 4.1 its
@@ -44,26 +75,28 @@ files.
   `C_j` is linear and injective, the weights `(1 - α, α)` satisfy the assumption of Section 3,
   the polynomial `h_j` has degree at most `2`), and the instances that say that a type of
   verifier's messages or of knowledge state witnesses is not empty.
-* `BEEP/Fold/Theorem.lean`: the statements, namely the completeness of Construction 4.3 and its
+* `BEEP/IOR/Theorem.lean`: the statements, namely the completeness of Construction 4.3 and its
   round-by-round knowledge soundness, with the errors of the first and of the second part of
   Theorem 4.6, and the same errors for every extractor that solves the system of the paper's
   proof; each of them for the construction and for the two special cases of the last paragraph
   of the theorem. Every proof in it is one line, which calls a theorem of
-  `BEEP/Fold/Proof.lean`.
-* `BEEP/Fold/Proof.lean`: the proofs, with the definitions that only the proofs use (the events
+  `BEEP/IOR/Proof.lean`.
+* `BEEP/IOR/Proof.lean`: the proofs, with the definitions that only the proofs use (the events
   `D_{j,i}` and `G`, the knowledge state functions, extractors defined with the axiom of
   choice).
 
 To know what is proved, read `BEEP/Scalar/Defs.lean` (for the notions of Section 3 that the
 theorem uses: the relative distance, list decodability, the error bound of a zero evader, the MCA
-error, the number `N`), then this file, and then `BEEP/Fold/Theorem.lean`. There is no need to
-read `BEEP/Fold/Proof.lean`: Lean checks the proof of every statement of
-`BEEP/Fold/Theorem.lean` when it compiles that file, and `check.sh` verifies that none of these
+error, the number `N`), then this file, and then `BEEP/IOR/Theorem.lean`. There is no need to
+read `BEEP/IOR/Proof.lean`: Lean checks the proof of every statement of
+`BEEP/IOR/Theorem.lean` when it compiles that file, and `check.sh` verifies that none of these
 statements depends on a missing proof or on an axiom other than the three standard ones, and that
 they mention only objects defined in this file, in `BEEP/Scalar/Defs.lean` or in Mathlib.
 
-"Fold" refers to the fold rounds of Construction 4.3. The formalization uses Theorem 3.4
-(`BEEP/Scalar`) for each of the codes `C_1, ..., C_r`.
+"IOR" is the BEEP IOR, the interactive oracle reduction of Construction 4.3. Until December 22,
+2026 the folder was `BEEP/Fold` and the namespace `BEEP.Fold`, after the fold rounds of the
+construction. The formalization uses Theorem 3.4 (`BEEP/Scalar`) for each of the codes
+`C_1, ..., C_r`.
 
 **The three forms of Construction 4.3.** The construction of the paper is an IOR from `R_Ĉ` to
 `R_C` with three rounds before the folds: Round 1 (a new oracle `f` and the out of domain sample
@@ -232,7 +265,7 @@ December 18, 2026 (branch `samples-once-list-free`, commit `c77ddc0`): Definitio
    an instance is a tuple of `J` pairs (`relJ`, `relJRelaxed`): the verifier's message `γ` of
    Round 3 is in `F^(Ĵ + Q)`, and the types of the verifier's messages of an IOR do not depend
    on the instance. The two relations are those of the paper for the list of the `J` pairs
-   (`relJ_iff` and `relJRelaxed_iff` in `BEEP/Fold/Theorem.lean`; these two statements are for
+   (`relJ_iff` and `relJRelaxed_iff` in `BEEP/IOR/Theorem.lean`; these two statements are for
    a code of Section 3, such as `C^{≡k}`, for which `rel` is defined, and for the code `Ĉ`,
    which is given by the map `encHat` alone, `relJ encHat J` and `relJRelaxed encHat J δ̂` are
    `R_Ĉ` and `R_Ĉ^δ̂` by their definitions). The paper asks for `Ĵ ≥ 1`
@@ -253,7 +286,7 @@ December 18, 2026 (branch `samples-once-list-free`, commit `c77ddc0`): Definitio
     in which two `k × n` matrices differ, as in the paper's proof.
 13. **The extractor.** In Definition 2.12 the extractor is any function, and so it is in
     `IOR.RBRKnowledgeSound`. Then the definition says no more than its form without an extractor
-    (`IOR.rbrKnowledgeSound_iff` in `BEEP/Fold/Theorem.lean`). Theorem 4.6 adds that the
+    (`IOR.rbrKnowledgeSound_iff` in `BEEP/IOR/Theorem.lean`). Theorem 4.6 adds that the
     extractor is efficient, which is not formalized. In its place, `IsExtractor` describes the
     extractors that output a solution of the system (e:beep_system) of the paper's proof
     whenever there is one, and the theorems hold for every such extractor. `IsExtractor` differs
@@ -300,7 +333,11 @@ whose domain and codomain depend on `j`.
 
 **Definitions by cases.** A definition on the natural numbers may be given by cases:
 `| 0 => a` is the value at `0` and `| j + 1 => b` is the value at `j + 1`, where `b` may use the
-value at `j` (recursion). `_` stands for an argument that is not used.
+value at `j` (recursion). `_` stands for an argument that is not used. A case may also take a
+tuple apart: `| i + 1, (tr, fm, α) => b` is the value at `i + 1` and at a triple, whose three
+entries get the names `tr`, `fm` and `α` in `b`; in such a pattern `_` stands for an entry that
+is not used. In the value of a case, `let c := e` gives the name `c` to `e` in the lines after
+it. Every definition that takes a transcript apart does it with such a pattern.
 
 **Products and the one-element type.** `A × B × C` means `A × (B × C)`, so a triple `t` has the
 entries `t.1`, `t.2.1` and `t.2.2`. `PUnit` is a type with exactly one element, `PUnit.unit`: it
@@ -336,9 +373,10 @@ first part and `g` on the second. So a function `Fin J ⊕ Fin Q → F` is a vec
 
 **Other notation.** `Icc a b` is the finite set `{a, a + 1, ..., b}` of natural numbers (empty
 when `b < a`). `Pi.single k 1` is the vector with the entry `1` at `k` and `0` elsewhere.
-`{x | P x}` is the set of the `x` with the property `P`. In a structure, `where` starts the list
-of its fields, and to define an element of a structure one writes `where` followed by the values
-of the fields.
+`{x | P x}` is the set of the `x` with the property `P`, and `{(a, b, c) | P}` is the set of the
+triples `(a, b, c)` with the property `P`, which may mention `a`, `b` and `c`. In a structure,
+`where` starts the list of its fields, and to define an element of a structure one writes
+`where` followed by the values of the fields.
 
 **Plan.** The first part has Section 2.4: `Transcript`, `IOR`, `IOR.honest`, `IOR.Complete`
 (Definition 2.9), `KState` (Definition 2.11), and `IOR.Extractor`, `IOR.RBRErrors` and
@@ -369,9 +407,16 @@ open Finset Polynomial
 -- logic, real numbers), so Lean does not try to compile them into executable code.
 noncomputable section
 
--- All names defined below get the prefix `BEEP.Fold.` (e.g. `BEEP.Fold.Setup.beep`), so that they
+-- All names defined below get the prefix `BEEP.IOR.` (e.g. `BEEP.IOR.Setup.beep`), so that they
 -- cannot clash with names in Mathlib, in `BEEP/Scalar` or in `BEEP/Affine`.
-namespace BEEP.Fold
+namespace BEEP.IOR
+
+-- The structure `IOR` below has the name of the last part of this prefix, so its full name is
+-- `BEEP.IOR.IOR`, and the full name of `IOR.Complete` is `BEEP.IOR.IOR.Complete`. Mathlib warns
+-- when a part of a name is repeated like this. Here the repetition is intended, and this line
+-- switches the warning off from here to the end of the file. It has no effect on the
+-- definitions.
+set_option linter.dupNamespace false
 
 -- Classical logic: every statement may be treated as decidable (true or false). Lean needs this
 -- to form `U.filter P` and `if P then _ else _` when no algorithm deciding `P` is provided.
@@ -491,7 +536,7 @@ def IOR.RBRErrors (I : IOR Inp Orc Wit Inp' Orc' Wit') {W : ℕ → Type}
 /-- **Round-by-round knowledge soundness with relaxation `(Rel, Rel')` and errors `κ`
 (Definition 2.12):** there are a knowledge state function and an extractor that satisfy the
 condition above. The definition does not bound the extractor, so it says no more than the
-following (`rbrKnowledgeSound_iff` in `BEEP/Fold/Theorem.lean`): for some knowledge state
+following (`rbrKnowledgeSound_iff` in `BEEP/IOR/Theorem.lean`): for some knowledge state
 function, in every round the probability that some witness has state `1` after the verifier's
 message, while no witness has state `1` before it, is at most the error of the round. -/
 def IOR.RBRKnowledgeSound (I : IOR Inp Orc Wit Inp' Orc' Wit') (W : ℕ → Type)
@@ -510,9 +555,32 @@ abbrev Row (r j : ℕ) : Type := Fin (r - j) → Bool
 `j + 1`. With `c = false` it is the row `b` of the first half, and with `c = true` the row `b` of
 the second half. -/
 def Row.cons {r j : ℕ} (c : Bool) (b : Row r (j + 1)) : Row r j :=
-  -- Bit `0` is `c`, and bit `i ≥ 1` is bit `i - 1` of `b` (the last part proves that `i - 1` is
-  -- an index of `b`). When `j ≥ r` a row has no bits, and there is nothing to define.
-  fun i => if h : i.val = 0 then c else b ⟨i.val - 1, by have := i.isLt; omega⟩
+  -- In words: bit `0` of the new row is `c`, and bit `i ≥ 1` is bit `i - 1` of `b`. For example,
+  -- with `r - j = 3`, `c = true` and `b = (false, true)` the new row is `(true, false, true)`.
+  --
+  -- A row of level `j` is a function `Fin (r - j) → Bool` (see `Row`), so we define it as the
+  -- function `fun i => ...` that gives its bit number `i`. An element `i : Fin (r - j)` is a
+  -- natural number `i.val` together with a proof `i.isLt : i.val < r - j`, so Lean never reads a
+  -- bit outside a row.
+  --
+  -- When `j ≥ r`, `r - j = 0` (the subtraction of `ℕ` stops at `0`) and a row has no bits, since
+  -- `Fin 0` is empty. Then there is nothing to define, and the definition below covers this case
+  -- as well. (Mathlib's `Fin.cons` puts an entry in front of a function on `Fin n` and gives a
+  -- function on `Fin (n + 1)`. It does not apply here: `r - j` is `r - (j + 1) + 1` only when
+  -- `j < r`, and Lean does not know that.)
+  fun i =>
+    -- `if h : P then x else y` is `if P then x else y` that also gives a name to the proof of the
+    -- condition: in the branch `then` there is `h : i.val = 0`, and in the branch `else` there is
+    -- `h : ¬ i.val = 0`.
+    if h : i.val = 0 then c
+    -- `b` is a row of level `j + 1`, a function on `Fin (r - (j + 1))`. Its argument is built
+    -- with `⟨value, proof⟩`: the number `i.val - 1`, and a proof of `i.val - 1 < r - (j + 1)`.
+    -- The proof is the tactic block `by ...`: `have := i.isLt` adds the fact `i.val < r - j`, and
+    -- `omega` (linear arithmetic over `ℕ` and `ℤ`, with the subtraction of `ℕ` that stops at `0`)
+    -- derives the goal from it and from `h : ¬ i.val = 0`, which it finds in the context. This is
+    -- why the `if` names `h`: without it the goal would be false at `i.val = 0` when `r - j = 1`,
+    -- since then it reads `0 - 1 < 0`, and `0 - 1 = 0` in `ℕ`.
+    else b ⟨i.val - 1, by have := i.isLt; omega⟩
 
 -- `F` is a field, `κ` indexes the messages of `C`, `ι` is the set of positions, `Z` is the set of
 -- DEEP sampling points. The definitions that count or sum over them also assume that they are
@@ -627,14 +695,16 @@ variable {A K : Type} [AddCommGroup A] [Module F A] [Fintype K] [Fintype ι]
 witness is a message `w` (the paper's bold `f`). The triple is in the relation when
 `f = Enc_{C'}(w)` and `⟨w, v_i⟩ = μ_i` for every `i`. -/
 def rel (C : Scalar.Setup F A K ι Z) : Set (List (F × (K → F)) × (ι → A) × (K → F)) :=
-  -- For a triple `x`: `x.1` is the list, `x.2.1` the word and `x.2.2` the message.
-  {x | x.2.1 = C.enc x.2.2 ∧ ∀ c ∈ x.1, x.2.2 ⬝ᵥ c.2 = c.1}
+  -- The set of the triples `(inp, f, w)` of a list `inp`, a word `f` and a message `w` that
+  -- satisfy the two conditions. An entry `c` of the list is a pair `(μ_i, v_i)`: `c.1` is `μ_i`
+  -- and `c.2` is `v_i`.
+  {(inp, f, w) | f = C.enc w ∧ ∀ c ∈ inp, w ⬝ᵥ c.2 = c.1}
 
 /-- **The relaxed relation `R_{C'}^δ` (Definition 4.5):** the same as `R_{C'}`, with
 `Δ(f, Enc_{C'}(w)) ≤ δ` in place of `f = Enc_{C'}(w)`. -/
 def relRelaxed (C : Scalar.Setup F A K ι Z) (δ : ℝ) :
     Set (List (F × (K → F)) × (ι → A) × (K → F)) :=
-  {x | Scalar.relDist x.2.1 (C.enc x.2.2) ≤ δ ∧ ∀ c ∈ x.1, x.2.2 ⬝ᵥ c.2 = c.1}
+  {(inp, f, w) | Scalar.relDist f (C.enc w) ≤ δ ∧ ∀ c ∈ inp, w ⬝ᵥ c.2 = c.1}
 
 /-- **The relation `R_{C'}` for the instances with `J` linear constraints,** for a code `C'` that
 is given by its encoding map `enc`. An instance is a tuple of `J` pairs `(μ_i, v_i)`, an oracle
@@ -642,18 +712,20 @@ is a word `f` and a witness is a message `w`. The triple is in the relation when
 and `⟨w, v_i⟩ = μ_i` for every `i`. The forms of Construction 4.3 with Round 3 use it for
 `C' = C^{≡k}` (`enc = (P.code 0).enc`) and for `C' = Ĉ` (`enc = encHat`). When `enc` is the
 encoding map of a code of Section 3, such as `C^{≡k}`, it is `rel` for the list of the `J` pairs
-(`relJ_iff` in `BEEP/Fold/Theorem.lean`). -/
+(`relJ_iff` in `BEEP/IOR/Theorem.lean`). -/
 def relJ (enc : (K → F) → (ι → A)) (J : ℕ) :
     Set ((Fin J → F × (K → F)) × (ι → A) × (K → F)) :=
-  -- For a triple `x`: `x.1` is the tuple, `x.2.1` the word and `x.2.2` the message.
-  {x | x.2.1 = enc x.2.2 ∧ ∀ i, x.2.2 ⬝ᵥ (x.1 i).2 = (x.1 i).1}
+  -- The set of the triples `(inp, f, w)` of a tuple `inp`, a word `f` and a message `w` that
+  -- satisfy the two conditions. The entry `inp i` of the tuple is the pair `(μ_i, v_i)`:
+  -- `(inp i).1` is `μ_i` and `(inp i).2` is `v_i`.
+  {(inp, f, w) | f = enc w ∧ ∀ i, w ⬝ᵥ (inp i).2 = (inp i).1}
 
 /-- **The relaxed relation `R_{C'}^δ` for the instances with `J` linear constraints**
 (Definition 4.5): the same as `relJ`, with `Δ(f, Enc_{C'}(w)) ≤ δ` in place of
 `f = Enc_{C'}(w)`. -/
 def relJRelaxed (enc : (K → F) → (ι → A)) (J : ℕ) (δ : ℝ) :
     Set ((Fin J → F × (K → F)) × (ι → A) × (K → F)) :=
-  {x | Scalar.relDist x.2.1 (enc x.2.2) ≤ δ ∧ ∀ i, x.2.2 ⬝ᵥ (x.1 i).2 = (x.1 i).1}
+  {(inp, f, w) | Scalar.relDist f (enc w) ≤ δ ∧ ∀ i, w ⬝ᵥ (inp i).2 = (inp i).1}
 
 /-- The set of the positions on which the word `u` agrees with the codeword of the message `w`.
 For the fold `u = (1 - α) f_{1*} + α f_{2*}` of a word `f` it is the set `S_α` of the proof of
@@ -674,13 +746,15 @@ variable (P : Setup F κ ι Z)
 /-- The relation `R_{C^{≡k}}` for the instances with one linear constraint: the instance is a
 pair `(μ, v)`, the oracle is a word `f` of level `0` and the witness is a message of level `0`. -/
 def relIn : Set ((F × (Row P.r 0 × κ → F)) × (ι → Row P.r 0 → F) × (Row P.r 0 × κ → F)) :=
-  -- The list of the linear constraints has the one entry `(μ, v)`.
-  {x | ([x.1], x.2.1, x.2.2) ∈ rel (P.code 0)}
+  -- The set of the triples `(c, f, w)` of a pair `c = (μ, v)`, a word `f` and a message `w`
+  -- for which the list of linear constraints with the one entry `c`, then `f` and `w`, are in
+  -- the relation `rel`.
+  {(c, f, w) | ([c], f, w) ∈ rel (P.code 0)}
 
 /-- The relation `R_{C^{≡k}}^δ` for the instances with one linear constraint. -/
 def relInRelaxed (δ : ℝ) :
     Set ((F × (Row P.r 0 × κ → F)) × (ι → Row P.r 0 → F) × (Row P.r 0 × κ → F)) :=
-  {x | ([x.1], x.2.1, x.2.2) ∈ relRelaxed (P.code 0) δ}
+  {(c, f, w) | ([c], f, w) ∈ relRelaxed (P.code 0) δ}
 
 /-! ## Construction 4.3: the fold rounds, and the basic form
 
@@ -782,15 +856,19 @@ def Claim.step {P : Setup F κ ι Z} {i : ℕ} (c : P.Claim i) (bprev : Fin (P.m
 transcript of the rounds `0, ..., i`. -/
 def claim (P : Setup F κ ι Z) (μ : F) (v : Row P.r 0 × κ → F) (f : ι → Row P.r 0 → F) :
     (i : ℕ) → Transcript P.Msg (Chal F Z) (i + 1) → P.Claim i
-  -- After round `0`: `(μ_0, v_0, f_0) = (μ, v, f)`, and `z` is the verifier's message. No check
-  -- was made. The prover has not sent `b_0` yet: the entry `b` is not used (`prevB` takes `b_0`
-  -- from the next message), and it is set to `0`.
-  | 0, tr => { ok := True, z := tr.2.2, μ := μ, v := v, b := 0, f := f }
-  -- After round `i + 1`: one fold round from the claim after round `i`, with the prover's
-  -- message `tr.2.1` and the verifier's message `tr.2.2` of round `i + 1`.
-  | i + 1, tr =>
-    (P.claim μ v f i tr.1).step (P.prevB i (P.claim μ v f i tr.1) tr.2.1) (P.foldMsg i tr.2.1)
-      tr.2.2
+  -- After round `0`. Its transcript is the empty transcript and the prover's message, which is
+  -- empty (the two `_` of the pattern), and the verifier's message `z`. Here
+  -- `(μ_0, v_0, f_0) = (μ, v, f)`, and no check was made. The prover has not sent `b_0` yet: the
+  -- entry `b` is not used (`prevB` takes `b_0` from the next message), and it is set to `0`.
+  | 0, (_, _, z) => { ok := True, z := z, μ := μ, v := v, b := 0, f := f }
+  -- After round `i + 1`. The transcript is the transcript `tr` of the rounds `0, ..., i`, then
+  -- the prover's message `msg` and the verifier's message `α` of round `i + 1`.
+  | i + 1, (tr, msg, α) =>
+    -- `c` is the claim after round `i`.
+    let c := P.claim μ v f i tr
+    -- One fold round from `c`, with the vector `b_i` (`prevB`), the part of `msg` that is the
+    -- message of the fold (`foldMsg`), and the challenge `α`.
+    c.step (P.prevB i c msg) (P.foldMsg i msg) α
 
 /-- Row `n` of the matrix of `φ^(j)_z`: its entry at `k` is entry `n` of the image of the `k`-th
 unit vector. So `⟨g, row n⟩` is entry `n` of `φ^(j)_z(g)`. -/
@@ -818,8 +896,12 @@ message of `C_i`): `f_0` is the witness, and
 `f_{i+1} = (1 - α_{i+1}) f_{i,1*} + α_{i+1} f_{i,2*}`. -/
 def witAt (P : Setup F κ ι Z) (wit : Row P.r 0 × κ → F) :
     (i : ℕ) → Transcript P.Msg (Chal F Z) (i + 1) → (Row P.r i × κ → F)
+  -- After round `0`: no fold was made yet.
   | 0, _ => wit
-  | i + 1, tr => foldM (F := F) tr.2.2 (P.witAt wit i tr.1)
+  -- After round `i + 1`. The transcript is the transcript `tr` of the rounds `0, ..., i`, then
+  -- the prover's message of round `i + 1`, which is not used (`_`), and the verifier's message
+  -- `α`. The witness after round `i` is folded with `α`.
+  | i + 1, (tr, _, α) => foldM (F := F) α (P.witAt wit i tr)
 
 /-- **The honest prover's message of the fold to level `i + 1`,** from the claim `c` after `α_i`
 and its message `w = f_i`: `b_{i+1,1} = φ^(i+1)_z(f_{i,1*})`, `b_{i+1,2} = φ^(i+1)_z(f_{i,2*})`,
@@ -874,7 +956,7 @@ def StateWit (P : Setup F κ ι Z) : ℕ → Type
   | i + 1 => Row P.r i × κ → F
 
 -- None of these types is empty: each contains the zero message. Lean needs to know this to
--- apply `IOR.rbrKnowledgeSound_iff` (in `BEEP/Fold/Theorem.lean`) to `P.beep`.
+-- apply `IOR.rbrKnowledgeSound_iff` (in `BEEP/IOR/Theorem.lean`) to `P.beep`.
 instance instNonemptyStateWit (P : Setup F κ ι Z) : (j : ℕ) → Nonempty (P.StateWit j)
   | 0 => ⟨fun _ => 0⟩
   | _ + 1 => ⟨fun _ => 0⟩
@@ -1062,17 +1144,23 @@ oracle: for the instance `inp`, the oracle `f` and a transcript of the rounds `0
 def claimBatch (P : Setup F κ ι Z) (J : ℕ) (inp : Fin J → F × (Row P.r 0 × κ → F))
     (f : ι → Row P.r 0 → F) :
     (i : ℕ) → Transcript P.MsgBatch (ChalBatch F Z J) (i + 2) → P.Claim i
-  -- After round `1`: `z` is the verifier's message of round `0` (`tr.1.2.2`), `(μ_0, v_0)` is
-  -- the combination of the linear constraints of the instance with the verifier's message `γ`
-  -- of round `1` (`tr.2.2`), `b_0` is the prover's message of round `1` (`tr.2.1`), and `f_0`
-  -- is the input oracle. No check was made.
-  | 0, tr =>
-    { ok := True, z := tr.1.2.2, μ := (batch inp tr.2.2).1, v := (batch inp tr.2.2).2,
-      b := tr.2.1, f := f }
-  -- After round `i + 2`: one fold round from the claim after round `i + 1`, with its vector
-  -- `b_i`, the prover's message `tr.2.1` and the verifier's message `tr.2.2` of round `i + 2`.
-  | i + 1, tr =>
-    (P.claimBatch J inp f i tr.1).step (P.claimBatch J inp f i tr.1).b tr.2.1 tr.2.2
+  -- After round `1`. A transcript of the rounds `0` and `1` is a nested tuple, and the pattern
+  -- below gives its entries the names of the paper. Round `0`: the prover's message is empty
+  -- (the second `_`), and the verifier sent `z`. Round `1`: the prover sent `b₀` (the paper's
+  -- `b_0`), and the verifier sent `γ`. The first `_` is the empty transcript, before round `0`.
+  | 0, ((_, _, z), b₀, γ) =>
+    -- `c₀` is the pair `(μ_0, v_0)`: the linear constraints of the instance, combined with the
+    -- coefficients `γ` (`batch`).
+    let c₀ := batch inp γ
+    -- The claim after `γ`. No check was made yet, and `f_0` is the input oracle `f`.
+    { ok := True, z := z, μ := c₀.1, v := c₀.2, b := b₀, f := f }
+  -- After round `i + 2`. The transcript is the transcript `tr` of the rounds `0, ..., i + 1`,
+  -- then the prover's message `fm` and the verifier's message `α` of round `i + 2`.
+  | i + 1, (tr, fm, α) =>
+    -- `c` is the claim after round `i + 1`.
+    let c := P.claimBatch J inp f i tr
+    -- One fold round from `c`, with its vector `b_i`, the message `fm` and the challenge `α`.
+    c.step c.b fm α
 
 /-- **The verifier** of the form without a new oracle, on a transcript of the `r + 2` rounds: if
 all its checks pass, it outputs the output of the claim after `α_r`; otherwise it rejects. -/
@@ -1085,8 +1173,12 @@ def verifierBatch (J : ℕ) (inp : Fin J → F × (Row P.r 0 × κ → F)) (f : 
 oracle: `f_0` is the witness, and `f_{i+1} = (1 - α_{i+1}) f_{i,1*} + α_{i+1} f_{i,2*}`. -/
 def witAtBatch (P : Setup F κ ι Z) (J : ℕ) (wit : Row P.r 0 × κ → F) :
     (i : ℕ) → Transcript P.MsgBatch (ChalBatch F Z J) (i + 2) → (Row P.r i × κ → F)
+  -- After round `1`: no fold was made yet.
   | 0, _ => wit
-  | i + 1, tr => foldM (F := F) tr.2.2 (P.witAtBatch J wit i tr.1)
+  -- After round `i + 2`. The transcript is the transcript `tr` of the rounds `0, ..., i + 1`,
+  -- then the prover's message of round `i + 2`, which is not used (`_`), and the verifier's
+  -- message `α`. The witness after round `i + 1` is folded with `α`.
+  | i + 1, (tr, _, α) => foldM (F := F) α (P.witAtBatch J wit i tr)
 
 /-- **The honest prover** of the form without a new oracle: its message of round `j`, from the
 instance, the oracle, the witness and the transcript of the rounds before. -/
@@ -1094,8 +1186,10 @@ def proverBatch (J : ℕ) : (j : ℕ) → (Fin J → F × (Row P.r 0 × κ → F
     (Row P.r 0 × κ → F) → Transcript P.MsgBatch (ChalBatch F Z J) j → P.MsgBatch j
   -- Round `0`: the empty message.
   | 0, _, _, _, _ => PUnit.unit
-  -- Round `1`: the reply `b_0 = φ^(0)_z(f_0)` to the sample `z` of round `0` (`tr.2.2`).
-  | 1, _, _, wit, tr => P.φ 0 tr.2.2 wit
+  -- Round `1`: the reply `b_0 = φ^(0)_z(f_0)` to the sample `z`. The transcript before it is
+  -- the one of round `0`: the empty transcript and the prover's empty message (the two `_` of
+  -- the pattern), and the verifier's message `z`.
+  | 1, _, _, wit, (_, _, z) => P.φ 0 z wit
   -- Round `i + 2`: the message of the fold to level `i + 1`.
   | i + 2, inp, f, wit, tr =>
     P.honestMsg i (P.claimBatch J inp f i tr) (P.witAtBatch J wit i tr)
@@ -1167,21 +1261,24 @@ the instance `inp`, the oracle `gHat` (the paper's `ĝ`) and a transcript of the
 def claimSwitch (P : Setup F κ ι Z) {ιh : Type} (encHat : (Row P.r 0 × κ → F) →ₗ[F] (ιh → F))
     (Q J : ℕ) (inp : Fin J → F × (Row P.r 0 × κ → F)) (gHat : ιh → F) :
     (i : ℕ) → Transcript P.MsgSwitch (ChalSwitch F Z ιh Q J) (i + 3) → P.Claim i
-  -- After round `2`: `z` is the verifier's message of round `0` (`tr.1.1.2.2`), `(μ_0, v_0)` is
-  -- the combination of the linear claims of Round 2, for the queries of round `1`
-  -- (`tr.1.2.2`), with the verifier's message `γ` of round `2` (`tr.2.2`), `b_0` is the
-  -- prover's message of round `1` (`tr.1.2.1`), and `f_0` is the new oracle, the prover's
-  -- message of round `0` (`tr.1.1.2.1`). No check was made.
-  | 0, tr =>
-    { ok := True, z := tr.1.1.2.2,
-      μ := (batch (switchClaims encHat inp gHat tr.1.2.2) tr.2.2).1,
-      v := (batch (switchClaims encHat inp gHat tr.1.2.2) tr.2.2).2,
-      b := tr.1.2.1, f := tr.1.1.2.1 }
-  -- After round `i + 3`: one fold round from the claim after round `i + 2`, with its vector
-  -- `b_i`, the prover's message `tr.2.1` and the verifier's message `tr.2.2` of round `i + 3`.
-  | i + 1, tr =>
-    (P.claimSwitch encHat Q J inp gHat i tr.1).step
-      (P.claimSwitch encHat Q J inp gHat i tr.1).b tr.2.1 tr.2.2
+  -- After round `2`. A transcript of the rounds `0`, `1` and `2` is a nested tuple, and the
+  -- pattern below gives its entries the names of the paper. Round `0`: the prover sent the new
+  -- oracle `f`, and the verifier sent `z`. Round `1`: the prover sent `b₀` (the paper's `b_0`),
+  -- and the verifier sent the queries `x`. Round `2`: the prover's message is empty (the second
+  -- `_`), and the verifier sent `γ`. The first `_` is the empty transcript, before round `0`.
+  | 0, (((_, f, z), b₀, x), _, γ) =>
+    -- `c₀` is the pair `(μ_0, v_0)`: the linear claims of Round 2 for the queries `x`
+    -- (`switchClaims`), combined with the coefficients `γ` (`batch`).
+    let c₀ := batch (switchClaims encHat inp gHat x) γ
+    -- The claim after `γ`. No check was made yet, and `f_0` is the new oracle `f`.
+    { ok := True, z := z, μ := c₀.1, v := c₀.2, b := b₀, f := f }
+  -- After round `i + 3`. The transcript is the transcript `tr` of the rounds `0, ..., i + 2`,
+  -- then the prover's message `fm` and the verifier's message `α` of round `i + 3`.
+  | i + 1, (tr, fm, α) =>
+    -- `c` is the claim after round `i + 2`.
+    let c := P.claimSwitch encHat Q J inp gHat i tr
+    -- One fold round from `c`, with its vector `b_i`, the message `fm` and the challenge `α`.
+    c.step c.b fm α
 
 /-- **The verifier** of the general form, on a transcript of the `r + 3` rounds: if all its
 checks pass, it outputs the output of the claim after `α_r`; otherwise it rejects. -/
@@ -1197,8 +1294,12 @@ def verifierSwitch {ιh : Type} (encHat : (Row P.r 0 × κ → F) →ₗ[F] (ιh
 the witness, and `f_{i+1} = (1 - α_{i+1}) f_{i,1*} + α_{i+1} f_{i,2*}`. -/
 def witAtSwitch (P : Setup F κ ι Z) {ιh : Type} (Q J : ℕ) (wit : Row P.r 0 × κ → F) :
     (i : ℕ) → Transcript P.MsgSwitch (ChalSwitch F Z ιh Q J) (i + 3) → (Row P.r i × κ → F)
+  -- After round `2`: no fold was made yet.
   | 0, _ => wit
-  | i + 1, tr => foldM (F := F) tr.2.2 (P.witAtSwitch Q J wit i tr.1)
+  -- After round `i + 3`. The transcript is the transcript `tr` of the rounds `0, ..., i + 2`,
+  -- then the prover's message of round `i + 3`, which is not used (`_`), and the verifier's
+  -- message `α`. The witness after round `i + 2` is folded with `α`.
+  | i + 1, (tr, _, α) => foldM (F := F) α (P.witAtSwitch Q J wit i tr)
 
 /-- **The honest prover** of the general form: its message of round `j`, from the instance, the
 oracle, the witness and the transcript of the rounds before. -/
@@ -1207,8 +1308,10 @@ def proverSwitch {ιh : Type} (encHat : (Row P.r 0 × κ → F) →ₗ[F] (ιh �
       Transcript P.MsgSwitch (ChalSwitch F Z ιh Q J) j → P.MsgSwitch j
   -- Round `0`: the new oracle `f = Enc_{C^{≡k}}(wit)`, the codeword of the witness in `C_0`.
   | 0, _, _, wit, _ => P.encAt 0 wit
-  -- Round `1`: the reply `b_0 = φ^(0)_z(f_0)` to the sample `z` of round `0` (`tr.2.2`).
-  | 1, _, _, wit, tr => P.φ 0 tr.2.2 wit
+  -- Round `1`: the reply `b_0 = φ^(0)_z(f_0)` to the sample `z`. The transcript before it is
+  -- the one of round `0`: the empty transcript and the new oracle, which are not used here (the
+  -- two `_` of the pattern), and the verifier's message `z`.
+  | 1, _, _, wit, (_, _, z) => P.φ 0 z wit
   -- Round `2`: the empty message.
   | 2, _, _, _, _ => PUnit.unit
   -- Round `i + 3`: the message of the fold to level `i + 1`.
@@ -1328,4 +1431,4 @@ def IsExtractorSwitch (P : Setup F κ ι Z) {ιh : Type} [Fintype ιh] [Nonempty
 
 end Setup
 
-end BEEP.Fold
+end BEEP.IOR

@@ -1,5 +1,6 @@
 <!-- [AI-drafted (claude-opus-5-5), 2026-11-16, at the author's request ("Create a new repository called BEEP"): this file is the six phases of the work on BEEP-Ligerito, copied verbatim from 5-implementation/WORKLOG.md of the repository random-domain-ligerito (its lines 1923 to 2186 on 2026-11-16, phases BEEP-on-Flock to BEEP-100-bits-clean). The phases were written there, so their relative paths (../typst, ../5-implementation, 7-beep-ligerito) are those of that repository. Please review] -->
 <!-- [AI-revised (claude-fable-5-2), 2026-11-16: a seventh phase, BEEP-minimal-section, written in this repository (its paths are those of this repository); please review] -->
+<!-- [AI-revised (claude-fable-5-2), 2026-11-24: a phase BEEP-pinned (the BEEP ladder runs the pinned order), appended at the end; the other phases are unchanged; please review] -->
 
 # WORKLOG of 7-beep-ligerito
 
@@ -566,3 +567,154 @@ it took the script of a whole section, and measuring it again took four commands
 - Unchanged: Flock's Ligerito at the slack 0.001 is not measured (`--ours beep-0.02` compares at Flock's slack).
 - `--measure` knows the sizes of `scripts/cells_dkt.txt` only (2^14, 2^16, ..., 2^26); the odd sizes of November
   16 are in `scripts/cells_minimal.txt`, with Flock's prover and ours in one process.
+
+## Phase BEEP-pinned (2026-11-24): the BEEP ladder runs the pinned order
+
+<!-- [AI-drafted (claude-fable-5-2), 2026-11-24, at the author's request; please review] -->
+
+The author asked for BEEP-Ligerito to use the "pin variant" of the BEEP reduction, which was worked out the day
+before (the claims of a sample join the sumcheck only after the answers to the next sample, so that every squeeze
+that batches claims is about one candidate). This phase changes the order of the messages of `beep.rs` and its
+accounting. README, "The pinned order", has the order, the errors and the numbers.
+
+### What was built
+
+- **`beep.rs`, the order.** `BeepConfig::pinned`; the transcript label `LABEL_PINNED`; `rounds_fast_pinned` and
+  `rounds_reference_pinned` (the rounds of a level: `h_j | r_j, z_{j+1} | b_{j+1} | zeta_j`), `round0` (the points
+  of the first round of a level and their answers, right after its commitment), `rows_pass` and `message_pass`
+  (the two halves of `first_pass`, for a later level, whose answers are needed before its weight is complete),
+  `prove_pinned_impl`, `verify_pinned_core`. `prove_beep_impl` and `verify_beep_core` start with a dispatch on
+  `BeepConfig::pinned`, and are otherwise what they were.
+- **`beep.rs`, the accounting.** `ladder_at` builds both ladders: `beep_ladder` and `beep_ladder_at` the pinned
+  one, `beep_ladder_unpinned` and `beep_ladder_unpinned_at` the one of the earlier runs, from which the four
+  ladders with no points are now built. New in `BeepLevel`: `pairs` and `points_numerator`. `select_fold_pinned`,
+  `least_threshold_pinned`, `sample_bits_pinned` (the points with the term of the pairs). A pinned ladder has
+  `ood_samples = 0` at every level, no ground squeeze that batches claims, `fold_numerator = t + 2`, and
+  `consistency_numerator = ceil(log2 Q) + 1`. `pow_grinds`, `pow_searches` (`Ladder::BeepPinned`),
+  `with_exact_grinding`, `without_first_binding` (a pinned ladder is returned as it is) and `with_fold_grinding`
+  (refused on a pinned ladder) know the order.
+- **The bench.** `beep-<eta>`, `beepref-<eta>` and `beepbits-<eta>` are the pinned ladder; `beepunpinned-<eta>` is
+  what `beep-<eta>` was; `beepb`, `beepold`, `control` and `beepaff` are derived from the ladder of the earlier
+  runs, as before. A BEEP configuration prints `pinned`.
+- **Scripts.** `beep_params.py --check` rechecks a pinned level in exact arithmetic (`check_level_pinned`,
+  `select_fold_pinned`, and the numerators of `check_grinds`); a level of the earlier order is rechecked as
+  before. `scripts/cells_pinned.txt`: the cells of a timed run that has not been made.
+- **Docs.** The module documentation of `beep.rs` (both orders), README ("The pinned order", "What BEEP
+  changes", the layout, the variants, the numbers of tests), `VENDORED.md`, and the sections of `beep.patch` for
+  `beep.rs` and for the bench.
+
+### Decisions and deviations
+
+- **The order of the earlier runs is kept, untouched.** The ladders with no points need its code switch (a
+  binding sample on a new commitment, coefficients that carry the list), and it is the reference that the new
+  order is compared with. The two orders have separate rounds, provers and verifiers, so that no function of the
+  old order changed: of the 87 items of `beep.rs` outside its tests, 77 are byte-identical to the commit
+  `1be1706`, and the ten others are the two structs, their `impl`, `Ladder`, `pow_searches`, the body of
+  `beep_ladder_at` (now `ladder_at`), one line of each of `mca_ladder_at` and `mca_dkt_ladder_at`, and the two
+  dispatches.
+- **The first-round points of a level bind its commitment.** A pinned ladder has no binding sample of its own on
+  any commitment: the points of the first round are drawn right after the cap, before the queries of the code
+  switch, and their error has the term `C(L, 2) (mu/|F|)^m` of two list messages with the same answers. The same
+  points pin the folded word of the previous level, hence `C(L_prev, 2)` at the first round of a later level
+  (charged to every round of the level: one formula per level, as before).
+- **`alpha` and `beta` from one squeeze.** The batch of the queried positions and the coefficient that adds their
+  claim to the sumcheck are about the same pinned message, so one proof of work covers
+  `(ceil(log2 Q) + 1)/|F|`, and a proof has one nonce fewer per code switch.
+- **Below 128 bits the points take half of the target.** A fold squeeze also draws the points of the next
+  round. At 128 bits the points are at most `2^-128 = 1/|F|` and the squeeze is `(t + 2)/|F|`. At a target
+  `lambda < 128` the points are kept at most `2^-(lambda+1)` and the squeeze is `(t + 1 + 2^(127-lambda))/|F|`,
+  which needs no proof of work while `t + 1 < 2^(127-lambda)`. (The ladder of the earlier runs counts the points
+  as `1/|F|` at every target, which at 100 bits is below their bound; nothing of it was changed.)
+- **The coefficients `zeta` sit at `2^-128` exactly** (error `1/|F|`, no proof of work), as the points may: the
+  ground squeezes are strictly below it. `min_bits` of a pinned ladder at 128 bits is therefore 128.
+- **A pinned ladder needs points in every fold round.** The prover asserts it and the verifier refuses a
+  configuration with a level without points: the answers are what pins a table. The timing control `control` is
+  therefore still built from the ladder of the earlier runs.
+- **The selection rule is unchanged** (per `m` the least threshold, then the least fold grinding, then the fewest
+  points), and with the smaller fold squeeze it sometimes takes one more point than before to save a bit of
+  grinding: the last level for 2^20, 2^22 and 2^26 elements at the slack 0.02, where the proof gains 128 bytes of
+  answers. Whether a rule that prefers fewer points should replace it is open.
+- **No number of the paper moved, and no timed run was made.** `../paper/` was not touched in this phase.
+
+### Verification (2026-11-24, Apple M5, 24 GB, 10 threads, on battery, the machine in use)
+
+- `cargo test --offline --release -p flock-core --lib beep`: 26 passed (17 before). The nine new tests:
+  `pinned_roundtrip` (four shapes: four levels, two levels, a level with one fold round in the middle, one at
+  both ends), `pinned_rejects_tampering` (every answer, round message and nonce, the final message, rows, paths,
+  caps, missing and extra values), `the_two_orders_reject_each_other`, `pinned_transcript_order` (a recording
+  transcript: both provers and the verifier make the operations of the module documentation, one by one),
+  `pinned_fast_rounds_match_reference`, `pinned_ladders_reach_the_target` (the selection on Flock's shapes, and
+  the first level of 2^20 elements by hand), `pinned_exact_grinding`, `pinned_ladders_at_100_bits`, and
+  `old_order_fingerprints`. The same 26 pass with debug assertions on (the claim is the inner product of the
+  table and the weight at every round of both pinned provers). `--lib pcs::ligerito`: 110 passed, 1 ignored.
+  `--lib affine_fast`: 3 passed. `cargo clippy`: the three warnings of the commit `1be1706`, no new one.
+- **The old order writes the same proofs.** `old_order_fingerprints` has the BLAKE3 hashes of the bincode
+  encodings of 37 proofs, printed by the same test in a copy of the commit `1be1706` (`git archive`, built apart):
+  the ladder of the earlier runs with and without its first binding sample, in bits and with thresholds, with no
+  points, at 100 bits, and the four ladders with no points, for 2^16 and 2^20 elements and on the small ladder
+  of the tests. Both provers of both trees write them. In the smoke run below, `beepunpinned-<eta>` has the
+  proof size of `beep-<eta>` of the run `three-way-dkt-20261117` at every size, to the byte.
+- **`beep_params.py --check`** prints, on seven earlier runs (`three-way-dkt-20261117`, `-again128`,
+  `three-way-minimal-20261116-ac2` and `-ac3`, `three-way-20261114g`, `three-way-20261113e`,
+  `three-way-100bits-3`), what the script of the commit prints, byte for byte, with no failure.
+- **A run of the driver outside the repository** (`CAMPAIGN_OUT`, the cells of `cells_dkt.txt` for 2^14 and 2^16
+  elements with `beepunpinned` added, 2 repetitions, no gate): 20 cells `ok`; `collect.py`, `beep_params.py
+  --check` (24 distinct levels, pinned and not, at 100 and at 128 bits, no failure), `compare.py` and
+  `dkt_tables.py` run on it. A test of the scripts, not a measurement; not kept.
+- **Smoke run** (by hand, `variants=beep,beepunpinned`, 2 repetitions, 2^14 to 2^24 elements): the table of
+  README, "The pinned order". Every proof verifies. 2^26 elements were not run (about 8 GB, with 2 GB unused):
+  its row is computed. The run was made three times while the code was being finished, the last time with the
+  final sources, and gave the same table each time.
+- **Sources of these checks** (first 16 hex digits of SHA-256): `beep.rs` `e29a3bc067a8a8fd`, the bench
+  `42a1bf0d2f8fd244`, `beep_params.py` `f6d4471e958cefe1`: the tests above were run on these files.
+  The last smoke run and the run of the driver were made with the bench binary `cd564d3fea1b1710`, built
+  from the same bench and from `beep.rs` `9dcb151be0e9468e`, which differs from the final file in four lines
+  of the module documentation (how it names the paper's construction) and in nothing else. `beep.patch`, applied
+  in reverse to the nine files of the tree and then forward, gives the files of the tree.
+
+### Reviews (2026-11-24, after the code was written; by AI agents, not by a person)
+
+- **The accounting, from the verifier's code.** An independent agent read `verify_pinned_core`, wrote the order
+  down, derived a bound for every squeeze on its own and compared: the same numerators as `ladder_at` (points,
+  `t + 1 + points_numerator`, `1/|F|` for the coefficients, `ceil(log2 Q) + 1`), no soundness gap, no squeeze
+  that is under-counted, every proof field consumed, `samples >= 1` and `ood_samples == 0` enforced, no index
+  slip. Its exact recomputation gives the level of the tests (`m = 5, t = 9566` at slack 0.001 and `m = 4,
+  t = 9012` at 0.02 for the first level of 2^20 elements).
+- **What it noted, and what was done.** (1) The Lean statements are about words with one row; the ladder uses
+  them for interleaved words (as the paper's Section 4.2 does with Theorem 3.4): the module documentation and
+  the README now say so. (2) A proof of work of 0 bits has no nonce in the transcript, so at 100 bits on a
+  profile with no query grinding the coefficients, the queries and `alpha, beta` of a code switch come from one
+  state and their errors add, while `min_bits` takes each on its own (in both orders; 0.09 to 3.4 bits to spare
+  at the shapes it computed): now in the module documentation, `min_bits` unchanged. (3) No test reached the
+  verifier's final equality, since a changed proof is rejected by a changed challenge first: the new test
+  `the_final_equality_binds_the_basis` verifies an honest proof against another basis, in both orders. Not
+  covered by a test: the check of the final message against the opened rows, and the claims that the verifier
+  adds after the final message (a prover that deviates and recomputes the transcript would be needed). (4) The
+  coefficients sit at exactly `2^-128` (as declared above). (5) Over-counts that are safe: the pairs of the
+  previous level in every round, the last fold challenge of a level ground as the others.
+- **The paper's remark on this order** (`r:pinned_variant`, written the same day) was checked by a second
+  agent: it derived the three errors of an execution and those of the code switch again, and tested the counting
+  bound and the fold claim by exhaustive search (25,300 instances, lines through witnesses up to `delta n + 1`,
+  no violation).
+- After these: `--lib beep` 27 passed, `--lib pcs::ligerito` 111 passed and 1 ignored, `--lib affine_fast` 3
+  passed.
+
+### Open issues
+
+- **No timed run of the pinned ladder.** The paper's tables are those of the ladder that is `beepunpinned`
+  today. `scripts/cells_pinned.txt` has the cells; the rules of the earlier runs apply (AC power, an idle
+  machine, about 10 GB unused for 2^26 elements, the gate).
+- **The accounting is not reviewed by a person and not formalized as a whole.** The counting statements behind
+  it were checked in Lean (for words with one row) and by exhaustive search on small codes on November 23, 2026,
+  outside `../lean/`; the round-by-round argument through a code switch is on paper only. See "Reviews" below
+  for the two reviews by AI agents of November 24.
+- `../paper/scripts/tables128.py` calls `beep_params.check_level` without the previous level: for a pinned
+  ladder it has to pass `prev_level` (the pairs of a later level count the list of the level before it), and its
+  formulas `kappa_1(t)`, `kappa_2(t)` are those of the earlier order.
+- The selection rule (above): one more point for one bit of fold grinding.
+- In the last of the smoke runs two of the six processes (2^14 and 2^20 elements) stopped in
+  `benches/support/run_counters.rs` (`median`: "no NaN"), after their proofs were made and verified and before
+  any result was printed; run again, they finished. That file is unchanged. A counter of a prover run of a few
+  milliseconds was not a number (the debug build of the tests was running at the same time). Not fixed.
+- `beep.patch` has the sections of `beep.rs` and of the bench as they are now; its other seven sections are
+  still those of November 14.

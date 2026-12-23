@@ -37,8 +37,14 @@
 # BEEP/Fold, namely Theorem 4.6 for Construction 4.3 as an IOR from R_Ĉ to R_C (`beepSwitch_*`) and for its case
 # without a new oracle (`beepBatch_*`), and its list of theorems has the new statements and the new lemmas of the
 # proof. The steps of the script and the examples of December 16 are unchanged; please review]
-# [AI-revised (claude-opus-5-5), 2026-12-21, at the author's request, which was to move this folder without
-# BEEP/IOP into this repository: the sentence on the root file BEEP.lean in step 2; please review]
+# [AI-revised (claude-fable-5-2), 2026-12-22, after the author renamed the folder BEEP/Fold to BEEP/IOR (commit
+# 452e687): the script reads the three files from BEEP/IOR, the examples of step 5 are in the namespace
+# BEEP.IOR and go to the file ExamplesIOR.lean (it was ExamplesFold.lean), and the description below has the
+# new names. The steps and the examples are unchanged. The entries above keep the name of their day; please
+# review]
+# [AI-revised (claude-fable-5-2), 2026-12-23, at the author's request, which was to update this repository from
+# the branch samples-once-list-free of recmo/BEEP without BEEP/IOP: the sentence on the root file BEEP.lean in
+# step 2. The rest is the script of that branch (commit edd4cae); please review]
 # Checks the Lean formalizations of Theorems 3.4, 4.6 and 5.3 of the BEEP paper (paper/main.typ), in about
 # two minutes on an idle machine. It uses the Lean toolchain and the compiled Mathlib of a Lake project: by
 # default this folder (Mathlib v4.36.0, see lakefile.toml; `lake exe cache get` downloads its compiled files), or
@@ -46,14 +52,15 @@
 # lakefile.toml, `-DautoImplicit=false -DrelaxedAutoImplicit=false`, so that an undeclared name in a statement is
 # an error instead of an automatically bound implicit variable.
 #   1. BEEP/Scalar/Defs.lean and BEEP/Affine/Defs.lean, the files of definitions, import Mathlib only, and
-#      BEEP/Fold/Defs.lean imports BEEP/Scalar/Defs.lean only (Theorem 4.6 is about the codes and the notions of
-#      Section 3). Each Proof.lean imports the Defs.lean of its folder, and BEEP/Fold/Proof.lean also
+#      BEEP/IOR/Defs.lean imports BEEP/Scalar/Defs.lean only (Theorem 4.6 is about the codes and the notions of
+#      Section 3). Each Proof.lean imports the Defs.lean of its folder, and BEEP/IOR/Proof.lean also
 #      BEEP/Scalar/Theorem.lean, for Theorem 3.4. The three Proof.lean contain definitions and theorems only (no
 #      notation, no instance, no attribute, no axiom), so they cannot change how a statement of Theorem.lean is
 #      read;
 #   2. the nine files type-check, in the order Defs.lean, Proof.lean, Theorem.lean, with BEEP/Scalar before
-#      BEEP/Fold (no output from Lean means success). The root file BEEP.lean, which imports the three
-#      Theorem.lean, is not checked (`lake build` compiles it). Step 6
+#      BEEP/IOR (no output from Lean means success). The root file BEEP.lean is not checked: it also imports
+#      BEEP/IORArkLib, which this script does not cover (`lake build` compiles everything, ArkLib included).
+#      Step 6
 #      imports the three Theorem.lean, so the formalizations can be used together;
 #   3. examples for BEEP/Affine apply its theorems to concrete data, with every hypothesis proved: a `Setup` over
 #      ZMod 5 with the weights (1, α), another with the weights (1 - α, α) of Section 4, and `affine_main` for
@@ -70,7 +77,7 @@
 #      the trivial list sizes, the trivial MCA error 1 and the relative minimum distance 3/4 of the code
 #      (proved). Again, the bounds are above 1. They also exhibit a pretender, a folding challenge of
 #      Theorem 1.2 and a DEEP-MCA-bad challenge in a concrete case, so the definitions are not vacuous;
-#   5. examples for BEEP/Fold do the same for Theorem 4.6 with k = 2 rows: the Reed-Solomon code of step 4, the
+#   5. examples for BEEP/IOR do the same for Theorem 4.6 with k = 2 rows: the Reed-Solomon code of step 4, the
 #      chain of zero evaders made of the univariate evader with one sample on the 2 × 2 messages and on their
 #      rows (the link map is ψ(b, b') = b + z² b'), δ = 1/4 and no agreement loss. For the basic form of
 #      Construction 4.3 they apply completeness; the
@@ -90,11 +97,11 @@
 #      paper. A second setup with k = 4 rows, the agreement loss 1 and p_2 = 1/2 shows that the hypotheses of
 #      the statements can be met with two folds;
 #   6. the statement of every theorem of the three Theorem.lean mentions only declarations of the Defs.lean of
-#      its folder and of Mathlib, and in BEEP/Fold also of BEEP/Scalar/Defs.lean (to know what these theorems
+#      its folder and of Mathlib, and in BEEP/IOR also of BEEP/Scalar/Defs.lean (to know what these theorems
 #      say, it is enough to read these files of definitions and Theorem.lean), and each of these theorems
 #      depends only on the axioms propext, Classical.choice and Quot.sound;
 #   7. the axioms of the theorems listed in steps 3, 4 and 5 (those of the Theorem.lean of BEEP/Scalar and of
-#      BEEP/Fold, lemmas of the paper and of the proofs, and the examples among them) are printed, and each must
+#      BEEP/IOR, lemmas of the paper and of the proofs, and the examples among them) are printed, and each must
 #      depend only on these three axioms.
 # The compiled files and the example files go to the folder $TMPDIR/beep-lean-check (or /tmp/beep-lean-check);
 # nothing is written next to this script.
@@ -113,11 +120,11 @@ if ! command -v lake > /dev/null; then
   exit 1
 fi
 echo "== the imports of the files of definitions and of proofs; the files of proofs have definitions and theorems only"
-for d in Scalar Fold Affine; do
+for d in Scalar IOR Affine; do
   # The `import` lines that Defs.lean and Proof.lean of this folder must have, one per line.
-  if [ "$d" = Fold ]; then
+  if [ "$d" = IOR ]; then
     defs_imports="import BEEP.Scalar.Defs"
-    proof_imports="import BEEP.Fold.Defs
+    proof_imports="import BEEP.IOR.Defs
 import BEEP.Scalar.Theorem"
   else
     defs_imports="import Mathlib"
@@ -140,7 +147,7 @@ import BEEP.Scalar.Theorem"
 done
 # Start from an empty scratch folder, so that nothing compiled earlier is used.
 rm -rf "$OUT"
-mkdir -p "$OUT/BEEP/Scalar" "$OUT/BEEP/Fold" "$OUT/BEEP/Affine"
+mkdir -p "$OUT/BEEP/Scalar" "$OUT/BEEP/IOR" "$OUT/BEEP/Affine"
 cd "$LAKE_DIR"
 # `lean` with the options of lakefile.toml and with the compiled modules of $OUT on its search path, in front of
 # those of Mathlib (and of those that `lake build` may have left in the folder .lake of this project).
@@ -155,7 +162,7 @@ if ! lean_with_beep "$OUT/ImportMathlib.lean"; then
 fi
 # `-R` gives the folder from which the module name of a file is computed (BEEP.Scalar.Defs, ...), and `-o` writes
 # the compiled module, which the later steps import.
-for m in Scalar/Defs Scalar/Proof Scalar/Theorem Fold/Defs Fold/Proof Fold/Theorem \
+for m in Scalar/Defs Scalar/Proof Scalar/Theorem IOR/Defs IOR/Proof IOR/Theorem \
     Affine/Defs Affine/Proof Affine/Theorem; do
   echo "== type-checking BEEP/$m.lean"
   lean_with_beep -R "$HERE" -o "$OUT/BEEP/$m.olean" "$HERE/BEEP/$m.lean"
@@ -550,12 +557,12 @@ EOF
   done
 } > "$OUT/ExamplesScalar.lean"
 run_examples "$OUT/ExamplesScalar.lean"
-echo "== examples and axioms of BEEP/Fold (file $OUT/ExamplesFold.lean)"
+echo "== examples and axioms of BEEP/IOR (file $OUT/ExamplesIOR.lean)"
 {
   cat <<'EOF'
-import BEEP.Fold.Theorem
+import BEEP.IOR.Theorem
 
-namespace BEEP.Fold
+namespace BEEP.IOR
 open Finset Polynomial Classical
 
 -- `ZMod 5` is a field, since 5 is prime.
@@ -1240,7 +1247,7 @@ example :=
     (fun j _ _ => mcaError_trivial _ _ _ _) (fun j _ => errorBound_one _)
     setupFold2_ht (fun _ _ _ => by norm_num)
 
-end BEEP.Fold
+end BEEP.IOR
 EOF
   for t in Setup.beepSwitch_complete Setup.beepSwitch_rbr Setup.beepSwitch_rbr_mca \
       Setup.beepSwitch_rounds Setup.beepSwitch_rbr_of_isExtractor \
@@ -1266,14 +1273,14 @@ EOF
       setupFold_listDecodable_level setupFold_rbrBatch setupFold_errorBatch0 \
       setupFold_errorBatch1 setupFold_errorBatch2 setupFold_rbrSwitch setupFold_errorSwitch0 \
       setupFold_errorSwitch1 setupFold_errorSwitch2 setupFold_errorSwitch3; do
-    echo "#print axioms BEEP.Fold.$t"
+    echo "#print axioms BEEP.IOR.$t"
   done
-} > "$OUT/ExamplesFold.lean"
-run_examples "$OUT/ExamplesFold.lean"
+} > "$OUT/ExamplesIOR.lean"
+run_examples "$OUT/ExamplesIOR.lean"
 echo "== the statements of Theorem.lean mention only Defs.lean and Mathlib, and their axioms (file $OUT/Statements.lean)"
 cat > "$OUT/Statements.lean" <<'EOF'
 import BEEP.Scalar.Theorem
-import BEEP.Fold.Theorem
+import BEEP.IOR.Theorem
 import BEEP.Affine.Theorem
 open Lean
 
@@ -1302,7 +1309,7 @@ def checkStatements (defs : List Name) (thms : Name) : CoreM Unit := do
   IO.println s!"{thms}: the statements of its {names.size} theorems mention only {defs} and Mathlib, and the theorems depend on no axiom other than propext, Classical.choice and Quot.sound: {sorted.toList}"
 
 #eval checkStatements [`BEEP.Scalar.Defs] `BEEP.Scalar.Theorem
-#eval checkStatements [`BEEP.Fold.Defs, `BEEP.Scalar.Defs] `BEEP.Fold.Theorem
+#eval checkStatements [`BEEP.IOR.Defs, `BEEP.Scalar.Defs] `BEEP.IOR.Theorem
 #eval checkStatements [`BEEP.Affine.Defs] `BEEP.Affine.Theorem
 EOF
 lean_with_beep "$OUT/Statements.lean"

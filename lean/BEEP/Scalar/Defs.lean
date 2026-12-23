@@ -34,6 +34,9 @@
 -- Theorem 4.6 needs. `Setup F ι Z` became `Setup F A κ ι Z`, and its field `ℓ` is gone. With
 -- `A = F` and `κ = Fin ℓ` this is the setting of Section 3 as the paper states it. No definition
 -- changed otherwise.]
+-- [AI-revised (claude-fable-5-2), 2026-12-22, after the author renamed the folder `BEEP/Fold`
+-- (Theorem 4.6) to `BEEP/IOR`: two sentences of the module documentation have the new name.
+-- Nothing else changed.]
 
 -- A line starting with `--` is a comment, which Lean ignores. In this file each comment explains
 -- the line, or the few lines, directly below it. The reading guide after the module documentation
@@ -70,7 +73,7 @@ they mention only objects defined in this file or in Mathlib.
 
 "Scalar" refers to the folding challenge `α`, which is an element of `F`. In `BEEP/Affine`, the
 formalization of Theorem 5.3, the challenge is a polynomial `σ + τ X`. The two formalizations do
-not depend on each other. `BEEP/Fold`, the formalization of Theorem 4.6, builds on this one.
+not depend on each other. `BEEP/IOR`, the formalization of Theorem 4.6, builds on this one.
 
 The numbers of theorems, lemmas and definitions are those of the PDF compiled from
 `paper/main.typ` on December 16, 2026 (branch `samples-once-list-free`, commit `fa24506`), which
@@ -82,7 +85,7 @@ numbers them within sections; the labels do not change when the numbers do.
 * The positions of a word form a finite type `ι` with `n = |ι|` elements. The symbols of a word
   are in an `F`-vector space `A`, the alphabet, and a word is a function `ι → A`. Section 3 of
   the paper has `A = F`. The proof of Theorem 4.6 applies Theorem 3.4 to the interleaved codes
-  `C^{≡ k/2^j}`, whose symbols are the columns, in `A = F^(k/2^j)` (see `BEEP/Fold`). Nothing in
+  `C^{≡ k/2^j}`, whose symbols are the columns, in `A = F^(k/2^j)` (see `BEEP/IOR`). Nothing in
   the definitions or in the proofs of Section 3 depends on the alphabet.
 * A message is a function `κ → F`, for a finite type `κ` with `ℓ = |κ|` elements: the messages
   form the space `F^ℓ`. Section 3 of the paper has `κ = {1, ..., ℓ}`.

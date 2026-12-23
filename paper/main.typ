@@ -30,7 +30,7 @@
 #set enum(indent: 0pt)
 
 // Define functions:
-#let submission-mode = false
+#let submission-mode = true
 
 #let secretsection(body) = if submission-mode {} else {body}
 

@@ -45,28 +45,35 @@
 // union): `dkt_exceptional_count`, `mca_dkt_ladder_at` and `mca_dkt_ladder_no_first_sample_at`, the baseline
 // "Ligerito over GF(2^128)" with that bound in place of Flock's; two tests. Additions only: no other function of
 // this file changed, so every earlier ladder is built as before. Please review]
+// [AI-revised (claude-fable-5-2), 2026-11-24, at the author's request: the BEEP ladder runs the pinned order (the
+// claims of a sample join the sumcheck after the answers to the next sample, and the points of the first round of a
+// level are drawn right after its commitment and bind it): `BeepConfig::pinned`, `LABEL_PINNED`, the accounting of
+// `ladder_at`, `rounds_fast_pinned`, `rounds_reference_pinned`, `prove_pinned_impl`, `verify_pinned_core`, and their
+// tests. `beep_ladder_unpinned_at` builds the ladder of the earlier runs and the four MCA ladders are built from it:
+// the functions of the old order are unchanged and write the same proofs (`old_order_fingerprints`). Please review]
 
 //! BEEP folds for the Ligerito ladder.
 //!
 //! The ladder is the one of [`super::affine`] on a dense L0
-//! ([`super::affine::AffineL0::Dense`]): the same commitment, out-of-domain
-//! binding of every committed table, queries, consistency glue and final
-//! check, with every challenge in `F128`. Only the fold round differs. In
-//! place of the affine fold `f' = f_0 + α f_1 + β X f_1` a round runs the
-//! scalar fold of a sumcheck round, with out-of-domain answers BEFORE the
-//! fold challenge:
+//! ([`super::affine::AffineL0::Dense`]): the same commitment, queries,
+//! consistency glue and final check, with every challenge in `F128`. Only
+//! the fold round differs. In place of the affine fold `f' = f_0 + α f_1 + β
+//! X f_1` a round runs the scalar fold of a sumcheck round, with
+//! out-of-domain answers BEFORE the fold challenge. For a table of `2^dim`
+//! words with halves `f_0, f_1` (`f_b[q] = f[2q + b]`) and a sumcheck weight
+//! `W`:
 //!
-//! 1. the verifier samples `m` points `z_1, …, z_m`, each in `F^{dim-1}` for a
-//!    table of `2^dim` words;
-//! 2. the prover answers `b_{i,0} = <f_0, eq(z_i)>` and `b_{i,1} = <f_1,
-//!    eq(z_i)>`, the multilinear extensions of the two halves at `z_i`;
-//! 3. the prover sends the round polynomial `h(X) = <f_0 + X (f_0 + f_1),
-//!    W_0 + X (W_0 + W_1)>` as `[h(0), h_2]` (the claim `v = h(0) + h(1)` gives
-//!    its middle coefficient);
-//! 4. the verifier samples the fold challenge `r` and the batching
-//!    coefficients `ζ_1, …, ζ_m` from one squeeze, behind the fold grinding;
-//! 5. both move to `f' = f_0 + r (f_0 + f_1)`, `W' = W_0 + r (W_0 + W_1) +
-//!    Σ_i ζ_i eq(z_i)` and `v' = h(r) + Σ_i ζ_i ((1 + r) b_{i,0} + r b_{i,1})`.
+//! * the verifier samples `m` points `z_1, …, z_m` of `F^{dim-1}`;
+//! * the prover answers `b_{i,0} = <f_0, eq(z_i)>` and `b_{i,1} = <f_1,
+//!   eq(z_i)>`, the multilinear extensions of the two halves at `z_i`;
+//! * the prover sends the round polynomial `h(X) = <f_0 + X (f_0 + f_1),
+//!   W_0 + X (W_0 + W_1)>` as `[h(0), h_2]` (the claim `v = h(0) + h(1)` gives
+//!   its middle coefficient), and the verifier samples the fold challenge
+//!   `r`;
+//! * both move to `f' = f_0 + r (f_0 + f_1)`, and the `m` claims `<f', eq(z_i)>
+//!   = (1 + r) b_{i,0} + r b_{i,1}` join the sumcheck with coefficients `ζ_i`:
+//!   `W' = W_0 + r (W_0 + W_1) + Σ_i ζ_i eq(z_i)` and `v' = h(r) + Σ_i ζ_i ((1
+//!   + r) b_{i,0} + r b_{i,1})`.
 //!
 //! This is the BEEP reduction of the paper (its Section 4) with the
 //! multilinear evader, applied to the two halves of the level's interleaved
@@ -74,11 +81,91 @@
 //! code is list decodable, so a level only needs a list bound, here the
 //! Johnson bound at agreement `√ρ + η`, and no mutual correlated agreement.
 //!
-//! ## Errors per challenge ([`beep_ladder`])
+//! The module runs these messages in two orders. [`beep_ladder`] builds the
+//! pinned one. [`beep_ladder_unpinned_at`] builds the one of the runs until
+//! November 23, 2026, and the ladders with no points ([`mca_ladder_at`],
+//! [`mca_dkt_ladder_at`]) are built from it.
+//!
+//! ## The pinned order
+//!
+//! The coefficients `ζ` of a round are drawn AFTER the answers to the points
+//! of the next round, and the points of the first round of a level are drawn
+//! right after the commitment of that level. With `|` between the messages
+//! of the two parties:
+//!
+//! ```text
+//! cap_0 | z_0 | b_0 |
+//!   a round j of a level:      h_j | r_j, z_{j+1} | b_{j+1} | ζ_j |
+//!   the last round of a level: h | r | cap' | z'_0 | b'_0 | ζ | queries | α, β |
+//!   the last round of all:     h | r | yr | ζ | queries
+//! ```
+//!
+//! Here `z'_0, b'_0` are the points and the answers of the first round of
+//! the next level, on the table that `cap'` commits to; `α` batches the
+//! queried positions and `β` glues their claim to the sumcheck (one squeeze
+//! behind one proof of work); `yr` is the final message. There is no other
+//! out-of-domain sample: the points of the first round of a level also bind
+//! its commitment, and they are in the transcript before the queries of the
+//! code switch.
+//!
+//! The answers to a sample "pin" the table: unless two messages of the list
+//! have the same answers, at most one message of the list is consistent
+//! with them. A squeeze that batches claims is then about one candidate and
+//! has error `1/|F|`, where the other order pays the list, `L/|F|`. For the
+//! same reason a fold challenge is bad only if it is exceptional for the
+//! sample (below) or a root of `h − h_u` for the one pinned message `u`: 2
+//! roots in place of `2L`. At a code switch the queries catch the one
+//! message of the new commitment that the points pin, if it is not in the
+//! list of the folded word. The counting statements behind this accounting
+//! are checked in Lean and by exhaustive search on small codes, outside this
+//! repository's `lean/` folder, for words with symbols in `F` (one row). The
+//! ladder uses them for interleaved words, with agreement counted in
+//! columns, as the paper uses its Theorem 3.4 in its Section 4.2: the proofs
+//! are coordinatewise, but that case is not in Lean. The round-by-round
+//! argument around them is written on paper only. The paper sketches this
+//! order, without a full proof, in its Remark `r:pinned_variant` (see
+//! `README.md`, "The pinned order").
+//!
+//! ### Errors per squeeze ([`beep_ladder`])
 //!
 //! For a level with block length `n`, agreement `s = ⌈(√ρ + η) n⌉`, list size
 //! `L = ⌊1 / (2 η √ρ)⌋`, `N = max(n − s + 1, 2)`, messages of at most `μ`
 //! variables and an integer threshold `t ≥ N + 1` (analysis only):
+//!
+//! * the points of a round: `[(|F| L)^3 / (t (t − 1) (t − N)) + C(L, 2) +
+//!   C(L_prev, 2)] (μ / |F|)^m`. The first term bounds the samples with `t`
+//!   or more exceptional fold challenges: those at which a codeword near the
+//!   folded word is consistent with the answers and is not the honest fold
+//!   of a message of the list that is consistent with them. The other two
+//!   bound the samples at which two messages of a list have the same
+//!   answers: the list of the table, and at the first round of a level the
+//!   list of the folded word of the previous level, which the same points
+//!   pin (`L_prev`; no such term at the first level). The selection keeps
+//!   this at most `2^-128` with no grinding;
+//! * the fold challenge `r`, with the points of the next round, which are
+//!   drawn right after it from the same transcript state: `(t + 2) / |F|`
+//!   (at most `t − 1` exceptional challenges, 2 roots, and the points);
+//! * the coefficients `ζ`: `1 / |F|`, with no proof of work;
+//! * the queries of a level: `(√ρ + η)^Q` behind Flock's query grinding, as
+//!   before;
+//! * `α` and `β`: `(⌈log2 Q⌉ + 1) / |F|`.
+//!
+//! For a target of `λ < 128` bits ([`beep_ladder_at`]) the points are kept at
+//! most `2^-(λ+1)`, so that a fold squeeze is `(t + 1 + 2^(127 − λ)) / |F|`.
+//! A proof of work of 0 bits has no nonce in the transcript, so the squeezes
+//! around it come from one transcript state and their errors add: at 100
+//! bits on a profile with no query grinding these are `ζ`, the queries and
+//! `α, β` of a code switch. [`BeepConfig::min_bits`] takes every squeeze on
+//! its own, in both orders. At the 100-bit shapes that the review of
+//! November 24, 2026 computed, the sum stays below the target (the queries
+//! have 0.09 to 3.4 bits to spare, against an addend of about `2^-124.7`).
+//!
+//! ## The order of the earlier runs ([`beep_ladder_unpinned_at`])
+//!
+//! The order of Construction 4.1 of the paper at the commit `1be1706`: per
+//! round `z | b, h | r, ζ`, the coefficients `ζ` from the same squeeze as the
+//! fold challenge, and every committed table of a later level bound by an
+//! out-of-domain sample of its own. For a level as above:
 //!
 //! * the points: `(|F| L)^3 (μ / |F|)^m / (t (t − 1) (t − N))`, which the
 //!   selection keeps at most `2^-128` with no grinding;
@@ -108,10 +195,10 @@
 //! A claim-batching squeeze that is followed by the points of a first fold
 //! round covers `(L + 1) / |F|`.
 //!
-//! [`beep_ladder`] keeps the binding sample that Flock's ladders draw on the
-//! first commitment. [`BeepConfig::without_first_binding`] removes it: the
-//! construction of the paper has none, and the points of the first fold round
-//! bind the commitment. The comparison runs the ladder without it.
+//! [`beep_ladder_unpinned_at`] keeps the binding sample that Flock's ladders
+//! draw on the first commitment. [`BeepConfig::without_first_binding`]
+//! removes it: the construction of the paper has none, and the points of the
+//! first fold round bind the commitment.
 //!
 //! ## Proofs of work with a threshold
 //!
@@ -126,26 +213,30 @@
 //! with probability `target / 2^64`. With `target = ⌊(2^64 − 1) / M⌋`
 //! (`grinding_target_for_degree` of flock-transcript) the bound holds, since
 //! `M · target < 2^64`, and the prover tries about `M` hashes.
-//! [`BeepConfig::with_exact_grinding`] grinds the fold squeeze (`M = t + 3L`),
-//! the squeezes that batch claims (`M = L + 2`) and the one that batches the
-//! queries (`M = L' ⌈log2 Q⌉`) in this way; the queries keep their 16 bits,
-//! which stand for queries and not for a numerator. On Flock's chained
-//! transcript (the one that its recursion replays in a circuit) a threshold
-//! falls back to the covering number of bits, so nothing is gained there.
+//! [`BeepConfig::with_exact_grinding`] grinds in this way the fold squeeze
+//! (`M = t + 2`) and the squeeze of `α, β` (`M = ⌈log2 Q⌉ + 1`) of the pinned
+//! order; in the other order the fold squeeze (`M = t + 3L`), the squeezes
+//! that batch claims (`M = L + 2`) and the one that batches the queries (`M
+//! = L' ⌈log2 Q⌉`). The queries keep their 16 bits, which stand for queries
+//! and not for a numerator. On Flock's chained transcript (the one that its
+//! recursion replays in a circuit) a threshold falls back to the covering
+//! number of bits, so nothing is gained there.
 //!
 //! ## The prover's fold rounds
 //!
 //! [`prove_beep`] runs the rounds of a level with one pass over the table per
-//! round ([`rounds_fast`]). The pass that folds the table and the weight at
-//! the challenge of a round also computes, on the folded table, the round
-//! message of the next round and, for each of its points, the evaluations of
-//! the rows at the column coordinates of the point; the two answers of a
-//! point are sums over the rows. The claims that the answers add to the
-//! sumcheck stay in factored form during the level and enter the dense weight
-//! when one row is left. [`prove_beep_reference_timed`] runs the rounds as
-//! the list above states them (a pass for the answers, one for the round
-//! message, one for the fold, which also adds the claims to the weight). The
-//! two write the same proof.
+//! round ([`rounds_fast_pinned`], [`rounds_fast`]). The pass that folds the
+//! table and the weight at the challenge of a round also computes, on the
+//! folded table, the round message of the next round and, for each of its
+//! points, the evaluations of the rows at the column coordinates of the
+//! point; the two answers of a point are sums over the rows. The claims that
+//! the answers add to the sumcheck stay in factored form during the level
+//! and enter the dense weight when one row is left. In the pinned order the
+//! coefficients of a round arrive after that pass, which does not need
+//! them: they only enter the factored claims. [`prove_beep_reference_timed`]
+//! runs the rounds as the lists above state them (a pass for the answers,
+//! one for the round message, one for the fold, and the claims added to the
+//! dense weight). The two write the same proof.
 //!
 //! Layout, as in [`super::affine`]: a level's table has `2^k` rows of `2^c`
 //! coefficients, stored `f[row + rows * col]`; a round binds the lowest row
@@ -185,8 +276,12 @@ use crate::{
     scratch::{give_f128, take_f128},
 };
 
-/// The BEEP opening's transcript domain label.
+/// The transcript domain label of the BEEP opening in the order of the
+/// earlier runs ([`beep_ladder_unpinned_at`], and the ladders with no points).
 pub const LABEL: &[u8] = b"flock-ligerito-beep-f128-v1";
+/// The transcript domain label of the BEEP opening in the pinned order
+/// ([`beep_ladder`]).
+pub const LABEL_PINNED: &[u8] = b"flock-ligerito-beep-pinned-f128-v1";
 
 /// `log2 |F|` of every challenge and answer.
 const LOG_Q: f64 = 128.0;
@@ -307,7 +402,9 @@ fn verify_vec<Ch: Challenger>(
 }
 
 /// The analysis of one BEEP level: what [`beep_ladder`] selected, and the
-/// bits of each of its challenges before grinding.
+/// bits of each of its challenges before grinding. The comments of the
+/// fields give the pinned order first and then the order of the earlier
+/// runs ([`beep_ladder_unpinned_at`]), where the two differ.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BeepLevel {
     pub log_inv_rate: usize,
@@ -328,15 +425,28 @@ pub struct BeepLevel {
     pub samples: usize,
     /// Threshold `t ≥ N + 1` of the analysis (not in the transcript).
     pub threshold: u64,
+    /// Pinned order: the pairs of list messages that the points of a round
+    /// must tell apart, `C(L, 2) + C(L_prev, 2)` with the list `L_prev` of the
+    /// previous level (module docs). Zero in the other order, whose points
+    /// carry no such term.
+    pub pairs: u64,
     /// `−log2` of the error of the points.
     pub sample_bits: f64,
-    /// `−log2((t + 3L) / |F|)`: the fold squeeze with the next round's points.
+    /// The term of the points of the next round in the numerator of a fold
+    /// squeeze: `⌈|F| · 2^-p⌉` for points that are kept at most `2^-p` (1 at
+    /// 128 bits).
+    pub points_numerator: u64,
+    /// `−log2` of the fold squeeze with the next round's points: `(t + 1 +
+    /// points_numerator) / |F|`, i.e. `(t + 2) / |F|` at 128 bits; in the other
+    /// order `(t + 3L) / |F|`.
     pub fold_bits: f64,
     pub fold_grinding_bits: usize,
     /// The numerators of the ground squeezes of the level, for a proof of
-    /// work with a threshold ([`Grind::exact`]): `t + 3L` for a fold squeeze,
-    /// `L + 2` for a squeeze that batches claims, and `L' ⌈log2 Q⌉` for the
-    /// one that batches the queries (zero at the last level).
+    /// work with a threshold ([`Grind::exact`]). Pinned order: `t + 1 +
+    /// points_numerator` for a fold squeeze, no squeeze that batches claims
+    /// is ground (zero), and `⌈log2 Q⌉ + 1` for the squeeze of `α` and `β`
+    /// (zero at the last level). The other order: `t + 3L`, `L + 2`, and `L'
+    /// ⌈log2 Q⌉` for the one that batches the queries.
     pub fold_numerator: u64,
     pub claim_numerator: u64,
     pub consistency_numerator: u64,
@@ -344,16 +454,23 @@ pub struct BeepLevel {
     /// `queries · log2(1 / (√ρ + η))`.
     pub query_bits: f64,
     pub query_grinding_bits: usize,
-    /// `−log2((L + 1) / |F|)` and its grinding.
+    /// `−log2((L + 1) / |F|)` and its grinding. Pinned order: `128` and `0`
+    /// (the coefficients `ζ` have error `1 / |F|` and no proof of work).
     pub claim_batch_bits: f64,
     pub claim_batch_grinding_bits: usize,
-    /// `−log2(L' ⌈log2 Q⌉ / |F|)` and its grinding, for the coefficients that
-    /// batch the level's queries, with the list bound `L'` of the next level.
-    /// The last level batches nothing: `128` and `0`.
+    /// `−log2((⌈log2 Q⌉ + 1) / |F|)` and its grinding, for the squeeze of `α`
+    /// and `β` of the level's code switch; in the other order `−log2(L' ⌈log2
+    /// Q⌉ / |F|)`, for the coefficients that batch the level's queries, with
+    /// the list bound `L'` of the next level. The last level batches
+    /// nothing: `128` and `0`.
     pub consistency_batch_bits: f64,
     pub consistency_batch_grinding_bits: usize,
+    /// Out-of-domain samples that bind the level's commitment: none in the
+    /// pinned order.
     pub ood_samples: usize,
-    /// Out-of-domain binding of the level's commitment (Flock's formula).
+    /// Out-of-domain binding of the level's commitment: Flock's formula for
+    /// `ood_samples`; in the pinned order `−log2(pairs · (μ / |F|)^m)`, the
+    /// part of `sample_bits` that binds.
     pub ood_bits: f64,
 }
 
@@ -391,7 +508,10 @@ pub struct BeepConfig {
     /// that batch claims (the binding of the level's commitment and the glue
     /// into the level), and the squeeze that batches the queries of the
     /// level. [`beep_ladder`] fills them with the bits of `prover`;
-    /// [`Self::with_exact_grinding`] with thresholds.
+    /// [`Self::with_exact_grinding`] with thresholds. In the pinned order
+    /// no squeeze that batches claims is ground (`claim` is not read), and
+    /// `consistency` is the squeeze of `α` and `β` of the level's code
+    /// switch.
     pub fold: Vec<Grind>,
     pub claim: Vec<Grind>,
     pub consistency: Vec<Grind>,
@@ -409,6 +529,10 @@ pub struct BeepConfig {
     /// The round-by-round target of the ladder ([`TARGET_BITS`], or the one
     /// that [`beep_ladder_at`] was given).
     pub target_bits: f64,
+    /// Whether the ladder runs the pinned order (module docs): what
+    /// [`beep_ladder`] and [`beep_ladder_at`] build. `false` for
+    /// [`beep_ladder_unpinned_at`] and for the ladders with no points.
+    pub pinned: bool,
 }
 
 impl BeepConfig {
@@ -520,6 +644,18 @@ impl BeepConfig {
             }
         };
         let mut out = PowGrinds::default();
+        if self.pinned {
+            // One search per fold round, the queries of every level, and
+            // the squeeze of `α` and `β` of every code switch.
+            for li in 0..levels {
+                out.fold.extend((0..folds(li)).map(|round| self.fold_grind(li, round)));
+                out.queries.push(Grind::Bits(config.grinding_bits[li] as u32));
+                if li + 1 < levels {
+                    out.consistency.push(self.consistency[li]);
+                }
+            }
+            return out;
+        }
         for li in 0..levels {
             out.fold.extend((0..folds(li)).map(|round| self.fold_grind(li, round)));
             if config.ood_samples[li] > 0 {
@@ -538,11 +674,16 @@ impl BeepConfig {
     /// accounting experiment and NOT a configuration that the analysis of
     /// this module supports: the points, the samples and the transcript are
     /// unchanged, and only the proof of work of the fold challenges differs.
-    /// `levels` keeps the analysis of [`beep_ladder`], so [`Self::min_bits`]
+    /// `levels` keeps the analysis of [`beep_ladder_unpinned_at`], so [`Self::min_bits`]
     /// does not describe the result. The bench uses it for the question
     /// "what if a fold challenge were charged the error of the affine fold"
     /// (`7-beep-ligerito/scripts/beep_params.py --beep-affine-charge`).
     pub fn with_fold_grinding(&self, bits: &[usize]) -> Result<Self, String> {
+        if self.pinned {
+            return Err(
+                "the accounting experiment is about the ladder of the earlier runs (`beep_ladder_unpinned_at`)".into(),
+            );
+        }
         if bits.len() != self.levels.len() {
             return Err(format!(
                 "{} fold grindings for {} levels",
@@ -565,7 +706,7 @@ impl BeepConfig {
     /// The same ladder with no out-of-domain binding sample on the first
     /// commitment (level 0).
     ///
-    /// The ladder of [`beep_ladder`] keeps the binding sample that Flock's
+    /// The ladder of [`beep_ladder_unpinned_at`] keeps the binding sample that Flock's
     /// ladders draw right after the L0 root. The construction of the paper
     /// (BEEP folds, then a code switch whose out-of-domain samples bind the
     /// NEW commitment) has no such sample on its input oracle: its theorem
@@ -580,7 +721,14 @@ impl BeepConfig {
     /// This function removes the sample and records that bound as the
     /// binding of level 0. The later levels keep their samples: there the
     /// binding must come before the queries of the code switch.
+    ///
+    /// A pinned ladder has no such sample at any level (the points of the
+    /// first round of every level bind its commitment, and they are drawn
+    /// before the queries of the code switch): it is returned as it is.
     pub fn without_first_binding(&self) -> Result<Self, String> {
+        if self.pinned {
+            return Ok(self.clone());
+        }
         let mut out = self.clone();
         let l0 = &mut out.levels[0];
         let list = l0.list_size as f64;
@@ -651,8 +799,11 @@ pub enum Ladder {
     Split,
     /// The affine ladder on a dense L0 (`affine.rs`).
     Affine,
-    /// The BEEP ladder of this module.
+    /// The BEEP ladder of this module in the order of the earlier runs
+    /// ([`beep_ladder_unpinned_at`], and the ladders with no points).
     Beep,
+    /// The BEEP ladder of this module in the pinned order ([`beep_ladder`]).
+    BeepPinned,
 }
 
 /// The proof-of-work searches of one proof: the bits of each search, grouped
@@ -703,6 +854,11 @@ impl PowSearches {
 ///
 /// The split configurations at 128 bits have no fold grinding, and this
 /// function does not model one that has.
+///
+/// The pinned BEEP ladder ([`Ladder::BeepPinned`]) has one search per fold
+/// round, the queries of every level, and one search per code switch (the
+/// squeeze of `α` and `β`, under the bits of the consistency batching); the
+/// coefficients that batch claims are not ground.
 pub fn pow_searches(config: &ProverConfig, ladder: Ladder) -> PowSearches {
     let levels = config.recursive_steps + 1;
     let folds = |li: usize| {
@@ -713,6 +869,17 @@ pub fn pow_searches(config: &ProverConfig, ladder: Ladder) -> PowSearches {
         }
     };
     let mut out = PowSearches::default();
+    if ladder == Ladder::BeepPinned {
+        for li in 0..levels {
+            out.fold
+                .extend(std::iter::repeat_n(config.fold_grinding_bits[li], folds(li)));
+            out.queries.push(config.grinding_bits[li]);
+            if li + 1 < levels {
+                out.consistency.push(config.consistency_batch_grinding_bits[li]);
+            }
+        }
+        return out;
+    }
     for li in 0..levels {
         if ladder == Ladder::Split {
             assert_eq!(
@@ -724,7 +891,8 @@ pub fn pow_searches(config: &ProverConfig, ladder: Ladder) -> PowSearches {
                 .extend(std::iter::repeat_n(config.fold_grinding_bits[li], folds(li)));
         }
         let binds = match ladder {
-            Ladder::Beep => usize::from(config.ood_samples[li] > 0),
+            // (The pinned ladder returned above: it has no binding samples.)
+            Ladder::Beep | Ladder::BeepPinned => usize::from(config.ood_samples[li] > 0),
             Ladder::Split | Ladder::Affine => config.ood_samples[li],
         };
         out.claim
@@ -905,12 +1073,121 @@ fn select_fold(
     })
 }
 
-/// A BEEP ladder on the native shapes of `split`: `rates.len()` levels (L0
-/// and `rates.len() − 1` recursive levels) at the rates `rates`, each
-/// analyzed at agreement `√ρ + etas[level]` with the Johnson list bound.
-/// The query grinding and the out-of-domain samples per level are those of
-/// `split`; the queries, the points per fold round and every other grinding
-/// are derived here (module docs).
+/// `C(L, 2)`: the pairs of messages of a list of `L`.
+fn list_pairs(list: u64) -> u64 {
+    list * list.saturating_sub(1) / 2
+}
+
+/// `−log2` of the error of `m` points of the pinned order at threshold `t`:
+/// `[(|F| L)^3 / (t (t − 1) (t − N)) + pairs] (μ / |F|)^m` (module docs).
+fn sample_bits_pinned(
+    list: u64,
+    pairs: u64,
+    variables: usize,
+    samples: usize,
+    line_bound: u64,
+    t: u128,
+) -> f64 {
+    debug_assert!(t > u128::from(line_bound));
+    // `log2` of the two terms of the bracket, and of their sum.
+    let exceptional = 3.0 * (LOG_Q + (list as f64).log2())
+        - (t as f64).log2()
+        - ((t - 1) as f64).log2()
+        - ((t - u128::from(line_bound)) as f64).log2();
+    let bracket = if pairs == 0 {
+        exceptional
+    } else {
+        let collide = (pairs as f64).log2();
+        let (hi, lo) = if exceptional >= collide {
+            (exceptional, collide)
+        } else {
+            (collide, exceptional)
+        };
+        hi + (lo - hi).exp2().ln_1p() / std::f64::consts::LN_2
+    };
+    samples as f64 * (LOG_Q - (variables as f64).log2()) - bracket
+}
+
+/// [`least_threshold`] for the points of the pinned order: the least
+/// threshold `t ≥ N + 1` at which `m` points reach `points_target` bits, or
+/// `None` if none below `2^100` does (too few points for the list: the term
+/// of the pairs does not depend on `t`).
+fn least_threshold_pinned(
+    list: u64,
+    pairs: u64,
+    variables: usize,
+    samples: usize,
+    line_bound: u64,
+    points_target: f64,
+) -> Option<u128> {
+    let reaches = |t: u128| {
+        sample_bits_pinned(list, pairs, variables, samples, line_bound, t) >= points_target + MARGIN_BITS
+    };
+    let lo = u128::from(line_bound) + 1;
+    let hi = 1u128 << 100;
+    if !reaches(hi) {
+        return None;
+    }
+    let (mut lo, mut hi) = (lo, hi);
+    if reaches(lo) {
+        return Some(lo);
+    }
+    // Invariant: !reaches(lo), reaches(hi); the bits increase with t.
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if reaches(mid) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    Some(hi)
+}
+
+/// [`select_fold`] for the pinned order: for every `m ≤ MAX_SAMPLES` the
+/// least threshold whose points reach `points_target` bits with no grinding
+/// and the fold grinding that it needs, for a fold squeeze of error `(t + 1
+/// + points_numerator) / 2^128`; then the least fold grinding, and among
+/// those the fewest points. Returns `(m, t, fold grinding bits)`.
+fn select_fold_pinned(
+    list: u64,
+    pairs: u64,
+    variables: usize,
+    line_bound: u64,
+    target_bits: f64,
+    points_target: f64,
+    points_numerator: u64,
+) -> Result<(usize, u128, usize), String> {
+    let mut best: Option<(usize, u128, usize)> = None;
+    for m in 1..=MAX_SAMPLES {
+        let Some(t) = least_threshold_pinned(list, pairs, variables, m, line_bound, points_target) else {
+            continue;
+        };
+        let grind = strict_grinding_bits(
+            ((t + 1 + u128::from(points_numerator)) as f64).log2() - (LOG_Q - target_bits),
+        );
+        if grind > MAX_FOLD_GRINDING_BITS {
+            continue;
+        }
+        if best.is_none_or(|(_, _, g)| grind < g) {
+            best = Some((m, t, grind));
+        }
+    }
+    best.ok_or_else(|| {
+        format!(
+            "no m <= {MAX_SAMPLES} reaches {target_bits} bits within {MAX_FOLD_GRINDING_BITS} \
+             bits of fold grinding (L = {list}, N = {line_bound}, {variables} variables, pinned)"
+        )
+    })
+}
+
+/// A BEEP ladder in the pinned order (module docs), on the native shapes of
+/// `split`: `rates.len()` levels (L0 and `rates.len() − 1` recursive levels)
+/// at the rates `rates`, each analyzed at agreement `√ρ + etas[level]` with
+/// the Johnson list bound. The query grinding per level is that of `split`;
+/// the queries, the points per fold round and every other grinding are
+/// derived here. No level has an out-of-domain sample besides the points of
+/// its fold rounds.
 pub fn beep_ladder(
     split: &ProverConfig,
     log_n: usize,
@@ -923,14 +1200,60 @@ pub fn beep_ladder(
 /// [`beep_ladder`] for a round-by-round target of `target_bits` bits in
 /// place of 128, over the same field of `2^128` elements: the points and
 /// the threshold of every level, its queries, and the grinding of every
-/// squeeze are selected for that target. With 100 bits the fold squeeze
-/// `(t + 3L) / 2^128` needs no grinding as long as `t + 3L < 2^28`.
+/// squeeze are selected for that target. Below 128 bits the points are kept
+/// at most `2^-(target_bits + 1)`, so that a fold squeeze, which also draws
+/// the points of the next round, is `(t + 1 + 2^(127 − target_bits)) / 2^128`:
+/// with 100 bits it needs no grinding as long as `t + 1 < 2^27`.
 pub fn beep_ladder_at(
     split: &ProverConfig,
     log_n: usize,
     rates: &[usize],
     etas: &[f64],
     target_bits: f64,
+) -> Result<BeepConfig, String> {
+    ladder_at(split, log_n, rates, etas, target_bits, true)
+}
+
+/// The BEEP ladder in the order of the runs until November 23, 2026 (module
+/// docs, "The order of the earlier runs"), for a round-by-round target of
+/// 128 bits: [`beep_ladder_unpinned_at`] at [`TARGET_BITS`].
+pub fn beep_ladder_unpinned(
+    split: &ProverConfig,
+    log_n: usize,
+    rates: &[usize],
+    etas: &[f64],
+) -> Result<BeepConfig, String> {
+    beep_ladder_unpinned_at(split, log_n, rates, etas, TARGET_BITS)
+}
+
+/// The BEEP ladder in the order of the runs until November 23, 2026: what
+/// [`beep_ladder_at`] built until then, unchanged. The query grinding and
+/// the out-of-domain samples per level are those of `split` (the binding
+/// sample of the first commitment included, see
+/// [`BeepConfig::without_first_binding`]). With 100 bits the fold squeeze
+/// `(t + 3L) / 2^128` needs no grinding as long as `t + 3L < 2^28`. The
+/// ladders with no points ([`mca_ladder_at`], [`mca_dkt_ladder_at`]) are
+/// built from this one.
+pub fn beep_ladder_unpinned_at(
+    split: &ProverConfig,
+    log_n: usize,
+    rates: &[usize],
+    etas: &[f64],
+    target_bits: f64,
+) -> Result<BeepConfig, String> {
+    ladder_at(split, log_n, rates, etas, target_bits, false)
+}
+
+/// [`beep_ladder_at`] (`pinned`) and [`beep_ladder_unpinned_at`]: the shapes,
+/// the lists and the queries are the same; the points, the fold squeeze,
+/// the binding samples and the batching follow the accounting of the order.
+fn ladder_at(
+    split: &ProverConfig,
+    log_n: usize,
+    rates: &[usize],
+    etas: &[f64],
+    target_bits: f64,
+    pinned: bool,
 ) -> Result<BeepConfig, String> {
     // Bits of every challenge that the target leaves unused.
     let slack = LOG_Q - target_bits;
@@ -959,16 +1282,83 @@ pub fn beep_ladder_at(
         let line_bound = (n - agreement + 1).max(2);
         let list_real = 1.0 / (2.0 * eta * rho.sqrt());
         let list_size = (list_real.floor() as u64).max(1);
-        // Round j of the level evaluates messages of k − j + c variables.
+        // The halves of the table of round j (from 0) have k − j − 1 + c
+        // variables: at most k + c − 1.
         let max_variables = k + c - 1;
-        let (samples, threshold, fold_grinding_bits) =
-            select_fold(list_size, max_variables.max(1), line_bound, target_bits)
-                .map_err(|e| format!("level {li}: {e}"))?;
         let per_query = -theta.log2();
         let query_grinding_bits = split.grinding_bits[li];
         let queries = strict_query_count(target_bits, query_grinding_bits, per_query);
         // Filled below, once the list of the next level is known.
         let (consistency_batch_grinding_bits, consistency_batch_bits) = (0, LOG_Q);
+        if pinned {
+            // The points must tell apart the messages of the list of the
+            // table, and at the first round of the level also those of the
+            // list of the folded word of the previous level.
+            let pairs = list_pairs(list_size) + out.last().map_or(0, |prev: &BeepLevel| list_pairs(prev.list_size));
+            // Below 128 bits a fold squeeze has room for the points of the
+            // next round only if they take at most half of the target.
+            let points_target = if slack >= 1.0 { target_bits + 1.0 } else { target_bits };
+            let points_numerator = (LOG_Q - points_target).exp2().ceil() as u64;
+            let (samples, threshold, fold_grinding_bits) = select_fold_pinned(
+                list_size,
+                pairs,
+                max_variables.max(1),
+                line_bound,
+                target_bits,
+                points_target,
+                points_numerator,
+            )
+            .map_err(|e| format!("level {li}: {e}"))?;
+            // At most `t − 1` exceptional challenges, the 2 roots of the
+            // round polynomial of the pinned message, and the next points.
+            let fold_numerator = threshold + 1 + u128::from(points_numerator);
+            // Two messages of a list with the same answers at the points of
+            // the first round: what binds the commitment of the level.
+            let ood_bits = samples as f64 * (LOG_Q - (max_variables.max(1) as f64).log2())
+                - (pairs.max(1) as f64).log2();
+            out.push(BeepLevel {
+                log_inv_rate: rate,
+                log_msg_cols: c,
+                folds: k,
+                eta,
+                agreement,
+                line_bound,
+                list_size,
+                max_variables,
+                samples,
+                threshold: u64::try_from(threshold).map_err(|_| "threshold above 2^64")?,
+                pairs,
+                sample_bits: sample_bits_pinned(
+                    list_size,
+                    pairs,
+                    max_variables.max(1),
+                    samples,
+                    line_bound,
+                    threshold,
+                ),
+                points_numerator,
+                fold_bits: LOG_Q - (fold_numerator as f64).log2(),
+                fold_grinding_bits,
+                fold_numerator: u64::try_from(fold_numerator).map_err(|_| "fold numerator above 2^64")?,
+                // No squeeze that batches claims is ground: the coefficients
+                // of a round have error `1 / |F|`.
+                claim_numerator: 0,
+                consistency_numerator: 0,
+                queries,
+                query_bits: queries as f64 * per_query,
+                query_grinding_bits,
+                claim_batch_bits: LOG_Q,
+                claim_batch_grinding_bits: 0,
+                consistency_batch_bits,
+                consistency_batch_grinding_bits,
+                ood_samples: 0,
+                ood_bits,
+            });
+            continue;
+        }
+        let (samples, threshold, fold_grinding_bits) =
+            select_fold(list_size, max_variables.max(1), line_bound, target_bits)
+                .map_err(|e| format!("level {li}: {e}"))?;
         let claim_num = (list_real + 1.0).log2();
         let ood_samples = split.ood_samples[li];
         let mu = k + c;
@@ -993,7 +1383,9 @@ pub fn beep_ladder_at(
             max_variables,
             samples,
             threshold: u64::try_from(threshold).map_err(|_| "threshold above 2^64")?,
+            pairs: 0,
             sample_bits: sample_bits(list_size, max_variables.max(1), samples, line_bound, threshold),
+            points_numerator: 1,
             fold_bits: LOG_Q - ((threshold + 3 * u128::from(list_size)) as f64).log2(),
             fold_grinding_bits,
             fold_numerator: u64::try_from(threshold + 3 * u128::from(list_size))
@@ -1012,15 +1404,29 @@ pub fn beep_ladder_at(
             ood_bits,
         });
     }
-    // The coefficients that batch the queries of level `li`: one wrong
-    // candidate of the next commitment passes with probability at most
-    // `⌈log2 Q⌉ / |F|`, and there are at most `L_{li+1}` candidates.
     for li in 0..levels - 1 {
         let degree = ceil_log2(out[li].queries).max(1);
-        let log_num = (out[li + 1].list_size as f64 * degree as f64).log2();
+        let numerator = if pinned {
+            // The squeeze of `α` and `β` of the code switch of level `li`,
+            // about the one message that the points pin: it passes a wrong
+            // batch of the queried positions with probability at most
+            // `⌈log2 Q⌉ / |F|`, and a wrong glue with `1 / |F|`.
+            degree as u64 + 1
+        } else {
+            // The coefficients that batch the queries of level `li`: one
+            // wrong candidate of the next commitment passes with probability
+            // at most `⌈log2 Q⌉ / |F|`, and there are at most `L_{li+1}`
+            // candidates.
+            out[li + 1].list_size * degree as u64
+        };
+        let log_num = if pinned {
+            (numerator as f64).log2()
+        } else {
+            (out[li + 1].list_size as f64 * degree as f64).log2()
+        };
         out[li].consistency_batch_bits = LOG_Q - log_num;
         out[li].consistency_batch_grinding_bits = strict_grinding_bits(log_num - slack);
-        out[li].consistency_numerator = out[li + 1].list_size * degree as u64;
+        out[li].consistency_numerator = numerator;
     }
     let field = |f: fn(&BeepLevel) -> usize| out.iter().map(f).collect::<Vec<usize>>();
     let prover = ProverConfig {
@@ -1069,6 +1475,7 @@ pub fn beep_ladder_at(
         fold_round_numerators: None,
         fold_rounds: None,
         target_bits,
+        pinned,
     };
     config.sync_bit_grinding();
     if config.min_bits() < target_bits {
@@ -1081,13 +1488,13 @@ pub fn beep_ladder_at(
 /// is no such challenge, so it never is the least term of a ladder.
 pub const NO_POINTS_BITS: f64 = 1e9;
 
-/// "Ligerito over GF(2^128)": the ladder of [`beep_ladder_at`] with NO
+/// "Ligerito over GF(2^128)": the ladder of [`beep_ladder_unpinned_at`] with NO
 /// out-of-domain points in its fold rounds, i.e. the scalar fold of a
 /// sumcheck round alone, with every challenge in `F128`, and with its folds
 /// analyzed with mutual correlated agreement as Flock analyzes them. The
 /// baseline of the comparison at 100 bits (the shapes, the rates, the
 /// queries' rule, the binding samples, the batching and the prover are those
-/// of the BEEP ladder; only the fold rounds differ).
+/// of the BEEP ladder of the earlier runs; only the fold rounds differ).
 ///
 /// The fold challenge of round `j` (from 0) of a level with `2^k` rows is
 /// charged `(a_j + 2L) / |F|`:
@@ -1123,7 +1530,7 @@ pub fn mca_ladder_at(
     etas: &[f64],
     target_bits: f64,
 ) -> Result<BeepConfig, String> {
-    let mut config = beep_ladder_at(split, log_n, rates, etas, target_bits)?;
+    let mut config = beep_ladder_unpinned_at(split, log_n, rates, etas, target_bits)?;
     let slack = LOG_Q - target_bits;
     let mut round_numerators: Vec<Vec<u64>> = Vec::with_capacity(config.levels.len());
     for (li, lv) in config.levels.iter_mut().enumerate() {
@@ -1169,8 +1576,11 @@ pub fn mca_ladder_at(
 }
 
 /// [`mca_ladder_at`] with no out-of-domain sample on the first commitment:
-/// the baseline that differs from the BEEP ladder of the comparison
-/// ([`BeepConfig::without_first_binding`]) in its fold rounds only.
+/// the baseline that differs from the BEEP ladder of the earlier runs
+/// ([`beep_ladder_unpinned_at`] with [`BeepConfig::without_first_binding`])
+/// in its fold rounds only. From the pinned BEEP ladder it also differs in
+/// the binding samples of the later levels and in the batching, which
+/// carry the list here.
 ///
 /// [`mca_ladder_at`] keeps Flock's sample, since under Flock's convention
 /// something has to bind the first commitment to one codeword before its
@@ -1296,8 +1706,8 @@ pub fn dkt_exceptional_count(n: u64, dim: u64, agreement: u64) -> Result<u128, S
 /// `⌈(√ρ + η) n⌉` of the level, and `2L / |F|` is the sumcheck round under
 /// the list, as before. Nothing else differs from [`mca_ladder_at`]: the
 /// shapes, the rates, the queries, the binding samples, the batching and the
-/// prover are those of the BEEP ladder at the same slacks, with no
-/// out-of-domain points in the fold rounds.
+/// prover are those of the BEEP ladder of the earlier runs at the same
+/// slacks, with no out-of-domain points in the fold rounds.
 ///
 /// Two things change against Flock's bound (BCHKS25, Theorem 4.6, times a
 /// row union):
@@ -1322,7 +1732,7 @@ pub fn mca_dkt_ladder_at(
     etas: &[f64],
     target_bits: f64,
 ) -> Result<BeepConfig, String> {
-    let mut config = beep_ladder_at(split, log_n, rates, etas, target_bits)?;
+    let mut config = beep_ladder_unpinned_at(split, log_n, rates, etas, target_bits)?;
     let slack = LOG_Q - target_bits;
     for (li, lv) in config.levels.iter_mut().enumerate() {
         let rho = (-(lv.log_inv_rate as f64)).exp2();
@@ -1364,7 +1774,8 @@ pub fn mca_dkt_ladder_at(
 /// [`mca_dkt_ladder_at`] with no out-of-domain sample on the first
 /// commitment, as [`mca_ladder_no_first_sample_at`] is to
 /// [`mca_ladder_at`]: the baseline that differs from the BEEP ladder of the
-/// comparison in its fold rounds only.
+/// earlier runs in its fold rounds only (see
+/// [`mca_ladder_no_first_sample_at`]).
 pub fn mca_dkt_ladder_no_first_sample_at(
     split: &ProverConfig,
     log_n: usize,
@@ -1388,7 +1799,10 @@ pub fn mca_dkt_ladder_no_first_sample_at(
 // Proof
 // ---------------------------------------------------------------------------
 
-/// Proof of the BEEP ladder. Every vector is in transcript order.
+/// Proof of the BEEP ladder. Every vector is in transcript order. A proof of
+/// the pinned order has no `ood_values` and no
+/// `claim_batch_grinding_nonces`; its `answers` are those of every fold
+/// round, the first round of a level right after the level's cap.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BeepProof {
     /// L0 cap (`2^c₀` nodes at the schedule's cap depth).
@@ -2461,6 +2875,353 @@ fn rounds_reference<Ch: Challenger>(
 }
 
 // ---------------------------------------------------------------------------
+// The fold rounds of the pinned order
+// ---------------------------------------------------------------------------
+
+/// The claims of the last fold round of a pinned level. They join the
+/// sumcheck once the coefficients that batch them are drawn, which is after
+/// the answers to the next sample (the points of the first round of the next
+/// level, or the final message).
+struct Pending {
+    /// The answers of the round, `b_{1,0}, b_{1,1}, …`.
+    answers: Vec<F128>,
+    /// The fold challenge of the round.
+    r: F128,
+    /// `eq` of the points of the round over the one row that is left.
+    eqs: Vec<EqFactors>,
+}
+
+/// What the rounds of a pinned level start from. The points of its first
+/// round and their answers are in the transcript before the level starts
+/// (module docs), so the caller has them.
+enum Round0 {
+    /// For [`rounds_fast_pinned`]: the points, `eq` of their columns, the
+    /// row evaluations of the table at them, and the round message of the
+    /// dense weight (`None` until the weight of the level is complete).
+    Fast {
+        zs: Vec<F128>,
+        cols: PointColumns,
+        s: Vec<Vec<F128>>,
+        msg: Option<[F128; 2]>,
+    },
+    /// For [`rounds_reference_pinned`]: `eq` of the points over a half of
+    /// the table.
+    Reference { eqs: Vec<EqFactors> },
+}
+
+/// The row evaluations of `f`, a table with `rows` rows, at the points
+/// `cols`: the part of [`first_pass`] that does not read the weight.
+fn rows_pass(f: &[F128], rows: usize, cols: &PointColumns) -> Vec<Vec<F128>> {
+    let width = f.len() / rows;
+    let lo_len = cols.lo_len;
+    assert!(lo_len == block_columns(rows, width) && cols.eqs.iter().all(|e| e.len() == width));
+    let m = cols.eqs.len();
+    if m == 0 {
+        return Vec::new();
+    }
+    let zero = || (vec![F256Unreduced::ZERO; m * rows], vec![F256Unreduced::ZERO; m]);
+    let (acc, _) = f
+        .par_chunks(rows * lo_len)
+        .enumerate()
+        .fold(zero, |(mut acc, mut local), (h, fb)| {
+            for row in 0..rows {
+                kernels::row_block(fb, row, rows, cols, &mut local);
+                for (i, eq) in cols.eqs.iter().enumerate() {
+                    acc[i * rows + row] ^= local[i].reduce().mul_unreduced(eq.hi[h]);
+                }
+            }
+            (acc, local)
+        })
+        .reduce(zero, |(mut a, local), (b, _)| {
+            for (x, y) in a.iter_mut().zip(b) {
+                *x ^= y;
+            }
+            (a, local)
+        });
+    (0..m)
+        .map(|i| acc[i * rows..(i + 1) * rows].iter().map(|x| x.reduce()).collect())
+        .collect()
+}
+
+/// The round message `[h(0), h_2]` of the dense weight `w` on the table `f`:
+/// the part of [`first_pass`] that needs the weight.
+fn message_pass(f: &[F128], w: &[F128]) -> [F128; 2] {
+    assert!(f.len() == w.len() && f.len() >= 2 && f.len().is_power_of_two());
+    let block = 1usize << BLOCK_LOG;
+    let (a, c) = f
+        .par_chunks(block)
+        .zip(w.par_chunks(block))
+        .map(|(fb, wb)| kernels::message_block(fb, wb))
+        .reduce(
+            || (F256Unreduced::ZERO, F256Unreduced::ZERO),
+            |x, y| (x.0 ^ y.0, x.1 ^ y.1),
+        );
+    [a.reduce(), c.reduce()]
+}
+
+/// The points of the first round of a pinned level on the table `level.f`,
+/// of shape `(k, c)`, and their `2m` answers, which go into the transcript
+/// and the proof. With `with_message` the fast variant computes the round
+/// message of the dense weight in the same pass (level 0, whose weight is
+/// complete from the start); otherwise its pass reads the table only, and
+/// the caller fills the message once the weight of the level is complete.
+/// The time is booked as in the other order: the pass of the fast rounds
+/// with the folds, the answers apart.
+#[allow(clippy::too_many_arguments)]
+fn round0<Ch: Challenger>(
+    level: &Level,
+    (k, c): (usize, usize),
+    m: usize,
+    fast: bool,
+    with_message: bool,
+    proof: &mut BeepProof,
+    challenger: &mut Ch,
+    t: &mut [Duration; 8],
+) -> (Round0, Vec<F128>) {
+    let rows = 1usize << k;
+    let row_vars = k - 1;
+    let dim = row_vars + c;
+    assert_eq!(level.f.len(), rows << c);
+    if !fast {
+        let ti = Instant::now();
+        let zs = challenger.sample_f128_vec(m * dim);
+        let eqs: Vec<EqFactors> = (0..m).map(|i| eq_factors(&zs[i * dim..(i + 1) * dim])).collect();
+        let answers = level.fold_answers(&eqs);
+        challenger.observe_f128_slice(&answers);
+        proof.answers.extend_from_slice(&answers);
+        t[T_ANSWERS] += ti.elapsed();
+        return (Round0::Reference { eqs }, answers);
+    }
+    let ti = Instant::now();
+    let zs = challenger.sample_f128_vec(m * dim);
+    let cols = column_eqs(&zs, m, dim, row_vars, rows);
+    let (s, msg) = if with_message {
+        let la = first_pass(&level.f, &level.w, rows, &cols);
+        (la.s, Some(la.msg))
+    } else {
+        (rows_pass(&level.f, rows, &cols), None)
+    };
+    t[T_FOLDS] += ti.elapsed();
+    let ti = Instant::now();
+    let mut answers = Vec::with_capacity(2 * m);
+    for (i, si) in s.iter().enumerate() {
+        let row_eq = build_eq_table(&zs[i * dim..i * dim + row_vars]);
+        let (b0, b1) = halves_at(si, &row_eq);
+        answers.push(b0);
+        answers.push(b1);
+    }
+    challenger.observe_f128_slice(&answers);
+    proof.answers.extend_from_slice(&answers);
+    t[T_ANSWERS] += ti.elapsed();
+    (Round0::Fast { zs, cols, s, msg }, answers)
+}
+
+/// The fold rounds of one level in the pinned order, with one pass over the
+/// table per round, as [`rounds_fast`]: the pass that folds at the challenge
+/// of a round computes, on the folded table, the dense round message of the
+/// next round and the row evaluations at its points. The coefficients of a
+/// round are drawn after the answers of the next round; the pass does not
+/// need them, since the claims of the answers stay in factored form
+/// ([`Term`]) until one row is left. The transcript and the proof are those
+/// of [`rounds_reference_pinned`].
+///
+/// `first` is the first round of the level ([`round0`]) and `answers` its
+/// answers, which are in the transcript. Returns the fold challenges and the
+/// claims of the last round, which the caller adds once their coefficients
+/// are drawn.
+#[allow(clippy::too_many_arguments)]
+fn rounds_fast_pinned<Ch: Challenger>(
+    level: &mut Level,
+    (k, c): (usize, usize),
+    m: usize,
+    fold: &[Grind],
+    first: (Vec<F128>, PointColumns, Lookahead),
+    mut answers: Vec<F128>,
+    proof: &mut BeepProof,
+    challenger: &mut Ch,
+    t: &mut [Duration; 8],
+) -> (Vec<F128>, Pending) {
+    let mut level_rs = Vec::with_capacity(k);
+    let mut terms: Vec<Term> = Vec::with_capacity(k * m);
+    // The points of the current round, the eq of their columns, and what
+    // the pass of the previous round computed for it.
+    let (mut zs, mut cols, mut la) = first;
+    for j in 0..k {
+        let rows = 1usize << (k - j);
+        let row_vars = k - j - 1;
+        let dim = row_vars + c;
+
+        let ti = Instant::now();
+        let mut msg = la.msg;
+        for term in &terms {
+            let row_eq = build_eq_table(&term.rho[1..]);
+            let (e0, e1) = halves_at(&term.s, &row_eq);
+            msg[0] += term.scale * (F128::ONE + term.rho[0]) * e0;
+            msg[1] += term.scale * (e0 + e1);
+        }
+        challenger.observe_f128_slice(&msg);
+        proof.rounds.push(msg);
+        t[T_FOLDS] += ti.elapsed();
+
+        let ti = Instant::now();
+        let (nonce, ch) = grind_vec(challenger, fold[j], 1);
+        proof.fold_grinding_nonces.push(nonce);
+        t[T_FOLD_POW] += ti.elapsed();
+        let rr = ch[0];
+
+        let ti = Instant::now();
+        // The points of the next round of the level: right after the fold
+        // challenge, with nothing observed in between.
+        let next = (j + 1 < k).then(|| {
+            let zs = challenger.sample_f128_vec(m * (dim - 1));
+            let cols = column_eqs(&zs, m, dim - 1, row_vars - 1, rows / 2);
+            (zs, cols)
+        });
+        level.claim = round_value(level.claim, msg, rr);
+        for term in &mut terms {
+            term.scale *= F128::ONE + term.rho[0] + rr;
+            term.rho.remove(0);
+            term.s = fold_rows(&term.s, rr);
+        }
+        let (f, w, la_next) = fold_pass(
+            &level.f,
+            &level.w,
+            rows,
+            rr,
+            next.as_ref().map(|(_, cols)| cols),
+        );
+        give_f128(std::mem::replace(&mut level.f, f));
+        give_f128(std::mem::replace(&mut level.w, w));
+        level_rs.push(rr);
+        t[T_FOLDS] += ti.elapsed();
+
+        let Some((zs_next, cols_next)) = next else {
+            // One row is left: the claims of the earlier rounds go into the
+            // dense weight. Those of this round wait for their coefficients.
+            let ti = Instant::now();
+            materialize_terms(&mut level.w, &terms);
+            t[T_FOLDS] += ti.elapsed();
+            debug_assert_eq!(level.claim, level.dot(&level.w), "the claim must be the inner product");
+            return (
+                level_rs,
+                Pending {
+                    answers,
+                    r: rr,
+                    eqs: cols.eqs,
+                },
+            );
+        };
+        let la_next = la_next.expect("a pass with points looks ahead");
+
+        let ti = Instant::now();
+        let mut next_answers = Vec::with_capacity(2 * m);
+        for i in 0..m {
+            let row_eq = build_eq_table(&zs_next[i * (dim - 1)..i * (dim - 1) + row_vars - 1]);
+            let (b0, b1) = halves_at(&la_next.s[i], &row_eq);
+            next_answers.push(b0);
+            next_answers.push(b1);
+        }
+        challenger.observe_f128_slice(&next_answers);
+        proof.answers.extend_from_slice(&next_answers);
+        t[T_ANSWERS] += ti.elapsed();
+
+        let ti = Instant::now();
+        // The coefficients of round j, now that the answers of round j + 1
+        // are in the transcript. Its claims enter in factored form.
+        let zetas = challenger.sample_f128_vec(m);
+        for (pair, &zeta) in answers.chunks_exact(2).zip(&zetas) {
+            level.claim += zeta * folded_answer(pair[0], pair[1], rr);
+        }
+        for (i, (eq, &zeta)) in std::mem::take(&mut cols.eqs).into_iter().zip(&zetas).enumerate() {
+            terms.push(Term {
+                scale: zeta,
+                rho: zs[i * dim..i * dim + row_vars].to_vec(),
+                cols: eq,
+                s: fold_rows(&la.s[i], rr),
+            });
+        }
+        t[T_FOLDS] += ti.elapsed();
+        (zs, cols, la, answers) = (zs_next, cols_next, la_next, next_answers);
+    }
+    unreachable!("a level has at least one fold round")
+}
+
+/// The fold rounds of one level in the pinned order, as the module docs
+/// state them: per round a pass for the round message, one that folds the
+/// table and the weight, one for the answers of the next round, and one
+/// that adds the claims of the round to the dense weight once their
+/// coefficients are drawn. Kept as the reference of [`rounds_fast_pinned`],
+/// which must write the same proof.
+///
+/// `eqs` is `eq` of the points of the first round over a half of the table,
+/// and `answers` their answers, which are in the transcript ([`round0`]).
+#[allow(clippy::too_many_arguments)]
+fn rounds_reference_pinned<Ch: Challenger>(
+    level: &mut Level,
+    (k, c): (usize, usize),
+    m: usize,
+    fold: &[Grind],
+    mut eqs: Vec<EqFactors>,
+    mut answers: Vec<F128>,
+    proof: &mut BeepProof,
+    challenger: &mut Ch,
+    t: &mut [Duration; 8],
+) -> (Vec<F128>, Pending) {
+    let mut level_rs = Vec::with_capacity(k);
+    for j in 0..k {
+        // The two halves of the table have k − j − 1 + c variables.
+        let dim = k - j - 1 + c;
+        let ti = Instant::now();
+        let msg = level.round_message();
+        debug_assert_eq!(
+            level.claim,
+            level.dot(&level.w),
+            "the claim must be the inner product"
+        );
+        challenger.observe_f128_slice(&msg);
+        proof.rounds.push(msg);
+        t[T_FOLDS] += ti.elapsed();
+
+        let ti = Instant::now();
+        let (nonce, ch) = grind_vec(challenger, fold[j], 1);
+        proof.fold_grinding_nonces.push(nonce);
+        t[T_FOLD_POW] += ti.elapsed();
+        let rr = ch[0];
+
+        let ti = Instant::now();
+        level.fold(rr, msg, &[], &[]);
+        level_rs.push(rr);
+        t[T_FOLDS] += ti.elapsed();
+        if j + 1 == k {
+            return (level_rs, Pending { answers, r: rr, eqs });
+        }
+
+        // The points of the next round, right after the fold challenge, and
+        // their answers on the folded table.
+        let ti = Instant::now();
+        let zs = challenger.sample_f128_vec(m * (dim - 1));
+        let next_eqs: Vec<EqFactors> = (0..m)
+            .map(|i| eq_factors(&zs[i * (dim - 1)..(i + 1) * (dim - 1)]))
+            .collect();
+        let next_answers = level.fold_answers(&next_eqs);
+        challenger.observe_f128_slice(&next_answers);
+        proof.answers.extend_from_slice(&next_answers);
+        t[T_ANSWERS] += ti.elapsed();
+
+        // The coefficients of round j: its claims join the sumcheck.
+        let ti = Instant::now();
+        let zetas = challenger.sample_f128_vec(m);
+        level.add_eq_weights(&eqs, &zetas);
+        for (pair, &zeta) in answers.chunks_exact(2).zip(&zetas) {
+            level.claim += zeta * folded_answer(pair[0], pair[1], rr);
+        }
+        t[T_FOLDS] += ti.elapsed();
+        (eqs, answers) = (next_eqs, next_answers);
+    }
+    unreachable!("a level has at least one fold round")
+}
+
+// ---------------------------------------------------------------------------
 // Prover
 // ---------------------------------------------------------------------------
 
@@ -2486,7 +3247,9 @@ pub struct ProveTimings {
 
 /// Prove `Σ_x witness[x] · basis[x] = target` against an L0 commitment of
 /// `witness` built by `ligero_commit(witness, log_n - initial_k, initial_k,
-/// log_inv_rates[0], …)`. `config` must come from [`beep_ladder`].
+/// log_inv_rates[0], …)`. `config` must come from [`beep_ladder`] or from
+/// another ladder of this module; the prover runs the order of the ladder
+/// ([`BeepConfig::pinned`]).
 pub fn prove_beep<Ch: Challenger>(
     config: &BeepConfig,
     witness: Vec<F128>,
@@ -2539,6 +3302,9 @@ fn prove_beep_impl<Ch: Challenger>(
     challenger: &mut Ch,
     fast: bool,
 ) -> (BeepProof, ProveTimings) {
+    if beep.pinned {
+        return prove_pinned_impl(beep, witness, basis, target, l0_codeword, l0_tree, challenger, fast);
+    }
     let config = &beep.prover;
     let log_n = witness.len().trailing_zeros() as usize;
     let r = config.recursive_steps;
@@ -2754,11 +3520,285 @@ fn prove_beep_impl<Ch: Challenger>(
     (proof, timings)
 }
 
+/// [`prove_beep_impl`] for a ladder in the pinned order (module docs): the
+/// points of the first round of a level are drawn right after its
+/// commitment, and the claims of a round join the sumcheck after the
+/// answers to the next sample.
+#[allow(clippy::too_many_arguments)]
+fn prove_pinned_impl<Ch: Challenger>(
+    beep: &BeepConfig,
+    witness: Vec<F128>,
+    basis: Vec<F128>,
+    target: F128,
+    l0_codeword: &[F128],
+    l0_tree: &[Hash],
+    challenger: &mut Ch,
+    fast: bool,
+) -> (BeepProof, ProveTimings) {
+    let config = &beep.prover;
+    let log_n = witness.len().trailing_zeros() as usize;
+    let r = config.recursive_steps;
+    let shapes = level_shapes(log_n, config.initial_k, &config.recursive_ks);
+    assert_eq!(
+        config.recursive_log_msg_cols,
+        shapes[1..].iter().map(|s| s.1).collect::<Vec<_>>()
+    );
+    assert_eq!(beep.samples.len(), r + 1);
+    assert!(beep.samples.iter().all(|&m| m <= MAX_SAMPLES));
+    assert!(
+        config.ood_samples.iter().all(|&p| p == 0),
+        "a pinned ladder has no binding samples: the points of the first round of a level bind it"
+    );
+    assert!(
+        beep.samples.iter().all(|&m| m >= 1),
+        "a pinned ladder has points in every fold round: their answers are what pins a table"
+    );
+    config
+        .validate_stratified()
+        .expect("stratified schedules invalid (BEEP prover)");
+    let strat = |level: usize| &config.stratified[level];
+
+    let trace = var("LIG_PROVE_TRACE").is_ok();
+    let t_total = Instant::now();
+    // Phase timers, indexed by the constants `T_*`.
+    let mut t = [Duration::ZERO; 8];
+
+    challenger.observe_label(LABEL_PINNED);
+    challenger.observe_f128(target);
+    let block_len_0 = 1usize << (shapes[0].1 + config.log_inv_rates[0]);
+    let lanes_0 = 1usize << shapes[0].0;
+    assert_eq!(l0_codeword.len(), block_len_0 * lanes_0);
+    let initial_cap = cap_layer(l0_tree, block_len_0, strat(0).cap_depth()).to_vec();
+    challenger.observe_bytes(initial_cap.as_flattened());
+
+    let mut proof = BeepProof {
+        initial_cap,
+        recursive_caps: Vec::new(),
+        openings: Vec::new(),
+        answers: Vec::new(),
+        rounds: Vec::new(),
+        yr: Vec::new(),
+        ood_values: Vec::new(),
+        fold_grinding_nonces: Vec::new(),
+        claim_batch_grinding_nonces: Vec::new(),
+        consistency_batch_grinding_nonces: Vec::new(),
+        grinding_nonces: Vec::new(),
+    };
+
+    let mut level = Level::new(witness, basis, target);
+    // The points of the first round of level 0, right after its commitment,
+    // and their answers. The weight of level 0 is complete, so the fast
+    // rounds get their first round message from the same pass.
+    let (mut start, mut answers) = round0(
+        &level,
+        shapes[0],
+        beep.samples[0],
+        fast,
+        true,
+        &mut proof,
+        challenger,
+        &mut t,
+    );
+
+    let mut committed = Vec::with_capacity(r);
+    for li in 0..=r {
+        let (k, c) = shapes[li];
+        assert_eq!(level.f.len(), 1usize << (k + c));
+        let m = beep.samples[li];
+        let fold: Vec<Grind> = (0..k).map(|j| beep.fold_grind(li, j)).collect();
+        let (level_rs, pending) = match start {
+            Round0::Fast { zs, cols, s, msg } => {
+                let la = Lookahead {
+                    msg: msg.expect("the dense round message of the first round"),
+                    s,
+                };
+                rounds_fast_pinned(
+                    &mut level,
+                    (k, c),
+                    m,
+                    &fold,
+                    (zs, cols, la),
+                    answers,
+                    &mut proof,
+                    challenger,
+                    &mut t,
+                )
+            }
+            Round0::Reference { eqs } => rounds_reference_pinned(
+                &mut level,
+                (k, c),
+                m,
+                &fold,
+                eqs,
+                answers,
+                &mut proof,
+                challenger,
+                &mut t,
+            ),
+        };
+        let prev: Commitment<'_> = if li == 0 {
+            Commitment {
+                mat: l0_codeword,
+                tree: l0_tree,
+                block_len: block_len_0,
+                lanes: lanes_0,
+            }
+        } else {
+            view(&committed[li - 1])
+        };
+
+        if li == r {
+            proof.yr = std::mem::take(&mut level.f);
+            challenger.observe_f128_slice(&proof.yr);
+            // The coefficients of the last round, now that the final
+            // message is in the transcript. The verifier adds the claims to
+            // its final check; the prover has nothing left to compute with
+            // them, but the queries are drawn after this squeeze.
+            let _zetas = challenger.sample_f128_vec(m);
+            let ti = Instant::now();
+            let (nonce, queries) = grind_and_sample_queries(
+                challenger,
+                config.grinding_bits[li] as u32,
+                prev.block_len,
+                config.queries[li],
+                strat(li),
+            );
+            proof.grinding_nonces.push(nonce);
+            t[T_OTHER_POW] += ti.elapsed();
+            let ti = Instant::now();
+            proof.openings.push(RecursiveProof {
+                opened_rows: queries.iter().map(|&q| prev.row(q).to_vec()).collect(),
+                merkle_proof: merkle_paths_for(prev.tree, prev.block_len, &queries, strat(li)),
+            });
+            t[T_OPENS] += ti.elapsed();
+            break;
+        }
+
+        // Code switch: commit the folded message at the next level's shape.
+        let (k_next, c_next) = shapes[li + 1];
+        let rate = config.log_inv_rates[li + 1];
+        let ti = Instant::now();
+        let ntt = AdditiveNttF128::standard(c_next + rate);
+        let next = ligero_commit(&level.f, c_next, k_next, rate, &ntt, config.merkle_hash);
+        t[T_COMMITS] += ti.elapsed();
+        let cap = next.cap(strat(li + 1).cap_depth()).to_vec();
+        challenger.observe_bytes(cap.as_flattened());
+        proof.recursive_caps.push(cap);
+
+        // The points of the first round of the next level, on the table that
+        // was just committed, and their answers. This sample pins the new
+        // commitment and the folded word of this level, before the queries.
+        let (next_start, next_answers) = round0(
+            &level,
+            (k_next, c_next),
+            beep.samples[li + 1],
+            fast,
+            false,
+            &mut proof,
+            challenger,
+            &mut t,
+        );
+
+        // The coefficients of the last round of this level: its claims join
+        // the sumcheck.
+        let ti = Instant::now();
+        let zetas = challenger.sample_f128_vec(m);
+        level.add_eq_weights(&pending.eqs, &zetas);
+        for (pair, &zeta) in pending.answers.chunks_exact(2).zip(&zetas) {
+            level.claim += zeta * folded_answer(pair[0], pair[1], pending.r);
+        }
+        t[T_FOLDS] += ti.elapsed();
+        debug_assert_eq!(level.claim, level.dot(&level.w), "the claim must be the inner product");
+
+        let ti = Instant::now();
+        let (nonce, queries) = grind_and_sample_queries(
+            challenger,
+            config.grinding_bits[li] as u32,
+            prev.block_len,
+            config.queries[li],
+            strat(li),
+        );
+        proof.grinding_nonces.push(nonce);
+        // The coefficients that batch the queried positions (`α`) and the
+        // one that glues their claim to the sumcheck (`β`): one squeeze
+        // behind one proof of work.
+        let n_alpha = ceil_log2(config.queries[li]);
+        let (nonce, ab) = grind_vec(challenger, beep.consistency[li], n_alpha + 1);
+        proof.consistency_batch_grinding_nonces.push(nonce);
+        t[T_OTHER_POW] += ti.elapsed();
+        let (alpha, beta) = (&ab[..n_alpha], ab[n_alpha]);
+        let ti = Instant::now();
+        let opened_rows: Vec<Vec<F128>> = queries.iter().map(|&q| prev.row(q).to_vec()).collect();
+        proof.openings.push(RecursiveProof {
+            merkle_proof: merkle_paths_for(prev.tree, prev.block_len, &queries, strat(li)),
+            opened_rows,
+        });
+        t[T_OPENS] += ti.elapsed();
+        let ti = Instant::now();
+        let rows = &proof.openings.last().expect("just pushed").opened_rows;
+        let enforced = batched_consistency(rows, &level_rs, alpha);
+        let basis = induce_sumcheck_poly_auto(
+            c,
+            config.log_inv_rates[li],
+            &eval_sk_at_vks(c),
+            &vec![Vec::new(); queries.len()],
+            &[],
+            &queries,
+            alpha,
+        )
+        .0;
+        debug_assert_eq!(level.dot(&basis), enforced, "consistency claim must hold");
+        level.add_weight(&basis, beta, enforced);
+        t[T_INDUCE] += ti.elapsed();
+
+        // The weight of the next level is complete: the round message of its
+        // first round, which the fast rounds start from.
+        let ti = Instant::now();
+        start = match next_start {
+            Round0::Fast { zs, cols, s, .. } => Round0::Fast {
+                zs,
+                cols,
+                s,
+                msg: Some(message_pass(&level.f, &level.w)),
+            },
+            reference @ Round0::Reference { .. } => reference,
+        };
+        answers = next_answers;
+        t[T_FOLDS] += ti.elapsed();
+        committed.push(next);
+    }
+
+    let ms = |d: Duration| d.as_secs_f64() * 1e3;
+    let timings = ProveTimings {
+        fold_answers_ms: ms(t[T_ANSWERS]),
+        folds_ms: ms(t[T_FOLDS]),
+        fold_grinding_ms: ms(t[T_FOLD_POW]),
+        other_grinding_ms: ms(t[T_OTHER_POW]),
+        ood_ms: ms(t[T_OOD]),
+        commits_ms: ms(t[T_COMMITS]),
+        opens_ms: ms(t[T_OPENS]),
+        induce_ms: ms(t[T_INDUCE]),
+        total_ms: ms(t_total.elapsed()),
+    };
+    if trace {
+        eprintln!("[lig-prove-beep-pinned] total = {:.2} ms", timings.total_ms);
+        eprintln!("  fold answers (eq build + pass):    {:.2} ms", timings.fold_answers_ms);
+        eprintln!("  folds (message + fold + weights):  {:.2} ms", timings.folds_ms);
+        eprintln!("  fold grinding:                     {:.2} ms", timings.fold_grinding_ms);
+        eprintln!("  other grinding:                    {:.2} ms", timings.other_grinding_ms);
+        eprintln!("  recursive commits (NTT + merkle):  {:.2} ms", timings.commits_ms);
+        eprintln!("  opens (rows + merkle paths):       {:.2} ms", timings.opens_ms);
+        eprintln!("  induce (basis + enforced + glue):  {:.2} ms", timings.induce_ms);
+    }
+    (proof, timings)
+}
+
 // ---------------------------------------------------------------------------
 // Verifier
 // ---------------------------------------------------------------------------
 
-/// Verify a [`BeepProof`]. `eval_b_residual(rs, residual_log)` returns the
+/// Verify a [`BeepProof`], in the order of the ladder
+/// ([`BeepConfig::pinned`]). `eval_b_residual(rs, residual_log)` returns the
 /// caller's basis bound at the fold challenges `rs` (in binding order), as a
 /// table over the `residual_log` remaining variables.
 pub fn verify_beep<Ch, F>(
@@ -2799,6 +3839,17 @@ where
     Ch: Challenger,
     F: Fn(&[F128], usize) -> Vec<F128>,
 {
+    if beep.pinned {
+        return verify_pinned_core(
+            beep,
+            proof,
+            log_n,
+            target,
+            expected_initial_cap,
+            eval_b_residual,
+            challenger,
+        );
+    }
     let config = &beep.verifier;
     let r = config.recursive_steps;
     if r < 1
@@ -3030,6 +4081,254 @@ where
     None
 }
 
+/// [`verify_beep_core`] for a ladder in the pinned order (module docs).
+fn verify_pinned_core<Ch, F>(
+    beep: &BeepConfig,
+    proof: &BeepProof,
+    log_n: usize,
+    target: F128,
+    expected_initial_cap: &[Hash],
+    eval_b_residual: F,
+    challenger: &mut Ch,
+) -> Option<()>
+where
+    Ch: Challenger,
+    F: Fn(&[F128], usize) -> Vec<F128>,
+{
+    let config = &beep.verifier;
+    let r = config.recursive_steps;
+    if r < 1
+        || config.recursive_ks.len() != r
+        || beep.samples.len() != r + 1
+        || beep.samples.iter().any(|&m| m > MAX_SAMPLES || m == 0)
+        || config.ood_samples.iter().any(|&p| p != 0)
+        || proof.initial_cap != expected_initial_cap
+        || config.validate_stratified().is_err()
+    {
+        return None;
+    }
+    let shapes = level_shapes(log_n, config.initial_k, &config.recursive_ks);
+    if config.recursive_log_msg_cols != shapes[1..].iter().map(|s| s.1).collect::<Vec<_>>() {
+        return None;
+    }
+    let strat = |level: usize| &config.stratified[level];
+    if beep.fold.len() != r + 1 || beep.consistency.len() != r + 1 {
+        return None;
+    }
+    // A pinned proof has no binding values and no nonce of a squeeze that
+    // batches claims.
+    if !proof.ood_values.is_empty() || !proof.claim_batch_grinding_nonces.is_empty() {
+        return None;
+    }
+
+    challenger.observe_label(LABEL_PINNED);
+    challenger.observe_f128(target);
+    challenger.observe_bytes(proof.initial_cap.as_flattened());
+
+    let mut claim = target;
+    // Every weight added after the start, with the dimension of the table
+    // it was added on: it is bound by the fold challenges that follow.
+    let mut contexts: Vec<(usize, Context)> = Vec::new();
+    let mut all_rs: Vec<F128> = Vec::with_capacity(log_n);
+    let (mut round_i, mut answer_i) = (0usize, 0usize);
+
+    // The `m` points of a round on a table whose halves have `dim`
+    // variables, and their `2m` answers, which are observed.
+    macro_rules! sample {
+        ($m:expr, $dim:expr) => {{
+            let zs = challenger.sample_f128_vec($m * $dim);
+            let answers = proof.answers.get(answer_i..answer_i + 2 * $m)?;
+            answer_i += 2 * $m;
+            challenger.observe_f128_slice(answers);
+            (zs, answers)
+        }};
+    }
+    // The claims of a round join the sumcheck: `zs`, `answers` and `dim` of
+    // the round, its fold challenge and the coefficients.
+    macro_rules! batch {
+        ($zs:expr, $answers:expr, $dim:expr, $rr:expr, $zetas:expr) => {
+            for (i, (pair, &zeta)) in $answers.chunks_exact(2).zip($zetas.iter()).enumerate() {
+                claim += zeta * folded_answer(pair[0], pair[1], $rr);
+                contexts.push((
+                    $dim,
+                    Context::Ood {
+                        point: $zs[i * $dim..(i + 1) * $dim].to_vec(),
+                        beta: zeta,
+                    },
+                ));
+            }
+        };
+    }
+
+    // The points of the first round of level 0, right after its commitment.
+    let mut current = sample!(beep.samples[0], shapes[0].0 - 1 + shapes[0].1);
+    let mut prev_cap: &[Hash] = &proof.initial_cap;
+    for li in 0..=r {
+        let (k, c) = shapes[li];
+        let m = beep.samples[li];
+        let mut level_rs = Vec::with_capacity(k);
+        // The fold challenge of the last round, whose claims wait for the
+        // answers to the next sample.
+        let mut last_r = F128::ZERO;
+        for j in 0..k {
+            let dim = k - j - 1 + c;
+            let msg = *proof.rounds.get(round_i)?;
+            round_i += 1;
+            challenger.observe_f128_slice(&msg);
+            let &nonce = proof.fold_grinding_nonces.get(round_i - 1)?;
+            let rr = verify_vec(challenger, beep.fold_grind(li, j), nonce, 1)?[0];
+            claim = round_value(claim, msg, rr);
+            all_rs.push(rr);
+            level_rs.push(rr);
+            if j + 1 < k {
+                // The points of the next round and their answers, and then
+                // the coefficients of this round.
+                let next = sample!(m, dim - 1);
+                let zetas = challenger.sample_f128_vec(m);
+                let (zs, answers) = std::mem::replace(&mut current, next);
+                batch!(zs, answers, dim, rr, zetas);
+            } else {
+                last_r = rr;
+            }
+        }
+        let block_len = 1usize << (c + config.log_inv_rates[li]);
+        let opening = proof.openings.get(li)?;
+        let &query_nonce = proof.grinding_nonces.get(li)?;
+        let omega = build_eq_table(&level_rs);
+
+        if li == r {
+            if proof.yr.len() != 1usize << c {
+                return None;
+            }
+            challenger.observe_f128_slice(&proof.yr);
+            // The coefficients of the last round, after the final message.
+            let zetas = challenger.sample_f128_vec(m);
+            let (zs, answers) = current;
+            batch!(zs, answers, c, last_r, zetas);
+            let queries = verify_and_sample_queries(
+                challenger,
+                query_nonce,
+                config.grinding_bits[li] as u32,
+                block_len,
+                config.queries[li],
+                strat(li),
+            )?;
+            if !verify_level_opens(
+                prev_cap,
+                block_len,
+                &queries,
+                &opening.opened_rows,
+                1usize << k,
+                &opening.merkle_proof,
+                config.merkle_hash,
+                strat(li),
+            ) {
+                return None;
+            }
+            // Direct consistency: Enc(yr)(x) against the folded leaf.
+            for (row, &q) in opening.opened_rows.iter().zip(&queries) {
+                let enc = proof
+                    .yr
+                    .iter()
+                    .zip(novel_basis_evals(query_point(q), proof.yr.len()))
+                    .fold(F128::ZERO, |acc, (&y, b)| acc + y * b);
+                if enc != folded_leaf(row, &omega) {
+                    return None;
+                }
+            }
+            // Final claim: <yr, W_final> = v.
+            let residual_log = c;
+            if all_rs.len() + residual_log != log_n {
+                return None;
+            }
+            let mut w = eval_b_residual(&all_rs, residual_log);
+            if w.len() != 1usize << residual_log {
+                return None;
+            }
+            for (dim, ctx) in &contexts {
+                let fixed = &all_rs[log_n - dim..];
+                let values = match ctx {
+                    Context::Ood { point, beta } => {
+                        eq_at_residual(point, fixed, residual_log, *beta)
+                    }
+                    Context::Consistency {
+                        log_cols,
+                        queries,
+                        alpha,
+                        beta,
+                    } => induced_at_residual(*log_cols, queries, alpha, fixed, residual_log, *beta),
+                };
+                for (dst, v) in w.iter_mut().zip(values) {
+                    *dst += v;
+                }
+            }
+            let residual_claim = proof
+                .yr
+                .iter()
+                .zip(&w)
+                .fold(F128::ZERO, |acc, (&y, &b)| acc + y * b);
+            let accepted = residual_claim == claim
+                && round_i == proof.rounds.len()
+                && round_i == proof.fold_grinding_nonces.len()
+                && answer_i == proof.answers.len()
+                && li + 1 == proof.openings.len()
+                && li + 1 == proof.grinding_nonces.len()
+                && li == proof.recursive_caps.len()
+                && li == proof.consistency_batch_grinding_nonces.len();
+            return accepted.then_some(());
+        }
+
+        let cap = proof.recursive_caps.get(li)?;
+        challenger.observe_bytes(cap.as_flattened());
+        // The points of the first round of the next level, on the new
+        // commitment, and their answers; then the coefficients of the last
+        // round of this level.
+        let (k_next, c_next) = shapes[li + 1];
+        let next = sample!(beep.samples[li + 1], k_next - 1 + c_next);
+        let zetas = challenger.sample_f128_vec(m);
+        let (zs, answers) = std::mem::replace(&mut current, next);
+        batch!(zs, answers, c, last_r, zetas);
+
+        let queries = verify_and_sample_queries(
+            challenger,
+            query_nonce,
+            config.grinding_bits[li] as u32,
+            block_len,
+            config.queries[li],
+            strat(li),
+        )?;
+        let &nonce = proof.consistency_batch_grinding_nonces.get(li)?;
+        let n_alpha = ceil_log2(config.queries[li]);
+        let mut alpha = verify_vec(challenger, beep.consistency[li], nonce, n_alpha + 1)?;
+        let beta = alpha.pop()?;
+        if !verify_level_opens(
+            prev_cap,
+            block_len,
+            &queries,
+            &opening.opened_rows,
+            1usize << k,
+            &opening.merkle_proof,
+            config.merkle_hash,
+            strat(li),
+        ) {
+            return None;
+        }
+        let enforced = batched_consistency(&opening.opened_rows, &level_rs, &alpha);
+        claim += beta * enforced;
+        contexts.push((
+            c,
+            Context::Consistency {
+                log_cols: c,
+                queries,
+                alpha,
+                beta,
+            },
+        ));
+        prev_cap = cap;
+    }
+    None
+}
+
 // ---------------------------------------------------------------------------
 // The split verifier, for the comparison
 // ---------------------------------------------------------------------------
@@ -3071,11 +4370,12 @@ pub fn verify_split_eq_point<Ch: Challenger>(
 #[cfg(test)]
 mod tests {
     use super::{
-        BeepConfig, BeepProof, EqFactors, F128, Ladder, Level, MAX_SAMPLES, TARGET_BITS,
+        BeepConfig, BeepProof, EqFactors, F128, Grind, Ladder, Level, MAX_SAMPLES, TARGET_BITS,
         affine_ladder, affine_ladder_at, affine_ladder_target, beep_ladder, beep_ladder_at,
-        ceil_log2, dkt_exceptional_count, eq_factors, least_threshold, mca_dkt_ladder_at,
+        beep_ladder_unpinned, beep_ladder_unpinned_at, ceil_log2, dkt_exceptional_count, eq_factors,
+        least_threshold, least_threshold_pinned, list_pairs, mca_dkt_ladder_at,
         mca_dkt_ladder_no_first_sample_at, mca_ladder_at, mca_ladder_no_first_sample_at, pow_searches,
-        prove_beep, sample_bits, verify_beep,
+        prove_beep, sample_bits, sample_bits_pinned, verify_beep,
     };
     use crate::{
         challenger::{Challenger, FsChallenger, RandomChallenger},
@@ -3173,14 +4473,15 @@ mod tests {
         }
     }
 
-    /// The small ladder with its grinding cut down, so that the test does
+    /// The small ladder in the order of the earlier runs
+    /// ([`beep_ladder_unpinned`]) with its grinding cut down, so that the test does
     /// not spend its time on proofs of work, and with `ood` binding samples
     /// at every level, to cover the transcripts with none, one and two. The
     /// analysis of the ladder no longer applies to it; the protocol runs.
     fn small_ladder(ood: usize) -> (BeepConfig, usize) {
         let log_n = 14;
         let split = small_split(log_n, 3);
-        let mut beep = beep_ladder(&split, log_n, &[1, 2, 2, 3], &[0.02; 4]).expect("ladder");
+        let mut beep = beep_ladder_unpinned(&split, log_n, &[1, 2, 2, 3], &[0.02; 4]).expect("ladder");
         assert_eq!(beep.prover.recursive_log_msg_cols, vec![9, 7, 5]);
         beep.prover.ood_samples = vec![ood; 4];
         beep.verifier.ood_samples = vec![ood; 4];
@@ -3215,7 +4516,11 @@ mod tests {
     /// The fixture on the small ladder after `change`.
     fn fixture_with(ood: usize, change: impl FnOnce(BeepConfig) -> BeepConfig) -> Fixture {
         let (beep, log_n) = small_ladder(ood);
-        let beep = change(beep);
+        fixture_of(change(beep), log_n)
+    }
+
+    /// A statement on `2^log_n` words and its proof under `beep`.
+    fn fixture_of(beep: BeepConfig, log_n: usize) -> Fixture {
         let initial_k = beep.prover.initial_k;
         let mut rng = RandomChallenger::new(0xBEE9_0002);
         let witness = random_vec(&mut rng, 1 << log_n);
@@ -3388,7 +4693,7 @@ mod tests {
         ] {
             let split = prover_config_for(log_n, initial_k, LigeritoProfile::Fast).expect("split");
             for eta in [0.02, 0.005, 0.001] {
-                let beep = beep_ladder(&split, log_n, rates, &vec![eta; rates.len()])
+                let beep = beep_ladder_unpinned(&split, log_n, rates, &vec![eta; rates.len()])
                     .unwrap_or_else(|e| panic!("log_n {log_n}, eta {eta}: {e}"));
                 assert!(beep.min_bits() >= TARGET_BITS, "log_n {log_n}, eta {eta}");
                 for (li, lv) in beep.levels.iter().enumerate() {
@@ -3489,7 +4794,7 @@ mod tests {
             (20, 6, vec![1, 3, 6], 0.001),
         ] {
             let split = prover_config_for(log_n, k0, LigeritoProfile::Fast).expect("split");
-            let beep = beep_ladder(&split, log_n, &rates, &vec![eta; rates.len()]).expect("ladder");
+            let beep = beep_ladder_unpinned(&split, log_n, &rates, &vec![eta; rates.len()]).expect("ladder");
             let (fast, reference) = prove_both(&beep, log_n);
             assert_eq!(fast, reference, "2^{log_n} words at eta = {eta}");
             let nb = beep.without_first_binding().expect("no first binding");
@@ -3509,7 +4814,7 @@ mod tests {
             (20, 6, vec![1, 3, 6], 0.02),
         ] {
             let split = prover_config_for(log_n, k0, LigeritoProfile::Fast).expect("split");
-            let bits = beep_ladder(&split, log_n, &rates, &vec![eta; rates.len()])
+            let bits = beep_ladder_unpinned(&split, log_n, &rates, &vec![eta; rates.len()])
                 .expect("ladder")
                 .without_first_binding()
                 .expect("no first binding");
@@ -3578,12 +4883,12 @@ mod tests {
         ] {
             let split = prover_config_for(log_n, k0, profile).expect("split");
             let etas = vec![eta; rates.len()];
-            let bits = beep_ladder_at(&split, log_n, &rates, &etas, target_bits)
+            let bits = beep_ladder_unpinned_at(&split, log_n, &rates, &etas, target_bits)
                 .unwrap_or_else(|e| panic!("log_n {log_n}: {e}"));
             assert_eq!(bits.target_bits, target_bits);
             assert!(bits.min_bits() >= target_bits, "{}", bits.min_bits());
             let split128 = prover_config_for(log_n, k0, strict).expect("split at 128 bits");
-            let at128 = beep_ladder(&split128, log_n, &rates, &etas).expect("ladder at 128 bits");
+            let at128 = beep_ladder_unpinned(&split128, log_n, &rates, &etas).expect("ladder at 128 bits");
             assert_eq!(at128.target_bits, TARGET_BITS);
             for (li, lv) in bits.levels.iter().enumerate() {
                 let t = u128::from(lv.threshold);
@@ -3637,7 +4942,7 @@ mod tests {
         // A proof of the ladder for 2^16 words verifies, and a tampered one does not.
         let log_n = 16;
         let split = prover_config_for(log_n, 6, LigeritoProfile::Fast100).expect("split");
-        let beep = beep_ladder_at(&split, log_n, &[1, 6], &[0.001; 2], target_bits)
+        let beep = beep_ladder_unpinned_at(&split, log_n, &[1, 6], &[0.001; 2], target_bits)
             .expect("ladder")
             .without_first_binding()
             .expect("no first binding")
@@ -3679,7 +4984,7 @@ mod tests {
         assert!(!check(&bad));
     }
 
-    /// [`mca_ladder_at`] at 100 bits: the ladder of [`beep_ladder_at`] with no
+    /// [`mca_ladder_at`] at 100 bits: the ladder of [`beep_ladder_unpinned_at`] with no
     /// points, the same queries, a fold grinding per round that covers
     /// Flock's MCA numerator of that round over `F128` (and, in bits, no more
     /// than one bit above that of the first round), both provers write the
@@ -3690,7 +4995,7 @@ mod tests {
         for (log_n, rates) in [(16usize, vec![1usize, 3]), (20, vec![1, 3, 5])] {
             let split = prover_config_for(log_n, 6, LigeritoProfile::Fast100).expect("split");
             let etas = vec![0.02; rates.len()];
-            let beep = beep_ladder_at(&split, log_n, &rates, &etas, target_bits).expect("BEEP ladder");
+            let beep = beep_ladder_unpinned_at(&split, log_n, &rates, &etas, target_bits).expect("BEEP ladder");
             let mca = mca_ladder_at(&split, log_n, &rates, &etas, target_bits)
                 .unwrap_or_else(|e| panic!("log_n {log_n}: {e}"));
             assert!(mca.min_bits() >= target_bits, "{}", mca.min_bits());
@@ -3912,7 +5217,7 @@ mod tests {
         assert!(dkt_exceptional_count(1024, 512, 1025).is_err());
     }
 
-    /// [`mca_dkt_ladder_at`] at 100 bits: the ladder of [`beep_ladder_at`]
+    /// [`mca_dkt_ladder_at`] at 100 bits: the ladder of [`beep_ladder_unpinned_at`]
     /// at the same slacks with no points, the same queries, binding samples
     /// and batching, and one fold numerator per level, `E + ⌈2L⌉` for the
     /// count `E` of DKT26 at the agreement of the level, below Flock's
@@ -3926,7 +5231,7 @@ mod tests {
             let split = prover_config_for(log_n, 6, LigeritoProfile::Fast100).expect("split");
             for eta in [0.02, 0.002] {
                 let etas = vec![eta; rates.len()];
-                let beep = beep_ladder_at(&split, log_n, &rates, &etas, target_bits).expect("BEEP ladder");
+                let beep = beep_ladder_unpinned_at(&split, log_n, &rates, &etas, target_bits).expect("BEEP ladder");
                 let dkt = mca_dkt_ladder_at(&split, log_n, &rates, &etas, target_bits)
                     .unwrap_or_else(|e| panic!("log_n {log_n}, eta {eta}: {e}"));
                 assert!(dkt.min_bits() >= target_bits, "{}", dkt.min_bits());
@@ -4111,7 +5416,7 @@ mod tests {
     fn no_first_binding() {
         let log_n = 24;
         let split = prover_config_for(log_n, 6, LigeritoProfile::Fast).expect("split");
-        let beep = beep_ladder(&split, log_n, &[1, 3, 5, 7], &[0.001; 4]).expect("ladder");
+        let beep = beep_ladder_unpinned(&split, log_n, &[1, 3, 5, 7], &[0.001; 4]).expect("ladder");
         let nb = beep.without_first_binding().expect("no first binding");
         assert_eq!(nb.prover.ood_samples, vec![0, 2, 2, 2]);
         assert_eq!(nb.verifier.ood_samples, nb.prover.ood_samples);
@@ -4205,5 +5510,916 @@ mod tests {
         assert_eq!(p2.stratified, v2.stratified);
         assert_eq!(p2.claim_batch_grinding_bits, v2.claim_batch_grinding_bits);
         p2.validate_stratified().expect("stratified");
+    }
+    // -----------------------------------------------------------------------
+    // The pinned order
+    // -----------------------------------------------------------------------
+
+    /// A split configuration with the given recursive ks and rates, as
+    /// [`small_split`] (the BEEP ladders derive their queries themselves).
+    fn split_with(log_n: usize, initial_k: usize, ks: &[usize], rates: &[usize]) -> ProverConfig {
+        let levels = ks.len() + 1;
+        assert_eq!(rates.len(), levels);
+        ProverConfig {
+            log_inv_rates: rates.to_vec(),
+            recursive_steps: ks.len(),
+            initial_log_msg_cols: log_n - initial_k,
+            initial_log_num_interleaved: initial_k,
+            initial_k,
+            recursive_log_msg_cols: vec![0; ks.len()],
+            recursive_ks: ks.to_vec(),
+            queries: vec![1; levels],
+            grinding_bits: vec![2; levels],
+            fold_grinding_bits: vec![0; levels],
+            claim_batch_grinding_bits: vec![1; levels],
+            consistency_batch_grinding_bits: vec![1; levels],
+            // Read by the ladder of the earlier runs only: a pinned ladder has no binding samples.
+            ood_samples: vec![2; levels],
+            merkle_hash: HashKind::Blake3,
+            stratified: vec![],
+        }
+    }
+
+    /// The shapes of the tests of the pinned order, `(log_n, fold rounds of
+    /// level 0, fold rounds of the later levels, rates)`: four levels; two
+    /// levels; a level with one fold round in the middle; one at both ends.
+    const PINNED_SHAPES: [(usize, usize, &[usize], &[usize]); 4] = [
+        (14, 3, &[2, 2, 2], &[1, 2, 2, 3]),
+        (12, 3, &[2], &[1, 2]),
+        (13, 3, &[1, 2], &[1, 2, 3]),
+        (12, 1, &[2, 1], &[1, 2, 3]),
+    ];
+
+    /// Per-level `(k, c)` of a shape of [`PINNED_SHAPES`].
+    fn shapes_of(shape: usize) -> Vec<(usize, usize)> {
+        let (log_n, k0, ks, _) = PINNED_SHAPES[shape];
+        let mut out = vec![(k0, log_n - k0)];
+        for &k in ks {
+            let c = out.last().expect("nonempty").1;
+            out.push((k, c - k));
+        }
+        out
+    }
+
+    /// The pinned ladder on a shape of [`PINNED_SHAPES`], with its grinding
+    /// cut down, so that a test does not spend its time on proofs of work.
+    /// The analysis of the ladder no longer applies to it; the protocol
+    /// runs. Its proofs of work are in bits.
+    fn pinned_small_ladder(shape: usize) -> (BeepConfig, usize) {
+        let (log_n, k0, ks, rates) = PINNED_SHAPES[shape];
+        let split = split_with(log_n, k0, ks, rates);
+        let mut beep = beep_ladder(&split, log_n, rates, &vec![0.02; rates.len()]).expect("ladder");
+        assert!(beep.pinned);
+        assert_eq!(beep.prover.recursive_ks, ks);
+        assert_eq!(beep.prover.ood_samples, vec![0; rates.len()]);
+        for bits in [
+            &mut beep.prover.fold_grinding_bits,
+            &mut beep.prover.consistency_batch_grinding_bits,
+        ] {
+            bits.iter_mut().for_each(|b| *b = (*b).min(3));
+        }
+        beep.verifier.fold_grinding_bits = beep.prover.fold_grinding_bits.clone();
+        beep.verifier.consistency_batch_grinding_bits =
+            beep.prover.consistency_batch_grinding_bits.clone();
+        beep.sync_bit_grinding();
+        (beep, log_n)
+    }
+
+    /// A proof of every shape verifies; it has the answers of every fold
+    /// round, no binding value, and one nonce per search of the pinned
+    /// order (one per fold round, one per level for the queries, one per
+    /// code switch); and both provers write it.
+    #[test]
+    fn pinned_roundtrip() {
+        for shape in 0..PINNED_SHAPES.len() {
+            let (beep, log_n) = pinned_small_ladder(shape);
+            let fx = fixture_of(beep, log_n);
+            assert!(verifies(&fx, &fx.proof, fx.target), "shape {shape}");
+            let shapes = shapes_of(shape);
+            let levels = shapes.len();
+            assert_eq!(fx.beep.prover.recursive_steps + 1, levels);
+            let rounds: usize = shapes.iter().map(|s| s.0).sum();
+            assert_eq!(fx.proof.rounds.len(), rounds);
+            assert!(fx.beep.samples.iter().all(|&m| m >= 1));
+            let answers: usize = shapes.iter().zip(&fx.beep.samples).map(|(s, &m)| 2 * m * s.0).sum();
+            assert_eq!(fx.proof.answers.len(), answers);
+            assert_eq!(fx.proof.yr.len(), 1usize << shapes[levels - 1].1);
+            assert!(fx.proof.ood_values.is_empty());
+            assert!(fx.proof.claim_batch_grinding_nonces.is_empty());
+            assert_eq!(fx.proof.fold_grinding_nonces.len(), rounds);
+            assert_eq!(fx.proof.grinding_nonces.len(), levels);
+            assert_eq!(fx.proof.consistency_batch_grinding_nonces.len(), levels - 1);
+            assert_eq!(fx.proof.recursive_caps.len(), levels - 1);
+            assert_eq!(fx.proof.openings.len(), levels);
+            let searches = pow_searches(&fx.beep.prover, Ladder::BeepPinned);
+            assert_eq!(
+                (searches.fold.len(), searches.claim.len(), searches.consistency.len(), searches.queries.len()),
+                (rounds, 0, levels - 1, levels)
+            );
+            assert_eq!(fx.beep.pow_grinds(), super::PowGrinds::from_bits(&searches));
+            assert_eq!(fx.beep.expected_pow_hashes(), searches.expected_hashes());
+            assert_eq!(fx.proof.size_bytes(), fx.proof.size_breakdown().total());
+            let parts = fx.proof.level_bytes();
+            let total = fx.proof.size_breakdown();
+            assert_eq!(parts.len(), levels);
+            assert_eq!(parts.iter().map(|l| l.leaves).sum::<usize>(), total.opened_rows);
+            assert_eq!(parts.iter().map(|l| l.paths).sum::<usize>(), total.merkle_paths);
+            assert_eq!(parts.iter().map(|l| l.cap).sum::<usize>(), total.caps);
+            assert_eq!(total.binding_answers, 0);
+            for (li, part) in parts.iter().enumerate() {
+                assert_eq!(part.queries, fx.beep.prover.queries[li]);
+            }
+            let (fast, reference) = prove_both(&fx.beep, log_n);
+            assert_eq!(fast, reference, "shape {shape}: the two provers");
+        }
+    }
+
+    /// The verifier's last equality, `<yr, W_final> = v`, is what ties a proof
+    /// to the basis. An honest proof that is checked against another basis has
+    /// the same transcript (this module does not absorb the basis), so every
+    /// proof of work, path and length check passes and nothing but that
+    /// equality can reject it. The tampering tests do not reach it: a changed
+    /// proof is rejected by a changed challenge first. In both orders.
+    #[test]
+    fn the_final_equality_binds_the_basis() {
+        let check = |fx: &Fixture, what: &str| {
+            let verify_with = |basis: &[F128]| {
+                let mut ch = FsChallenger::new(b"beep-test");
+                verify_beep(
+                    &fx.beep,
+                    &fx.proof,
+                    fx.log_n,
+                    fx.target,
+                    &fx.cap,
+                    |rs, residual_log| {
+                        let out = partial_eval_lsb(basis, rs);
+                        assert_eq!(out.len(), 1usize << residual_log);
+                        out
+                    },
+                    &mut ch,
+                )
+            };
+            assert!(verify_with(&fx.basis), "{what}: the honest basis");
+            for index in [0, fx.basis.len() / 2 + 1, fx.basis.len() - 1] {
+                let mut other = fx.basis.clone();
+                other[index] += F128::ONE;
+                assert!(!verify_with(&other), "{what}: another basis at {index}");
+            }
+        };
+        for shape in 0..PINNED_SHAPES.len() {
+            let (beep, log_n) = pinned_small_ladder(shape);
+            check(&fixture_of(beep, log_n), "the pinned order");
+        }
+        check(&fixture(2), "the order of the earlier runs");
+        check(&fixture(1), "the order of the earlier runs, one binding point");
+    }
+
+    /// Every value of a pinned proof is bound: a change of any answer, round
+    /// message or nonce, of the final message, of an opened row, a path or a
+    /// cap, and a missing or an extra value, are all rejected.
+    #[test]
+    fn pinned_rejects_tampering() {
+        for shape in [0, 3] {
+            let (beep, log_n) = pinned_small_ladder(shape);
+            let fx = fixture_of(beep, log_n);
+            let one = F128::ONE;
+            assert!(verifies(&fx, &fx.proof, fx.target), "shape {shape}");
+            assert!(!verifies(&fx, &fx.proof, fx.target + one), "wrong target");
+            let rejects = |change: &dyn Fn(&mut BeepProof), what: &str| {
+                let mut bad = fx.proof.clone();
+                change(&mut bad);
+                assert!(bad != fx.proof, "shape {shape}, {what}: the proof must change");
+                assert!(!verifies(&fx, &bad, fx.target), "shape {shape}: {what}");
+            };
+            for i in 0..fx.proof.answers.len() {
+                rejects(&|p| p.answers[i] += one, &format!("answer {i}"));
+            }
+            for i in 0..fx.proof.rounds.len() {
+                for part in 0..2 {
+                    rejects(&|p| p.rounds[i][part] += one, &format!("round {i} part {part}"));
+                }
+            }
+            let last = fx.proof.yr.len() - 1;
+            for i in [0, last / 2, last] {
+                rejects(&|p| p.yr[i] += one, &format!("final message {i}"));
+            }
+            for i in 0..fx.proof.fold_grinding_nonces.len() {
+                rejects(&|p| p.fold_grinding_nonces[i] ^= 1, &format!("fold nonce {i}"));
+            }
+            for i in 0..fx.proof.consistency_batch_grinding_nonces.len() {
+                rejects(&|p| p.consistency_batch_grinding_nonces[i] ^= 1, &format!("consistency nonce {i}"));
+            }
+            for i in 0..fx.proof.grinding_nonces.len() {
+                rejects(&|p| p.grinding_nonces[i] ^= 1, &format!("query nonce {i}"));
+            }
+            for li in 0..fx.proof.openings.len() {
+                rejects(&|p| p.openings[li].opened_rows[0][0] += one, &format!("opened row of level {li}"));
+                let row = fx.proof.openings[li].opened_rows.len() - 1;
+                rejects(
+                    &|p| *p.openings[li].opened_rows[row].last_mut().expect("a row") += one,
+                    &format!("last opened row of level {li}"),
+                );
+                if !fx.proof.openings[li].merkle_proof.is_empty() {
+                    rejects(&|p| p.openings[li].merkle_proof[0][0] ^= 1, &format!("path of level {li}"));
+                }
+            }
+            rejects(&|p| p.initial_cap[0][0] ^= 1, "first cap");
+            for i in 0..fx.proof.recursive_caps.len() {
+                rejects(&|p| p.recursive_caps[i][0][0] ^= 1, &format!("cap {i}"));
+            }
+            rejects(&|p| { p.answers.pop(); }, "missing answer");
+            rejects(&|p| p.answers.push(one), "extra answer");
+            rejects(&|p| p.answers.swap(0, 1), "the two answers of a point swapped");
+            rejects(&|p| p.answers.rotate_left(2), "the answers of the points rotated");
+            rejects(&|p| { p.rounds.pop(); }, "missing round");
+            rejects(&|p| p.rounds.push([one, one]), "extra round");
+            rejects(&|p| { p.yr.pop(); }, "short final message");
+            rejects(&|p| p.yr.push(F128::ZERO), "long final message");
+            rejects(&|p| p.ood_values.push(F128::ZERO), "a binding value");
+            rejects(&|p| p.claim_batch_grinding_nonces.push(0), "a claim nonce");
+            rejects(&|p| p.fold_grinding_nonces.push(0), "extra fold nonce");
+            rejects(&|p| { p.fold_grinding_nonces.pop(); }, "missing fold nonce");
+            rejects(&|p| p.consistency_batch_grinding_nonces.push(0), "extra consistency nonce");
+            rejects(&|p| { p.consistency_batch_grinding_nonces.pop(); }, "missing consistency nonce");
+            rejects(&|p| p.grinding_nonces.push(0), "extra query nonce");
+            rejects(&|p| { p.openings.pop(); }, "missing opening");
+            rejects(&|p| { p.recursive_caps.pop(); }, "missing cap");
+        }
+    }
+
+    /// The two orders do not accept each other's proofs: neither with their
+    /// own configurations, nor with the flag of a configuration flipped.
+    #[test]
+    fn the_two_orders_reject_each_other() {
+        let (log_n, k0, ks, rates) = PINNED_SHAPES[0];
+        let split = split_with(log_n, k0, ks, rates);
+        let (pinned, _) = pinned_small_ladder(0);
+        let mut unpinned = beep_ladder_unpinned(&split, log_n, rates, &[0.02; 4])
+            .expect("ladder")
+            .without_first_binding()
+            .expect("no first binding");
+        for bits in [
+            &mut unpinned.prover.fold_grinding_bits,
+            &mut unpinned.prover.claim_batch_grinding_bits,
+            &mut unpinned.prover.consistency_batch_grinding_bits,
+        ] {
+            bits.iter_mut().for_each(|b| *b = (*b).min(3));
+        }
+        unpinned.verifier.fold_grinding_bits = unpinned.prover.fold_grinding_bits.clone();
+        unpinned.verifier.claim_batch_grinding_bits = unpinned.prover.claim_batch_grinding_bits.clone();
+        unpinned.verifier.consistency_batch_grinding_bits =
+            unpinned.prover.consistency_batch_grinding_bits.clone();
+        unpinned.sync_bit_grinding();
+        assert!(pinned.pinned && !unpinned.pinned);
+        let (a, b) = (fixture_of(pinned, log_n), fixture_of(unpinned, log_n));
+        // The same statement and the same first commitment.
+        assert_eq!((a.target, &a.cap), (b.target, &b.cap));
+        assert!(verifies(&a, &a.proof, a.target) && verifies(&b, &b.proof, b.target));
+        assert!(!verifies(&a, &b.proof, a.target), "a proof of the old order under the pinned ladder");
+        assert!(!verifies(&b, &a.proof, b.target), "a pinned proof under the ladder of the old order");
+        let flip = |fx: &Fixture| {
+            let mut beep = fx.beep.clone();
+            beep.pinned = !beep.pinned;
+            Fixture {
+                beep,
+                log_n: fx.log_n,
+                basis: fx.basis.clone(),
+                target: fx.target,
+                cap: fx.cap.clone(),
+                proof: fx.proof.clone(),
+            }
+        };
+        let (a_flipped, b_flipped) = (flip(&a), flip(&b));
+        assert!(!verifies(&a_flipped, &a.proof, a.target), "a pinned proof, its ladder read in the old order");
+        assert!(!verifies(&b_flipped, &b.proof, b.target), "a proof of the old order, its ladder read as pinned");
+        // A pinned ladder needs points in every fold round (their answers are the pin): the verifier
+        // refuses a configuration without them, whatever the proof.
+        let mut no_points = flip(&a);
+        no_points.beep.pinned = true;
+        no_points.beep.samples[1] = 0;
+        assert!(!verifies(&no_points, &a.proof, a.target), "a pinned ladder with a level without points");
+        // The pinned proof is the shorter one: no binding values of the later levels and no claim nonces.
+        assert!(a.proof.ood_values.is_empty() && !b.proof.ood_values.is_empty());
+        assert!(a.proof.claim_batch_grinding_nonces.is_empty() && !b.proof.claim_batch_grinding_nonces.is_empty());
+    }
+
+    /// A transcript that records the operations made on it, on top of a
+    /// real one, for [`pinned_transcript_order`].
+    struct Tape {
+        inner: FsChallenger,
+        ops: Vec<String>,
+    }
+
+    impl Tape {
+        fn new(domain: &[u8]) -> Self {
+            Self {
+                inner: FsChallenger::new(domain),
+                ops: Vec::new(),
+            }
+        }
+    }
+
+    impl Challenger for Tape {
+        fn supports_fused_pow_squeeze(&self) -> bool {
+            self.inner.supports_fused_pow_squeeze()
+        }
+        fn observe_label(&mut self, label: &[u8]) {
+            self.ops.push(format!("label {}", String::from_utf8_lossy(label)));
+            self.inner.observe_label(label);
+        }
+        fn observe_f128(&mut self, value: F128) {
+            self.ops.push("observe scalar".into());
+            self.inner.observe_f128(value);
+        }
+        fn observe_f128_slice(&mut self, values: &[F128]) {
+            self.ops.push(format!("observe {}", values.len()));
+            self.inner.observe_f128_slice(values);
+        }
+        fn observe_bytes(&mut self, bytes: &[u8]) {
+            self.ops.push("observe bytes".into());
+            self.inner.observe_bytes(bytes);
+        }
+        fn sample_f128(&mut self) -> F128 {
+            self.ops.push("sample scalar".into());
+            self.inner.sample_f128()
+        }
+        fn sample_f128_vec(&mut self, n: usize) -> Vec<F128> {
+            self.ops.push(format!("sample {n}"));
+            self.inner.sample_f128_vec(n)
+        }
+        fn grind_pow(&mut self, bits: u32) -> u64 {
+            self.ops.push("pow".into());
+            self.inner.grind_pow(bits)
+        }
+        fn verify_pow(&mut self, nonce: u64, bits: u32) -> bool {
+            self.ops.push("pow".into());
+            self.inner.verify_pow(nonce, bits)
+        }
+        fn grind_pow_and_sample_f128(&mut self, bits: u32) -> (u64, F128) {
+            self.ops.push("pow, sample scalar".into());
+            self.inner.grind_pow_and_sample_f128(bits)
+        }
+        fn verify_pow_and_sample_f128(&mut self, nonce: u64, bits: u32) -> Option<F128> {
+            self.ops.push("pow, sample scalar".into());
+            self.inner.verify_pow_and_sample_f128(nonce, bits)
+        }
+        fn grind_pow_below_and_sample_f128(&mut self, target: u64) -> (u64, F128) {
+            self.ops.push("pow below, sample scalar".into());
+            self.inner.grind_pow_below_and_sample_f128(target)
+        }
+        fn verify_pow_below_and_sample_f128(&mut self, nonce: u64, target: u64) -> Option<F128> {
+            self.ops.push("pow below, sample scalar".into());
+            self.inner.verify_pow_below_and_sample_f128(nonce, target)
+        }
+        fn grind_pow_and_sample_f128_vec(&mut self, bits: u32, n: usize) -> (u64, Vec<F128>) {
+            self.ops.push(format!("pow, sample {n}"));
+            self.inner.grind_pow_and_sample_f128_vec(bits, n)
+        }
+        fn verify_pow_and_sample_f128_vec(&mut self, nonce: u64, bits: u32, n: usize) -> Option<Vec<F128>> {
+            self.ops.push(format!("pow, sample {n}"));
+            self.inner.verify_pow_and_sample_f128_vec(nonce, bits, n)
+        }
+        fn fork_from_seed(&self, seed: [F128; 2], label: &'static [u8]) -> Self {
+            Self {
+                inner: self.inner.fork_from_seed(seed, label),
+                ops: Vec::new(),
+            }
+        }
+        fn hash_kind(&self) -> HashKind {
+            self.inner.hash_kind()
+        }
+    }
+
+    /// The transcript of the pinned order, operation by operation, as the
+    /// module docs state it: the two provers and the verifier make exactly
+    /// these calls. In particular the coefficients of a round are squeezed
+    /// after the answers of the next round are observed, the points of the
+    /// first round of a level right after its cap, and the queries of a code
+    /// switch after both.
+    #[test]
+    fn pinned_transcript_order() {
+        for shape in 0..PINNED_SHAPES.len() {
+            let (beep, log_n) = pinned_small_ladder(shape);
+            let shapes = shapes_of(shape);
+            let (m, q) = (&beep.samples, &beep.prover.queries);
+            let mut expected: Vec<String> = vec![
+                "label flock-ligerito-beep-pinned-f128-v1".into(),
+                "observe scalar".into(), // the target
+                "observe bytes".into(),  // cap_0
+                format!("sample {}", m[0] * (shapes[0].0 - 1 + shapes[0].1)), // z_0
+                format!("observe {}", 2 * m[0]), // b_0
+            ];
+            for (li, &(k, c)) in shapes.iter().enumerate() {
+                for j in 0..k {
+                    let dim = k - j - 1 + c;
+                    expected.push("observe 2".into()); // h_j
+                    expected.push("pow, sample 1".into()); // r_j
+                    if j + 1 < k {
+                        expected.push(format!("sample {}", m[li] * (dim - 1))); // z_{j+1}
+                        expected.push(format!("observe {}", 2 * m[li])); // b_{j+1}
+                        expected.push(format!("sample {}", m[li])); // ζ_j
+                    }
+                }
+                if li + 1 == shapes.len() {
+                    expected.push(format!("observe {}", 1usize << c)); // yr
+                    expected.push(format!("sample {}", m[li])); // ζ of the last round
+                    expected.push(format!("pow, sample {}", q[li])); // the queries
+                } else {
+                    let (k_next, c_next) = shapes[li + 1];
+                    expected.push("observe bytes".into()); // cap'
+                    expected.push(format!("sample {}", m[li + 1] * (k_next - 1 + c_next))); // z'_0
+                    expected.push(format!("observe {}", 2 * m[li + 1])); // b'_0
+                    expected.push(format!("sample {}", m[li])); // ζ of the last round
+                    expected.push(format!("pow, sample {}", q[li])); // the queries
+                    expected.push(format!("pow, sample {}", ceil_log2(q[li]) + 1)); // α and β
+                }
+            }
+
+            let initial_k = beep.prover.initial_k;
+            let mut rng = RandomChallenger::new(0xBEE9_0004 + shape as u64);
+            let witness = random_vec(&mut rng, 1 << log_n);
+            let basis = random_vec(&mut rng, 1 << log_n);
+            let target = witness
+                .iter()
+                .zip(&basis)
+                .fold(F128::ZERO, |acc, (&a, &b)| acc + a * b);
+            let rate = beep.prover.log_inv_rates[0];
+            let ntt = AdditiveNttF128::standard(log_n - initial_k + rate);
+            let l0 = ligero_commit(&witness, log_n - initial_k, initial_k, rate, &ntt, HashKind::Blake3);
+            let cap = l0.cap(beep.prover.level_zero_cap_depth()).to_vec();
+            let mut proofs = Vec::new();
+            for fast in [true, false] {
+                let mut tape = Tape::new(b"beep-tape");
+                let proof = super::prove_beep_impl(
+                    &beep,
+                    witness.clone(),
+                    basis.clone(),
+                    target,
+                    &l0.mat,
+                    &l0.tree,
+                    &mut tape,
+                    fast,
+                )
+                .0;
+                assert_eq!(tape.ops, expected, "shape {shape}: the prover (fast: {fast})");
+                proofs.push(proof);
+            }
+            assert_eq!(proofs[0], proofs[1], "shape {shape}");
+            let mut tape = Tape::new(b"beep-tape");
+            let ok = verify_beep(
+                &beep,
+                &proofs[0],
+                log_n,
+                target,
+                &cap,
+                |rs, residual_log| {
+                    let out = partial_eval_lsb(&basis, rs);
+                    assert_eq!(out.len(), 1usize << residual_log);
+                    out
+                },
+                &mut tape,
+            );
+            assert!(ok, "shape {shape}");
+            assert_eq!(tape.ops, expected, "shape {shape}: the verifier");
+        }
+    }
+
+    /// The fast rounds of the pinned order write the proof of its reference
+    /// rounds, byte for byte, on ladders of the comparison, with proofs of
+    /// work in bits and against thresholds.
+    #[test]
+    fn pinned_fast_rounds_match_reference() {
+        for (log_n, k0, rates, eta) in [
+            (16usize, 6usize, vec![1usize, 6], 0.001),
+            (17, 6, vec![1, 5], 0.02),
+            (20, 6, vec![1, 3, 6], 0.001),
+        ] {
+            let split = prover_config_for(log_n, k0, LigeritoProfile::Fast).expect("split");
+            let beep = beep_ladder(&split, log_n, &rates, &vec![eta; rates.len()]).expect("ladder");
+            assert!(beep.pinned);
+            let (fast, reference) = prove_both(&beep, log_n);
+            assert_eq!(fast, reference, "2^{log_n} words at eta = {eta}");
+            let (fast, reference) = prove_both(&beep.with_exact_grinding(), log_n);
+            assert_eq!(fast, reference, "2^{log_n} words at eta = {eta}, thresholds");
+            // A pinned ladder has no binding sample to drop.
+            let nb = beep.without_first_binding().expect("no first binding");
+            assert_eq!(nb.prover.ood_samples, beep.prover.ood_samples);
+            assert_eq!(nb.levels, beep.levels);
+            assert!(beep.with_fold_grinding(&vec![0; rates.len()]).is_err());
+        }
+    }
+
+    /// The selection of the pinned order on Flock's shapes: every level
+    /// reaches the target; the points pay for the exceptional challenges and
+    /// for the pairs of the lists, at the least threshold, and one point
+    /// fewer does not reach the target at that threshold; the fold squeeze is
+    /// `(t + 2) / |F|` with the least grinding; no squeeze that batches claims
+    /// is ground; the squeeze of a code switch is `(⌈log2 Q⌉ + 1) / |F|`; and
+    /// no proof of work is longer than in the order of the earlier runs.
+    #[test]
+    fn pinned_ladders_reach_the_target() {
+        for (log_n, initial_k, rates) in [
+            (20usize, 6usize, &[1usize, 3, 5][..]),
+            (20, 6, &[1, 3, 6]),
+            (22, 5, &[1, 3, 5, 7]),
+            (24, 6, &[1, 3, 5, 7]),
+            (25, 6, &[1, 3, 5, 7]),
+        ] {
+            let split = prover_config_for(log_n, initial_k, LigeritoProfile::Fast).expect("split");
+            for eta in [0.02, 0.005, 0.001] {
+                let etas = vec![eta; rates.len()];
+                let beep = beep_ladder(&split, log_n, rates, &etas)
+                    .unwrap_or_else(|e| panic!("log_n {log_n}, eta {eta}: {e}"));
+                let old = beep_ladder_unpinned(&split, log_n, rates, &etas)
+                    .expect("the ladder of the earlier runs")
+                    .without_first_binding()
+                    .expect("no first binding");
+                assert!(beep.pinned && !old.pinned);
+                assert!(beep.min_bits() >= TARGET_BITS, "log_n {log_n}, eta {eta}");
+                assert_eq!(beep.prover.ood_samples, vec![0; rates.len()]);
+                assert_eq!(beep.verifier.ood_samples, beep.prover.ood_samples);
+                assert_eq!(beep.prover.claim_batch_grinding_bits, vec![0; rates.len()]);
+                assert_eq!(beep.prover.queries, old.prover.queries);
+                assert_eq!(beep.prover.grinding_bits, old.prover.grinding_bits);
+                assert_eq!(beep.prover.recursive_ks, old.prover.recursive_ks);
+                let last = beep.levels.len() - 1;
+                for (li, lv) in beep.levels.iter().enumerate() {
+                    let before = &old.levels[li];
+                    assert_eq!(
+                        (lv.agreement, lv.line_bound, lv.list_size, lv.max_variables, lv.queries),
+                        (before.agreement, before.line_bound, before.list_size, before.max_variables, before.queries),
+                        "level {li}"
+                    );
+                    assert!(lv.samples >= 1 && lv.samples <= MAX_SAMPLES);
+                    assert_eq!(beep.samples[li], lv.samples);
+                    assert!(lv.threshold > lv.line_bound, "level {li}");
+                    let previous = if li > 0 { list_pairs(beep.levels[li - 1].list_size) } else { 0 };
+                    assert_eq!(lv.pairs, list_pairs(lv.list_size) + previous, "level {li}");
+                    assert_eq!(lv.points_numerator, 1);
+                    let t = u128::from(lv.threshold);
+                    assert_eq!(
+                        least_threshold_pinned(
+                            lv.list_size,
+                            lv.pairs,
+                            lv.max_variables,
+                            lv.samples,
+                            lv.line_bound,
+                            TARGET_BITS
+                        ),
+                        Some(t),
+                        "level {li}"
+                    );
+                    assert!(lv.sample_bits >= TARGET_BITS);
+                    assert!(
+                        sample_bits_pinned(lv.list_size, lv.pairs, lv.max_variables, lv.samples - 1, lv.line_bound, t)
+                            < TARGET_BITS,
+                        "level {li}: one point fewer must not reach the target"
+                    );
+                    // The pairs cost bits: never more than the count of exceptional challenges alone
+                    // gives (up to the rounding of the two float formulas).
+                    assert!(
+                        lv.sample_bits
+                            <= sample_bits(lv.list_size, lv.max_variables, lv.samples, lv.line_bound, t) + 1e-9,
+                        "level {li}"
+                    );
+                    assert!(lv.ood_bits >= lv.sample_bits, "level {li}: the binding is a part of the points");
+                    assert_eq!(lv.ood_samples, 0);
+                    // The fold squeeze, with the least whole number of bits.
+                    assert_eq!(lv.fold_numerator, lv.threshold + 2, "level {li}");
+                    let g = lv.fold_grinding_bits;
+                    assert!(lv.fold_numerator < 1u64 << g && lv.fold_numerator >= 1u64 << (g - 1), "level {li}");
+                    assert_eq!(beep.prover.fold_grinding_bits[li], g);
+                    assert!(
+                        g <= before.fold_grinding_bits,
+                        "level {li}: {g} bits against {}",
+                        before.fold_grinding_bits
+                    );
+                    // No squeeze that batches claims is ground.
+                    assert_eq!((lv.claim_numerator, lv.claim_batch_grinding_bits), (0, 0));
+                    assert_eq!(lv.claim_batch_bits, 128.0);
+                    // α and β.
+                    let g = lv.consistency_batch_grinding_bits;
+                    assert_eq!(beep.prover.consistency_batch_grinding_bits[li], g);
+                    if li < last {
+                        let num = ceil_log2(lv.queries).max(1) as u64 + 1;
+                        assert_eq!(lv.consistency_numerator, num, "level {li}");
+                        assert!(num < 1u64 << g && num >= 1u64 << (g - 1), "level {li}: {num} against 2^{g}");
+                        assert!(g <= before.consistency_batch_grinding_bits, "level {li}");
+                    } else {
+                        assert_eq!((lv.consistency_numerator, g), (0, 0), "the last level batches nothing");
+                    }
+                }
+                assert_eq!(
+                    beep.expected_pow_hashes(),
+                    pow_searches(&beep.prover, Ladder::BeepPinned).expected_hashes()
+                );
+                assert!(beep.expected_pow_hashes() <= old.expected_pow_hashes(), "log_n {log_n}, eta {eta}");
+                let (exact, old_exact) = (beep.with_exact_grinding(), old.with_exact_grinding());
+                assert!(
+                    exact.expected_pow_hashes() < old_exact.expected_pow_hashes(),
+                    "log_n {log_n}, eta {eta}"
+                );
+            }
+        }
+
+        // The first level of 2^20 words by hand. n = 2^15, 2^6 rows and c = 14: messages of mu = 19
+        // variables. At eta = 0.001: s = ⌈(√(1/2) + 0.001) n⌉ = 23204, N = n − s + 1 = 9565,
+        // L = ⌊1 / (0.002 √(1/2))⌋ = 707 and C(707, 2) = 249571 pairs. With m = 5 points the least
+        // threshold is N + 1 = 9566 (the exact recheck is `scripts/beep_params.py --check`), so the fold
+        // squeeze is 9568 / |F|: 14 bits. At eta = 0.02: s = 23826, N = 8943, L = 35, 595 pairs, m = 4,
+        // t = 9012, and 9014 / |F|.
+        let split = prover_config_for(20, 6, LigeritoProfile::Fast).expect("split");
+        for (eta, agreement, line_bound, list, pairs, m, t) in [
+            (0.001, 23_204u64, 9_565u64, 707u64, 249_571u64, 5usize, 9_566u64),
+            (0.02, 23_826, 8_943, 35, 595, 4, 9_012),
+        ] {
+            let beep = beep_ladder(&split, 20, &[1, 3, 5], &[eta; 3]).expect("ladder");
+            let lv = &beep.levels[0];
+            assert_eq!(
+                (lv.agreement, lv.line_bound, lv.list_size, lv.max_variables, lv.pairs),
+                (agreement, line_bound, list, 19, pairs),
+                "eta {eta}"
+            );
+            assert_eq!(
+                (lv.samples, lv.threshold, lv.fold_numerator, lv.fold_grinding_bits),
+                (m, t, t + 2, 14),
+                "eta {eta}"
+            );
+            // The error of the points from its two terms, in floats: (|F| L)^3 / (t (t − 1) (t − N)) + pairs,
+            // times (19 / |F|)^m.
+            let (tf, nf, lf) = (t as f64, line_bound as f64, list as f64);
+            let exceptional = (3.0 * (128.0 + lf.log2()) - tf.log2() - (tf - 1.0).log2() - (tf - nf).log2()).exp2();
+            let bits = m as f64 * (128.0 - 19f64.log2()) - (exceptional + pairs as f64).log2();
+            assert!((lv.sample_bits - bits).abs() < 1e-6, "eta {eta}: {} against {bits}", lv.sample_bits);
+            assert!((128.0..258.0).contains(&bits), "eta {eta}: {bits}");
+        }
+    }
+
+    /// The thresholds of `with_exact_grinding` on a pinned ladder are the
+    /// largest ones that keep the fold squeeze and the squeeze of a code
+    /// switch below `2^-128`; no other squeeze is ground but the queries;
+    /// the proofs under them verify, and both provers write them.
+    #[test]
+    fn pinned_exact_grinding() {
+        for (log_n, k0, rates, eta) in [
+            (16usize, 6usize, vec![1usize, 6], 0.001),
+            (20, 6, vec![1, 3, 6], 0.02),
+        ] {
+            let split = prover_config_for(log_n, k0, LigeritoProfile::Fast).expect("split");
+            let bits = beep_ladder(&split, log_n, &rates, &vec![eta; rates.len()]).expect("ladder");
+            let exact = bits.with_exact_grinding();
+            assert!(exact.pinned);
+            assert!(exact.min_bits() >= TARGET_BITS, "{}", exact.min_bits());
+            let last = exact.levels.len() - 1;
+            for (li, lv) in exact.levels.iter().enumerate() {
+                assert_eq!(exact.claim[li], Grind::Bits(0), "level {li}: no squeeze that batches claims is ground");
+                let mut pairs = vec![(exact.fold[li], lv.fold_numerator, lv.fold_grinding_bits)];
+                if li < last {
+                    pairs.push((
+                        exact.consistency[li],
+                        lv.consistency_numerator,
+                        lv.consistency_batch_grinding_bits,
+                    ));
+                } else {
+                    assert_eq!(exact.consistency[li], Grind::Bits(0));
+                }
+                for (grind, numerator, grinding_bits) in pairs {
+                    let Grind::Below(target) = grind else {
+                        panic!("level {li}: a threshold is expected")
+                    };
+                    let (m, t) = (u128::from(numerator), u128::from(target));
+                    // The squeeze stays below 2^-128, and no larger threshold does.
+                    assert!(m * t < 1u128 << 64 && m * (t + 1) >= 1u128 << 64);
+                    // The bits cover the numerator, so the threshold never asks for more work.
+                    assert!(m < 1u128 << grinding_bits);
+                    assert!(grind.work() <= (grinding_bits as f64).exp2());
+                    assert!(grind.work() >= numerator as f64);
+                }
+            }
+            assert!(exact.expected_pow_hashes() < bits.expected_pow_hashes());
+            let grinds = exact.pow_grinds();
+            assert!(grinds.claim.is_empty());
+            assert_eq!(grinds.fold.len(), exact.levels.iter().map(|l| l.folds).sum::<usize>());
+            assert_eq!((grinds.consistency.len(), grinds.queries.len()), (last, last + 1));
+            let (fast, reference) = prove_both(&exact, log_n);
+            assert_eq!(fast, reference, "2^{log_n} words, thresholds");
+            assert_eq!(
+                (
+                    fast.fold_grinding_nonces.len(),
+                    fast.claim_batch_grinding_nonces.len(),
+                    fast.consistency_batch_grinding_nonces.len(),
+                    fast.grinding_nonces.len()
+                ),
+                (grinds.fold.len(), 0, grinds.consistency.len(), grinds.queries.len())
+            );
+            let (fast_bits, _) = prove_both(&bits, log_n);
+            assert_eq!(fast.size_bytes(), fast_bits.size_bytes());
+            assert_ne!(fast, fast_bits);
+        }
+        // On a small ladder: a proof verifies under its own grinding and not under the other.
+        let (beep, log_n) = pinned_small_ladder(0);
+        let base = fixture_of(beep.clone(), log_n);
+        let fx = fixture_of(beep.with_exact_grinding(), log_n);
+        assert!(verifies(&base, &base.proof, base.target));
+        assert!(verifies(&fx, &fx.proof, fx.target));
+        assert!(!verifies(&base, &fx.proof, fx.target));
+        assert!(!verifies(&fx, &base.proof, base.target));
+    }
+
+    /// The pinned ladders at 100 bits, on the shapes of Flock's `Fast100` and
+    /// `Slim100` configurations: the points are kept at most `2^-101`, so
+    /// that a fold squeeze, `(t + 1 + 2^27) / |F|`, needs no proof of work,
+    /// and neither does the squeeze of a code switch; both provers write the
+    /// same proof, and a proof verifies.
+    #[test]
+    fn pinned_ladders_at_100_bits() {
+        let target_bits = 100.0;
+        for (log_n, k0, profile, rates, eta) in [
+            (16usize, 6usize, LigeritoProfile::Fast100, vec![1usize, 6], 0.001),
+            (20, 6, LigeritoProfile::Fast100, vec![1, 3, 6], 0.02),
+            (22, 5, LigeritoProfile::Slim100, vec![2, 4, 6, 8], 0.001),
+        ] {
+            let split = prover_config_for(log_n, k0, profile).expect("split");
+            let etas = vec![eta; rates.len()];
+            let bits = beep_ladder_at(&split, log_n, &rates, &etas, target_bits)
+                .unwrap_or_else(|e| panic!("log_n {log_n}: {e}"));
+            assert!(bits.pinned);
+            assert_eq!(bits.target_bits, target_bits);
+            assert!(bits.min_bits() >= target_bits, "{}", bits.min_bits());
+            for (li, lv) in bits.levels.iter().enumerate() {
+                assert!(lv.sample_bits >= target_bits + 1.0, "level {li}: {}", lv.sample_bits);
+                assert_eq!(lv.points_numerator, 1 << 27, "level {li}");
+                let t = u128::from(lv.threshold);
+                assert_eq!(
+                    least_threshold_pinned(
+                        lv.list_size,
+                        lv.pairs,
+                        lv.max_variables,
+                        lv.samples,
+                        lv.line_bound,
+                        target_bits + 1.0
+                    ),
+                    Some(t),
+                    "level {li}"
+                );
+                assert_eq!(lv.fold_numerator, lv.threshold + 1 + (1 << 27), "level {li}");
+                assert!(lv.fold_numerator < 1 << 28, "level {li}");
+                assert_eq!(lv.fold_grinding_bits, 0, "level {li}");
+                assert_eq!(lv.consistency_batch_grinding_bits, 0, "level {li}");
+                assert_eq!(lv.claim_batch_grinding_bits, 0, "level {li}");
+            }
+            let exact = bits.with_exact_grinding();
+            assert!(exact.min_bits() >= target_bits, "{}", exact.min_bits());
+            // Nothing is ground but the queries.
+            let grinds = exact.pow_grinds();
+            assert!(grinds.claim.is_empty());
+            assert!(grinds.fold.iter().chain(&grinds.consistency).all(|&g| g == Grind::Bits(0)));
+            let (fast, reference) = prove_both(&exact, log_n);
+            assert_eq!(fast, reference, "2^{log_n} words at 100 bits");
+        }
+
+        // A proof of the ladder for 2^16 words verifies, and a tampered one does not.
+        let log_n = 16;
+        let split = prover_config_for(log_n, 6, LigeritoProfile::Fast100).expect("split");
+        let beep = beep_ladder_at(&split, log_n, &[1, 6], &[0.001; 2], target_bits)
+            .expect("ladder")
+            .with_exact_grinding();
+        let fx = fixture_of(beep, log_n);
+        assert!(verifies(&fx, &fx.proof, fx.target));
+        let mut bad = fx.proof.clone();
+        bad.answers.swap(0, 1);
+        assert!(!verifies(&fx, &bad, fx.target));
+    }
+
+    /// Proofs of the ladders of the old order have the fingerprints (BLAKE3
+    /// of the bincode encoding) that the code of the commit `1be1706` gives,
+    /// from both provers: the BEEP ladder of the earlier runs with and
+    /// without its first binding sample, in bits and with thresholds, with no
+    /// points (the timing control), at 100 bits, and the four ladders with no
+    /// points under mutual correlated agreement. The fingerprints were
+    /// printed by this test in a copy of that commit (November 24, 2026).
+    #[test]
+    fn old_order_fingerprints() {
+        const EXPECTED: [(&str, usize, &str); 37] = [
+            ("small-ood0", 150568, "c2ab83544361f6b92202382cf3097259fa71d13b3b1683a239995cba25237533"),
+            ("small-ood1", 150664, "f3a056e6ab5c6abf5369b91796720f9e3332ebbc1e66f42e40f24e339139e94a"),
+            ("small-ood2", 150728, "0fad202174073a12b3321d7a35852fb466df6007d5456d958b4326db48af5f55"),
+            ("m16-128-beepold-0.02", 320872, "c709fcceb5b4f5415de7f1fe04d87d01c2c6376afdaa4bb2798ee2218f34fd3f"),
+            ("m16-128-beepbits-0.02", 320848, "0ec87db4f9105114523153c2f6bde2fc7af54bc6e76feab093acec00662519e4"),
+            ("m16-128-beep-0.02", 320848, "173047706cdb5ff7f4ebcfc40a53bc936a309aa8bcf6391c62319589a463677f"),
+            ("m16-128-control-0.02", 319248, "e24806dec1a52910fcca2ec7a1364689b2138615252db994bcbee70a2fa9e7be"),
+            ("m16-100-beep-0.02", 287488, "0b4213f235e071d7d8768fe43ec659508422144b913c4f847c1d65f23661a107"),
+            ("m16-128-beepold-0.001", 297392, "1231040fddd6ca397bce97f644ef0371b7cd84bf6e17f8afa8fb48e3f19437e7"),
+            ("m16-128-beepbits-0.001", 297368, "d45f676126a0d2d616401ff17af9cc7e9153787672b058b4fe223d157183aedf"),
+            ("m16-128-beep-0.001", 297368, "634bdfa821a6eef645915071e3098fe0ef078b737579eb5c922dd0b1491c3bc5"),
+            ("m16-128-control-0.001", 295768, "9fa174cb7e703e71fe2767a4dc61ff84bece171ea0c8e08da6e5a06ac13faaa7"),
+            ("m16-100-beep-0.001", 266328, "90387c42ad3de98c326c1c2e04cbe9064ee5ae8b7c2c9dda853661ace9824d87"),
+            ("m16-100-mca-0.02", 286232, "e2a6c05db0f4de63cce8650a158b9b9674e3e97f669f8bb2f65941e9914387b9"),
+            ("m16-100-mcanf-0.02", 286208, "a8be94e1ba290dc22c37026efbd816d47e5244890f214e663b234f7c606220d3"),
+            ("m16-100-mcanf-bits-0.02", 286208, "af80d4c8b6e11cea05e71b40bc98c94d25a0989007319fa760a158de05b4d830"),
+            ("m16-100-dktb-0.02", 286232, "eeefa6b112b40cc19761fb9184f9e6ace776484a509bd7e5b8a1db105cb52d42"),
+            ("m16-100-dkt-0.02", 286208, "685b0bed3651e06bbdaca73be319a6fc4d16a1092dda214010aba149463b5dcb"),
+            ("m16-100-dktb-0.002", 266592, "9386e4ad41c273c6b8252ddf5ae9d327aa15c2838665695c49f949e5d68764ae"),
+            ("m16-100-dkt-0.002", 266568, "24ca73cb9b862d5307edf9a20edb6d6125ce84aad03a7497621ddbb083969f7d"),
+            ("m20-128-beepold-0.02", 385568, "a6660090c57eff77c6719707d4f33e2fe4e59f7bcdd3c2c7e5966c31c431967d"),
+            ("m20-128-beepbits-0.02", 385544, "fabf8e0e34772ad4577fbbfdb51eaec69f63f78a5595ab477815fa32b912e097"),
+            ("m20-128-beep-0.02", 385544, "fc17058e143f4361843ed827e6ed4515565ddb77e8d086e3f7ed4c97b981232a"),
+            ("m20-128-control-0.02", 383752, "c369bee7dbee5ed7ad450abfe3166384c9291e7c468f7746b2c34f3df286194a"),
+            ("m20-100-beep-0.02", 345872, "ef355aaea9918f3c1706cfce55cac535fbc8143e92c3eb99d6ec35c580623d0b"),
+            ("m20-128-beepold-0.001", 358224, "0cfd48529688f744ff911a7bc06606b0562c95f242172165dd0d7fc19d6e500d"),
+            ("m20-128-beepbits-0.001", 358200, "360f2a8b301fb907e2dd1867a91865a1a3ccb54c21e22ab94b6ddc1260eb312e"),
+            ("m20-128-beep-0.001", 358200, "bf6b9aa5330c73f0b5aaf846cc6ae6068d0fc57cd1aaf826857db0cf23bd6164"),
+            ("m20-128-control-0.001", 355960, "48b0f9f5c18f765ca5897fced64812eda4dc19f4764d641254bcd70ac757eeb4"),
+            ("m20-100-beep-0.001", 321112, "41ec5e02ce998468ce0d0797a2399d1409d59a492360b470284a66d7e3f00afd"),
+            ("m20-100-mca-0.02", 344104, "d15133967bd01698b92449eeb984d52c2fcbc2b7d35a9f359cba7268ab675dd6"),
+            ("m20-100-mcanf-0.02", 344080, "7b9f23991764f49e63de4127076c8ebe1ebb46a8da61cf6123093d2051fef94c"),
+            ("m20-100-mcanf-bits-0.02", 344080, "6cfc3bb0ca94ba58af29683b40230691cde11778eac5c9a64fedb0aa8e517f6c"),
+            ("m20-100-dktb-0.02", 344104, "886ab5f99232d4d81b060facde95cd17e94f28fa9c699261816720acddcd874c"),
+            ("m20-100-dkt-0.02", 344080, "ed842f32f7987e66d32c4e46609c375697b6a3655a7358455bbf14b818bc1360"),
+            ("m20-100-dktb-0.002", 321120, "b9ef58a9a7fad25da3e1bf71f71248b6e92805b2534b8a9850663b790b80ec43"),
+            ("m20-100-dkt-0.002", 321096, "0fd4ad6ef22993ca02ec2e2cd22628f7abbddc00e1ec55a008b252a14bf0cd5a"),
+        ];
+        let mut found: Vec<(String, usize, String)> = Vec::new();
+        let mut fingerprint = |beep: &BeepConfig, log_n: usize, tag: &str| {
+            assert!(!beep.pinned, "{tag}");
+            let initial_k = beep.prover.initial_k;
+            let mut rng = RandomChallenger::new(0xBEE9_0F00 + log_n as u64);
+            let witness = random_vec(&mut rng, 1 << log_n);
+            let basis = random_vec(&mut rng, 1 << log_n);
+            let target = witness
+                .iter()
+                .zip(&basis)
+                .fold(F128::ZERO, |acc, (&a, &b)| acc + a * b);
+            let rate = beep.prover.log_inv_rates[0];
+            let ntt = AdditiveNttF128::standard(log_n - initial_k + rate);
+            let l0 = ligero_commit(&witness, log_n - initial_k, initial_k, rate, &ntt, beep.prover.merkle_hash);
+            let mut prints = Vec::new();
+            for fast in [true, false] {
+                let mut ch = FsChallenger::new(b"beep-fingerprint");
+                let proof = super::prove_beep_impl(
+                    beep,
+                    witness.clone(),
+                    basis.clone(),
+                    target,
+                    &l0.mat,
+                    &l0.tree,
+                    &mut ch,
+                    fast,
+                )
+                .0;
+                let bytes = bincode::serialize(&proof).expect("bincode");
+                prints.push((bytes.len(), blake3::hash(&bytes).to_hex().to_string()));
+            }
+            assert_eq!(prints[0], prints[1], "{tag}: the two provers");
+            found.push((tag.to_string(), prints[0].0, prints[0].1.clone()));
+        };
+        for ood in [0, 1, 2] {
+            let (beep, log_n) = small_ladder(ood);
+            fingerprint(&beep, log_n, &format!("small-ood{ood}"));
+        }
+        for (log_n, rates) in [(16usize, vec![1usize, 3]), (20, vec![1, 3, 5])] {
+            let split = prover_config_for(log_n, 6, LigeritoProfile::Fast).expect("split");
+            let split100 = prover_config_for(log_n, 6, LigeritoProfile::Fast100).expect("split");
+            for eta in [0.02, 0.001] {
+                let etas = vec![eta; rates.len()];
+                let with = beep_ladder_unpinned_at(&split, log_n, &rates, &etas, TARGET_BITS).expect("ladder");
+                fingerprint(&with, log_n, &format!("m{log_n}-128-beepold-{eta}"));
+                let nf = with.without_first_binding().expect("no first binding");
+                fingerprint(&nf, log_n, &format!("m{log_n}-128-beepbits-{eta}"));
+                let exact = nf.with_exact_grinding();
+                fingerprint(&exact, log_n, &format!("m{log_n}-128-beep-{eta}"));
+                let mut control = exact.clone();
+                control.samples.iter_mut().for_each(|m| *m = 0);
+                fingerprint(&control, log_n, &format!("m{log_n}-128-control-{eta}"));
+                let low = beep_ladder_unpinned_at(&split100, log_n, &rates, &etas, 100.0)
+                    .expect("ladder")
+                    .without_first_binding()
+                    .expect("no first binding")
+                    .with_exact_grinding();
+                fingerprint(&low, log_n, &format!("m{log_n}-100-beep-{eta}"));
+            }
+            let etas = vec![0.02; rates.len()];
+            let mca = mca_ladder_at(&split100, log_n, &rates, &etas, 100.0).expect("ladder");
+            fingerprint(&mca.with_exact_grinding(), log_n, &format!("m{log_n}-100-mca-0.02"));
+            let mcanf = mca_ladder_no_first_sample_at(&split100, log_n, &rates, &etas, 100.0).expect("ladder");
+            fingerprint(&mcanf.with_exact_grinding(), log_n, &format!("m{log_n}-100-mcanf-0.02"));
+            fingerprint(&mcanf, log_n, &format!("m{log_n}-100-mcanf-bits-0.02"));
+            for eta in [0.02, 0.002] {
+                let etas = vec![eta; rates.len()];
+                let dkt = mca_dkt_ladder_at(&split100, log_n, &rates, &etas, 100.0).expect("ladder");
+                fingerprint(&dkt.with_exact_grinding(), log_n, &format!("m{log_n}-100-dktb-{eta}"));
+                let dktnf =
+                    mca_dkt_ladder_no_first_sample_at(&split100, log_n, &rates, &etas, 100.0).expect("ladder");
+                fingerprint(&dktnf.with_exact_grinding(), log_n, &format!("m{log_n}-100-dkt-{eta}"));
+            }
+        }
+        assert_eq!(found.len(), EXPECTED.len());
+        for ((tag, size, digest), (want_tag, want_size, want_digest)) in found.iter().zip(EXPECTED) {
+            assert_eq!(
+                (tag.as_str(), *size, digest.as_str()),
+                (want_tag, want_size, want_digest),
+                "the proof of {tag} changed"
+            );
+        }
     }
 }

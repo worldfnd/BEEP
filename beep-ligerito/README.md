@@ -8,6 +8,7 @@
 <!-- [AI-revised (claude-opus-5-5), 2026-11-16, at the author's request ("Create a new repository called BEEP ... It should contain ... The BEEP-Ligerito variant we worked on"): this folder is copied, as it was in the repository random-domain-ligerito, into the repository BEEP; changed here: the paths to the gate (now `scripts/bench_gate.py`, a copy of the one in `5-implementation/scripts` of that repository), the `cd` lines of "Reproducing", the paragraph on `5-implementation`, and two rows of the layout (`scripts/bench_gate.py`, `WORKLOG.md`); please review] -->
 <!-- [AI-revised (claude-fable-5-2), 2026-11-16, at the author's request ("Let's write the instantiation and experiment section. I want something minimal that fits in two pages"): the note under the title on what the paper quotes now, the section "The minimal run", four rows of the layout, the variants `mca` and `mcanf` in the table of variants, and the numbers of tests in "Reproducing". The other sections are unchanged: they describe the runs of November 13 to 15 and still use the folder names of the repository random-domain-ligerito (`7-beep-ligerito`, `../typst`); please review] -->
 <!-- [AI-revised (claude-fable-5-2), 2026-11-17, at the author's request ("I want to compare the original Ligerito from Flock and ours. How can I do that?"): the section "Ligerito (Flock) against BEEP-Ligerito in one command" and the row `scripts/compare.py` of the layout; nothing else; please review] -->
+<!-- [AI-revised (claude-fable-5-2), 2026-11-24, at the author's request: BEEP-Ligerito runs the pinned order. New: the section "The pinned order", the sentence on it under the title, the row `scripts/cells_pinned.txt` of the layout. Brought up to date: "What BEEP changes", the rows of `beep.rs` and of `scripts/beep_params.py` in the layout, the table of variants, the numbers of tests in "Reproducing". The sections on the runs of November 13 to 17 are unchanged: their BEEP-Ligerito is the ladder of that time, `beepunpinned-<eta>` today; please review] -->
 
 # 7-beep-ligerito: BEEP-Ligerito on Flock's code
 
@@ -38,11 +39,132 @@ This folder was developed in the repository `random-domain-ligerito`, next to it
 DEEP-Ligerito crate of Notes 3 and 4 of that repository, with its own protocol and accounting, `SPEC.md`). Nothing
 here changes that crate, and the two do not share code.
 
+**Since November 24, 2026** BEEP-Ligerito runs its fold rounds in the "pinned" order: see "The pinned order"
+right below. Every run in this folder was made before that, with the order that the bench now calls
+`beepunpinned-<eta>`, and the bullet above describes that ladder.
+
 **Since November 16, 2026** this folder is `beep-ligerito` of the repository `BEEP`, the paper is
 `../paper/main.typ`, and its section "Instantiation and Experiments" quotes one run only: see "The run at 128
 bits" right below. Everything after the next two sections describes the runs of November 13 to 15, which an
 earlier and longer Experiments section quoted, with the paths of that time (`7-beep-ligerito`,
 `../typst/deep+.typ`, `../typst/scripts/make_tables.py`).
+
+## The pinned order (November 24, 2026)
+
+<!-- [AI-drafted (claude-fable-5-2), 2026-11-24, at the author's request; please review] -->
+
+Since November 24, 2026, BEEP-Ligerito (`beep::beep_ladder`, `beep::beep_ladder_at`, the variant `beep-<eta>` of the
+bench) runs its messages in another order, the "pin variant" of the BEEP reduction. The messages of a fold round
+are the same; what moves is when the verifier draws its coefficients:
+
+```text
+cap_0 | z_0 | b_0 |
+  a round j of a level:      h_j | r_j, z_{j+1} | b_{j+1} | zeta_j |
+  the last round of a level: h | r | cap' | z'_0 | b'_0 | zeta | queries | alpha, beta |
+  the last round of all:     h | r | yr | zeta | queries
+```
+
+(`z`: the `m` points of a round; `b`: their `2m` answers; `h`: the round polynomial; `r`: the fold challenge;
+`zeta`: the `m` coefficients that add the claims of the answers to the sumcheck; `cap'`: the next commitment;
+`z'_0, b'_0`: the points and the answers of the first round of the next level; `alpha`: the coefficients that
+batch the queried positions; `beta`: the one that adds their claim to the sumcheck; `yr`: the final message.)
+
+- **The coefficients of a round are drawn after the answers of the next round.** Until November 23 they came
+  from the same squeeze as the fold challenge.
+- **The points of the first round of a level are drawn right after the commitment of that level**, before the
+  queries of the code switch. They are also what binds the commitment: no level has an out of domain sample of
+  its own any more (the earlier ladder had two on every commitment but the first).
+- **`alpha` and `beta` come from one squeeze** behind one proof of work, and the coefficients `zeta` have none.
+
+**Why.** The answers to a sample "pin" the table: unless two messages of the list have the same answers, at most
+one message of the list is consistent with them. So a squeeze that batches claims is about one candidate, and a
+fold challenge is bad only if it is exceptional for the sample or a root of the difference of two round
+polynomials for that one candidate. The list size leaves every squeeze but the points, where it is multiplied by
+the error of the evader:
+
+| squeeze | the order of the earlier runs | the pinned order |
+|---|---|---|
+| the points of a round | `(\|F\| L)^3 (mu/\|F\|)^m / (t (t-1) (t-N))` | `[(\|F\| L)^3 / (t (t-1) (t-N)) + C(L, 2) + C(L_prev, 2)] (mu/\|F\|)^m` |
+| the fold challenge, with the points of the next round | `(t + 3L)/\|F\|` (with the coefficients) | `(t + 2)/\|F\|` |
+| the coefficients of a round | in the fold squeeze | `1/\|F\|`, no proof of work |
+| the binding of a later commitment | 2 samples, `C(L', 2) (mu/\|F\|)^2`, and their coefficients `(L' + 1)/\|F\|` | by the points of its first round (the term `C(L, 2)` of that level) |
+| the batch of the queried positions | `L' ceil(log2 Q)/\|F\|` | `(ceil(log2 Q) + 1)/\|F\|`, with the next line |
+| the coefficient that adds their claim | `(L' + 1)/\|F\|` | in the squeeze above |
+
+`L'` is the list of the next level, and `L_prev` that of the previous one: the points of the first round of a
+level also pin the folded word of the level before it (no such term at the first level). Below 128 bits the points are kept at most `2^-(lambda+1)`
+and the fold squeeze is `(t + 1 + 2^(127-lambda))/|F|`. The module documentation of `beep.rs` states the errors,
+and `scripts/beep_params.py --check` rechecks every level of a run in exact arithmetic.
+
+**Status of this accounting.** It is ours, and no person has reviewed it. The counting statements behind it (the
+bound on the samples with many exceptional challenges, the number of fold challenges that can flip the state
+for a pinned table) were proved in Lean and tested by exhaustive search on small Reed-Solomon codes on November
+23, 2026, in the author's notes of that day; they are not in `../lean/`. The Lean statements are about words with
+symbols in the field (one row): the ladder uses them for interleaved words with agreement counted in columns, as
+the paper uses its Theorem 3.4 in its Section 4.2, and that case is not in Lean. The round-by-round argument
+around them (the state function through a code switch, the handover from the pin of one sample to the next) is
+written on paper only.
+
+In the paper, since November 24, 2026: Remark `r:pinned_variant` (end of Section 4.2) sketches this order, without
+a full proof. Construction `c:BEEP` and Theorem `t:beep_soundness` are about another order (the round polynomial
+before the sample, since the same day), which this code does not run; `beepunpinned-<eta>` is the order that
+they had until then.
+
+Two independent reviews by AI agents on November 24, 2026 (not by a person): one derived the error of every
+squeeze from the verifier's code and found the numerators of `beep_ladder_at`, no soundness gap and no squeeze
+that is under-counted; the other derived the errors of the paper's remark again and tested the counting and the
+fold claims by exhaustive search (25,300 instances, no violation). What the first one noted is in `WORKLOG.md`
+(phase "BEEP-pinned", "Reviews").
+
+**The code.** `BeepConfig::pinned` says which order a ladder runs, and the two orders have separate rounds,
+provers and verifiers in `beep.rs` (`rounds_fast_pinned`, `rounds_reference_pinned`, `prove_pinned_impl`,
+`verify_pinned_core`; transcript label `flock-ligerito-beep-pinned-f128-v1`). The prover keeps one pass per fold
+round: the pass that folds at `r_j` already knows `z_{j+1}`, and `zeta_j` only enters the claims in factored form.
+The order of the earlier runs is still there, unchanged: `beep_ladder_unpinned_at` builds its ladder, the ladders
+with no points (`mca_ladder_at`, `mca_dkt_ladder_at` and their forms with no first sample) are built from it, and
+the test `old_order_fingerprints` holds the hashes of 37 proofs that the code of the commit `1be1706` writes
+(both provers of that code and of this one write them). In the bench, `beepunpinned-<eta>` is what `beep-<eta>`
+was.
+
+**What it changes, from a smoke run** (one process per size with `variants=beep,beepunpinned`, 2 repetitions, the
+machine in use and on battery: the sizes and the expected hashes below do not depend on that, and no time is
+quoted). Proof sizes in bytes; "fold hashes" are the expected hashes of the proofs of work of the fold challenges
+of one proof, and "all hashes" those of all its proofs of work (the queries take `2^16` per level in both
+orders):
+
+| elements | slack | proof, earlier | proof, pinned | | fold hashes, earlier | pinned | | all hashes, earlier | pinned | |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2^14 | 0.02 | 296696 | 296648 | -48 | 2644 | 1194 | x0.45 | 134420 | 132275 | x0.98 |
+| 2^14 | 0.001 | 274872 | 274824 | -48 | 30936 | 1262 | x0.04 | 176152 | 132343 | x0.75 |
+| 2^16 | 0.02 | 318136 | 318088 | -48 | 6118 | 4668 | x0.76 | 137894 | 135749 | x0.98 |
+| 2^16 | 0.001 | 294840 | 294792 | -48 | 34616 | 4942 | x0.14 | 179832 | 136023 | x0.76 |
+| 2^18 | 0.02 | 358168 | 358072 | -96 | 26276 | 23142 | x0.88 | 224861 | 219767 | x0.98 |
+| 2^18 | 0.001 | 332440 | 332344 | -96 | 84968 | 21366 | x0.25 | 321176 | 217991 | x0.68 |
+| 2^20 | 0.02 | 382424 | 382456 | +32 | 92350 | 82532 | x0.89 | 290935 | 279157 | x0.96 |
+| 2^20 | 0.001 | 355288 | 355192 | -96 | 148922 | 85320 | x0.57 | 385130 | 281945 | x0.73 |
+| 2^22 | 0.02 | 310992 | 310976 | -16 | 606793 | 590550 | x0.97 | 873174 | 852718 | x0.98 |
+| 2^22 | 0.001 | 290064 | 289920 | -144 | 796631 | 667284 | x0.84 | 1143627 | 929452 | x0.81 |
+| 2^24 | 0.02 | 449720 | 449576 | -144 | 1328430 | 1321920 | x1.00 | 1594811 | 1584088 | x0.99 |
+| 2^24 | 0.001 | 417912 | 417768 | -144 | 1634304 | 1502838 | x0.92 | 1981300 | 1765006 | x0.89 |
+| 2^26 (not run) | 0.02 | 491832 | 491768 | -64 | 5345034 | 5317820 | x0.99 | | | |
+| 2^26 (not run) | 0.001 | 456856 | 456664 | -192 | 5890312 | 5623098 | x0.95 | | | |
+
+- Every proof of the run was checked by its verifier. The sizes of the earlier order are those of the run
+  `three-way-dkt-20261117` at every size, to the byte.
+- A pinned proof has no binding values (32 bytes per later commitment) and two nonces fewer per code switch. Where
+  the selection takes one more point per round at a level (the last level for 2^20, 2^22 and 2^26 elements at the
+  slack 0.02, to save one bit of fold grinding), its answers add 32 bytes per round of that level.
+- The proofs of work of the fold challenges fall most where the list was the larger part of `t + 3L`: short codes
+  and the slack 0.001. For long codes `t` is the larger part, and little changes.
+- 2^26 elements were not run (the process needs about 8 GB and the machine had 2 GB unused). Its row is computed:
+  the configurations from the bench with `check`, and the size from the size of the run of November 17 and the
+  difference in answers, binding values and nonces, a rule that gives the measured size at the other six sizes.
+
+**What is not done.** No timed run of the pinned ladder exists: the tables that `../paper/scripts/tables128.py`
+writes are those of the run of November 17, i.e. of the ladder that is `beepunpinned-<eta>` today.
+`scripts/cells_pinned.txt` has the cells of such a run (the 128-bit cells of `scripts/cells_dkt.txt`, with
+`beepunpinned` next to `beep`), and `scripts/compare.py --measure` now measures the pinned ladder, since it runs
+`beep-<eta>`.
 
 ## The run at 128 bits with the bound of DKT26 (November 17, 2026): what the paper quotes now
 
@@ -273,7 +395,7 @@ starts short of memory gives disturbed rows for the largest instances (the first
 |---|---|
 | `flock/` | a pinned copy of Flock (commit `14b78c0`, branch `affine-fold-f128`) with the local changes of `VENDORED.md` |
 | `VENDORED.md`, `beep.patch` | the provenance of the copy, and the local changes as a patch |
-| `flock/crates/flock-core/src/pcs/ligerito/beep.rs` | the BEEP ladder: its parameters (`beep_ladder`, `BeepConfig`), prover (`prove_beep`), verifier (`verify_beep`) and tests; the proofs of work of every ladder (`Grind`, `PowGrinds`); `affine_ladder_at` (the configuration of the affine ladder at a slack per level). Its module documentation states the protocol, the error of every challenge, the proofs of work with a threshold, and how the prover's fold rounds work |
+| `flock/crates/flock-core/src/pcs/ligerito/beep.rs` | the BEEP ladder: its parameters (`beep_ladder`, `BeepConfig`), prover (`prove_beep`), verifier (`verify_beep`) and tests, in the pinned order since November 24, 2026 and in the order of the earlier runs (`beep_ladder_unpinned_at`, and the ladders with no points); the proofs of work of every ladder (`Grind`, `PowGrinds`); `affine_ladder_at` (the configuration of the affine ladder at a slack per level). Its module documentation states the two orders, the error of every challenge, the proofs of work with a threshold, and how the prover's fold rounds work |
 | `flock/crates/flock-core/src/pcs/ligerito/affine_fast.rs` | our prover for Flock's affine ladder on a dense table (`prove_affine_fast`): one pass per fold round, NEON kernels, buffers from Flock's pool, the same proofs as Flock's prover; `without_first_sample`, the affine configuration with no sample on its first commitment; 3 tests |
 | `flock/crates/flock-core/benches/ligerito_three_way.rs` | the bench: the openings on the same witness, basis and commitment, one `RESULT {json}` line per variant. Before it times them, it checks that our affine prover and Flock's write the same proof |
 | `flock/crates/flock-core/benches/support/run_counters.rs` | what a prover run used besides its wall time (CPU time, instructions, cycles, the part on performance cores, context switches), from `proc_pid_rusage` |
@@ -284,7 +406,8 @@ starts short of memory gives disturbed rows for the largest instances (the first
 | `scripts/when_memory_is_free.zsh` | waits for unused memory, then runs a command: for a campaign on a machine that is in use |
 | `scripts/collect.py` | a run's folder → `results.json` (one row per cell and variant, proofs of work at their expected cost) |
 | `scripts/compare.py` | Ligerito (Flock) against BEEP-Ligerito, side by side, from the runs that the paper quotes or from another run; `--measure` runs the cells of some sizes first. See "Ligerito (Flock) against BEEP-Ligerito in one command" |
-| `scripts/beep_params.py` | the exact recheck of every BEEP level of a run and of the fold grinding of its affine ladders, with and without the sample on the first commitment (`--check`), the error of one fold under each analysis (`--print`; the paper's fold tables), the affine ladders with their certificates and their fold grinding without the sample (`--affine-ladder`), and the fold grinding of a BEEP ladder under the error of the affine fold (`--beep-affine-charge`) |
+| `scripts/cells_pinned.txt` | the cells of a timed run of the pinned ladder next to the earlier one and to Ligerito (Flock), at 128 bits (the 128-bit cells of `scripts/cells_dkt.txt` with `beepunpinned`). No such run exists yet |
+| `scripts/beep_params.py` | the exact recheck of every BEEP level of a run, in the accounting of its order (pinned, or that of the earlier runs), and of the fold grinding of its affine ladders, with and without the sample on the first commitment (`--check`), the error of one fold under each analysis (`--print`; the paper's fold tables), the affine ladders with their certificates and their fold grinding without the sample (`--affine-ladder`), and the fold grinding of a BEEP ladder under the error of the affine fold (`--beep-affine-charge`) |
 | `scripts/readme_tables.py` | the tables of this README, from the tables that the paper reads |
 | `affine_certificates/` | the affine ladders that we run: at the slack 0.02 as inputs and outputs of Flock's `affine_fold_params.py` (`*.toml`, `*.txt`), at their least slack as outputs of `beep_params.py --affine-ladder` (`*_least_slack.txt`), the fold grinding of the accounting experiment (`*_beep_affine_charge.txt`), and the cache of the searches (`search_cache.json`) |
 | `scripts/cells_minimal.txt` | the 36 cells of the minimal run: 2^15 to 2^23 elements at 100 and at 128 bits, with and without proofs of work |
@@ -311,14 +434,22 @@ The tables and the numbers of the paper are written by `../typst/scripts/make_ta
 
 ## What BEEP changes
 
+<!-- [AI-revised (claude-fable-5-2), 2026-11-24, at the author's request: the fold round and the four points below say what the pinned order does, next to what the ladder of the runs did; please review] -->
+
 One fold round of `beep.rs`, for a table of `2^dim` words:
 
 1. the verifier samples `m` points of `F^(dim-1)`;
 2. the prover sends the `2m` answers `<f_0, eq(z_i)>`, `<f_1, eq(z_i)>`;
 3. the prover sends the round polynomial of the sumcheck as two elements;
-4. the verifier samples the fold challenge `r` and `m` batching coefficients in one squeeze, behind the fold
-   grinding;
-5. both fold the table and the weight at `r`, and the `m` claims join the claim of the sumcheck.
+4. the verifier samples the fold challenge `r`, behind the fold grinding, and both fold the table and the weight
+   at `r`;
+5. the verifier samples `m` batching coefficients, and the `m` claims join the claim of the sumcheck.
+
+In the pinned order (`beep_ladder`, since November 24, 2026; see "The pinned order" at the top) the points and
+the answers of the NEXT round, steps 1 and 2 of that round, come between steps 4 and 5: the points from the same
+squeeze as `r`, and the coefficients after the answers, with no proof of work. In the order of the runs
+(`beep_ladder_unpinned_at`) steps 4 and 5 are one squeeze. The rest of this section says "the runs" for that
+order: every measurement of this folder was made with it.
 
 The affine round sends five elements and samples three challenges instead, and its folded message grows by one
 coefficient per round; BEEP has no such overflow.
@@ -330,35 +461,43 @@ on the first commitment) is now also a change of the affine variant that we run,
   and a batching coefficient, and then draw the next point, while their bound (two list codewords agree on all
   `p` points with probability at most `C(L, 2) (mu/|F|)^p`) is the error of points that are drawn together. Round
   by round we do not know how to give 128 bits to each of two points drawn one after the other (a threshold
-  argument gives about 120). `beep.rs` draws the `p` points in one squeeze, takes their values, and draws the `p`
-  coefficients in one squeeze behind one proof of work, as in Construction `c:BEEP_codeswitch` of the paper.
+  argument gives about 120). In the runs, `beep.rs` draws the `p` points in one squeeze, takes their values, and
+  draws the `p` coefficients in one squeeze behind one proof of work, as in Construction `c:BEEP_codeswitch` of
+  the paper. The pinned order has no binding points: the `m` points of the first round of a level are drawn in
+  one squeeze right after its commitment, and their answers bind it.
 - **The coefficients that batch the queries of a level are ground for the list of the next code**
   (`L' ceil(log2 Q) / |F|`, the term `kappa'_3` of `t:beep_codeswitch`), since the candidates at that point are
   the codewords near the new commitment. Flock's rule uses the list of the level itself, which is smaller when
-  the rate decreases. This costs one bit of grinding per code switch.
+  the rate decreases. This costs one bit of grinding per code switch. In the pinned order the candidate is the
+  one message that the points pin, and these coefficients are ground for `(ceil(log2 Q) + 1) / |F|`, together
+  with the one that adds their claim to the sumcheck.
 - **No sample on the first commitment** (`BeepConfig::without_first_binding`). Flock's ladders draw one out of
   domain point on the first commitment, and from then on their fold rounds are analyzed for one codeword. In
   `c:BEEP_codeswitch` only the new commitments are sampled, and the errors of `t:beep_soundness` carry the list
   (the terms `2L` and `L`), which the fold squeeze `(t + 3L)/|F|` already pays for. So the sample is not needed,
   and the prover saves an evaluation of the whole message (two passes over the table and its weight). The
-  variant `beepb-<eta>` of the bench keeps the sample.
+  variant `beepb-<eta>` of the bench keeps the sample. In the pinned order no commitment has such a sample.
 - **Proofs of work with a threshold** (`Grind::Below`, `BeepConfig::with_exact_grinding`). A squeeze whose
   challenge is bad with probability at most `M/|F|` needs a proof of work that a nonce passes with probability
   `p` such that `(M/|F|) p < 2^-128`. With `g` leading zero bits, `p = 2^-g` and the prover tries `2^g` hashes,
   up to `2M`. With a threshold `T = floor((2^64 - 1)/M)` on the first eight bytes of the hash, `p = T/2^64` and
   the prover tries about `M` hashes. Flock's transcript already has this search
   (`grind_pow_below_and_sample_f128`), so its code is unchanged. BEEP-Ligerito uses it for the fold squeezes
-  (`M = t + 3L`), the claim batching (`M = L + 2`) and the batching of the queries (`M = L' ceil(log2 Q)`); the
-  queries keep their 16 bits. Flock's two ladders grind in whole bits, as they ship: their proofs of work are
+  (`M = t + 3L`), the claim batching (`M = L + 2`) and the batching of the queries (`M = L' ceil(log2 Q)`) in the
+  runs, and for the fold squeezes (`M = t + 2`) and the squeeze of a code switch (`M = ceil(log2 Q) + 1`) in the
+  pinned order; the queries keep their 16 bits. Flock's two ladders grind in whole bits, as they ship: their proofs of work are
   mostly those of the queries, and a threshold would save them at most 4 % of the opening. The variant
   `beepbits-<eta>` of the bench grinds in whole bits. On Flock's chained transcript (the one that its recursion
   replays in a circuit) a threshold falls back to bits; the bench does not use that transcript.
 
-**Parameters** (`beep_ladder`, and the module documentation of `beep.rs`). A level with block length `n` and rate
+**Parameters** (`beep_ladder_unpinned_at` for the runs, `beep_ladder` for the pinned order, and the module
+documentation of `beep.rs`). A level with block length `n` and rate
 `rho` is analyzed at agreement `s = ceil((sqrt(rho) + eta) n)` with the Johnson list bound
 `L = floor(1/(2 eta sqrt(rho)))`. With `N = n - s + 1`, `m` points and an integer threshold `t >= N + 1`, the
 points have error `(|F| L)^3 (mu/|F|)^m / (t (t-1) (t-N))` and the fold squeeze `(t + 3L)/|F|` (bad fold
-challenges, the sumcheck round, the batching, and the points of the next round, which are drawn right after it).
+challenges, the sumcheck round, the batching, and the points of the next round, which are drawn right after it);
+in the pinned order the points also pay for the pairs of list messages and the fold squeeze is `(t + 2)/|F|`
+(the table of "The pinned order").
 For each `m <= 8` the selection takes the least `t` whose points reach 128 bits with no grinding, then the `m`
 with the least fold grinding, then the fewest points. The queries (16 bits of grinding) and the challenges that
 batch claims follow Flock's `JohnsonOod` accounting over GF(2^128). `beep_params.py --check` rechecks every
@@ -374,7 +513,9 @@ round:
 
 - the points of round `j + 1` come from the same squeeze as the fold challenge of round `j`, so the pass that
   folds the table and the weight at `r_j` also computes the round message of round `j + 1` and, for each new
-  point, the inner product of every row of the folded table with the column factor of `eq(z)`;
+  point, the inner product of every row of the folded table with the column factor of `eq(z)` (in the pinned
+  order the coefficients of round `j` arrive after this pass, which does not need them: they only enter the
+  claims of the next item);
 - a claim at a point has the weight `eq(z)`, a product of a factor on the rows and a factor on the columns. The
   prover keeps the claims in this form (`Term`): the answers and the part of the claims in the later round
   messages of the level are sums over the rows of those inner products. The claims are added to the weight only
@@ -382,8 +523,10 @@ round:
 - the inner loops are NEON kernels (three carry-less multiplications per product, reduction once per block),
   with portable versions that the tests compare against.
 
-`fast_rounds_match_reference` checks that the two provers write the same proof, byte for byte. The variant
-`beepref-<eta>` of the bench runs the direct prover.
+`fast_rounds_match_reference` and `pinned_fast_rounds_match_reference` check that the two provers of each order
+write the same proof, byte for byte, and `pinned_transcript_order` that both provers and the verifier of the
+pinned order make the transcript operations of its list, one by one. The variant `beepref-<eta>` of the bench
+runs the direct prover.
 
 **The affine ladders.** At the slack 0.02 the fold grinding of every round is the output of Flock's script
 (`affine_certificates/*.txt`). That script stops its search at multiplicity 40 and degree 20000, which is too
@@ -484,13 +627,14 @@ takes more than a hundred page faults per proof.
 | `afast`, `afast-small` | the same configurations and the same proofs, with our prover |
 | `anfref`, `anfref-small` | no sample on the first commitment, with Flock's prover |
 | `anf`, `anf-small` | no sample on the first commitment, with our prover: the affine variant of the paper's tables |
-| `beep-<eta>` | BEEP-Ligerito: no sample on the first commitment, one pass per round, proofs of work with a threshold |
-| `beepb-<eta>` | the same with the sample on the first commitment |
+| `beep-<eta>` | BEEP-Ligerito in the pinned order (since November 24, 2026): no binding sample on any commitment, one pass per round, proofs of work with a threshold. In every run of this folder, `beep-<eta>` is the next row |
+| `beepunpinned-<eta>` | BEEP-Ligerito in the order of the runs: no sample on the first commitment, one pass per round, proofs of work with a threshold |
+| `beepb-<eta>` | `beepunpinned` with the sample on the first commitment |
 | `beepref-<eta>` | the same configuration as `beep`, with the direct prover |
 | `beepbits-<eta>` | the same as `beep`, with proofs of work of a whole number of bits |
-| `beepold-<eta>` | the three undone: BEEP-Ligerito as in the runs 20261113b and 20261113c |
-| `control-<eta>` | `beep` with no points per fold round: a timing control, not a sound configuration |
-| `beepaff-<eta>` | `beep` with its fold challenges ground for the error of the affine fold (`beepaff=<eta>:<bits per level>`): an accounting experiment, not a sound configuration |
+| `beepold-<eta>` | `beepunpinned` with its three changes undone: BEEP-Ligerito as in the runs 20261113b and 20261113c |
+| `control-<eta>` | `beepunpinned` with no points per fold round: a timing control, not a sound configuration |
+| `beepaff-<eta>` | `beepunpinned` with its fold challenges ground for the error of the affine fold (`beepaff=<eta>:<bits per level>`): an accounting experiment, not a sound configuration |
 | `mcanf-<eta>` | "Ligerito over GF(2^128)" (`mca_eta=`, default 0.02): `beep` with no points per fold round and its fold challenges ground for Flock's MCA bound over GF(2^128); the baseline of the minimal run |
 | `mca-<eta>` | the same with the sample that Flock's ladders draw on the first commitment |
 
@@ -502,9 +646,9 @@ to another project (see the root `README.md`).
 ```sh
 cd ~/BEEP/beep-ligerito/flock
 export CARGO_TARGET_DIR=$PWD/../target RUSTFLAGS="-C target-cpu=native"
-cargo test --offline --release -p flock-core --lib beep            # the 15 tests of beep.rs
+cargo test --offline --release -p flock-core --lib beep            # the 27 tests of beep.rs
 cargo test --offline --release -p flock-core --lib affine_fast     # the 3 tests of affine_fast.rs
-cargo test --offline --release -p flock-core --lib pcs::ligerito   # 99 tests (1 ignored): Flock's own Ligerito tests and ours
+cargo test --offline --release -p flock-core --lib pcs::ligerito   # 112 tests (1 ignored): Flock's own Ligerito tests and ours
 cargo bench --offline -p flock-core --bench ligerito_three_way --no-run
 # one cell by hand (a smoke run, not a measurement):
 $CARGO_TARGET_DIR/release/deps/ligerito_three_way-* log_n=20 rates=1,3,6 fold=4,5,5 fold_nf=7,5,5 \
