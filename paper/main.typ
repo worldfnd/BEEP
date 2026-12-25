@@ -108,7 +108,7 @@
 
   We  construct an IOPP  with this technique, similar to other modern IOPPs such as WHIR, Ligerito, Basefold, etc. @whir @ligerito@basefold. As a result, we obtain code-based IOPPs that only require list decodability of the underlying codes, instead of Mutual Correlated Agreement (MCA), with smaller soundness errors than their counterparts. 
 
-  Since it does not rely on MCA for its soundness, this improved DEEP technique allows to use #emph[arbitrary linear codes] in IOPPs with $delta$ up to the Johnson bound. Additionally, this opens the door to using  codes (e.g. perhaps Reed-Solomon codes) with $delta$ beyond the Johnson bound, assuming the code is $delta$-list decodable, even if it does not have the $delta$-MCA property.
+  Since it does not rely on MCA for its soundness, this improved DEEP technique allows to use #emph[arbitrary linear codes] in IOPPs with $delta$ up to the Johnson bound. Additionally, this opens the door to using  codes (e.g. perhaps Reed-Solomon codes) with $delta$ beyond the Johnson bound, assuming the code is $delta$-list decodable, even if it does not have the $delta$-MCA property.  BEEP can even work with codes with exponential list decoding sizes $L$, e.g. $L=2^{1000}$ is practically feasible.
 
   Finally, we also provide an #emph[affine] version of our improved DEEP analysis, where the folding challenges are affine polynomials instead of field elements, following @polygero@CWYZ26. We provide a simple proof showing that, after the DEEP samples are done, the folding error with affine folding challenges is $2\/|FF|$,  which is smaller than the affine-MCA error  from @CWYZ26.
 ]
